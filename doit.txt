@@ -18,3 +18,10 @@ task P3-5 — Motore `stem_splitter.rs` De-Mix in `core-dsp` (Algoritmico HPSS/N
   2. **Motore Neurale/AI Offline (`NeuralDemixWorker`):**
      - Interfaccia background worker per modelli `.onnx` (es. HTDemucs / MDX-Net) per estrazione 4/6 stem (`Vocals`, `Drums`, `Bass`, `Guitar`, `Piano`, `Other`) caricati in buffer pre-allocati per `Mastering-Vibe`, `Creative-Vibe` e `AI-Native DAW`.
   3. **Verifica & Sync:** `cargo test-core` + `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning, livello VERDE) + `./scripts/update_context.sh` + `git subtree push --prefix=core-dsp dsp main`.
+
+task P3-6 — Completamento Enciclopedia Musicale (`music_theory.rs` / `tempo_sync.rs`) & Architettura DAW/Traccia (`studio_track`, `automation_engine`, `midi_processor`, `time_stretch`, `bounce_engine`) [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/music_theory.rs`, `tempo_sync.rs`, `studio_track.rs`, `automation_engine.rs`, `midi_processor.rs`, `time_stretch.rs`, `bounce_engine.rs`, `core-dsp/src/lib.rs`
+  1. Estendere `music_theory.rs` con scale europee/modali/jazz, scale etniche (Maqam, Raga, Pelog/Slendro, Hirajoshi, Flamenco, Gipsy, Bizantina), import `.scl` microtonale e temperamenti storici.
+  2. Estendere `tempo_sync.rs` con ritmi euclidei, poliritmi (`3:2`, `5:4`, `7:8`), quintine/settime e Groove/Swing engine.
+  3. Implementare `studio_track.rs` (Track/Bus/Canali `Mono..7.1.2` + mandate + PDC), `automation_engine.rs` (curve campione-accurate), `midi_processor.rs` (MIDI/MPE + Arpeggiator + Chord Engine), `time_stretch.rs` (WSOLA + Phase-Vocoder) e `bounce_engine.rs` (offline render + LUFS norm + dither), tutti `#![forbid(unsafe_code)]` e zero-alloc nel thread audio.
+  4. Verifica & Sync: `cargo test-core` + `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning, livello VERDE) + `./scripts/update_context.sh` + `git subtree push --prefix=core-dsp dsp main`.
