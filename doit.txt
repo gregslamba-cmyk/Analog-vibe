@@ -203,6 +203,7 @@ task NERO-8 — Fix `cabinet_speaker.rs` (CabinetResonance, HeadBumpShelf) [Sott
   1. Sostituire `CabinetResonance` con vero filtro passa-banda 2-poli TPT.
   2. Sostituire `HeadBumpShelf` con low-shelf TPT/biquad corretto.
   3. Verifica: `cargo build-core` + `cargo test-core`.
+  Stato: COMPLETATO (VERDE) — NERO-8: CabinetResonance → ZdfSvf BandPass TPT; HeadBumpShelf → SvfFilter LowShelf; 7/7 test PASS, core-dsp 280 PASS, clippy 0 warning.
 
 task NERO-9 — `dsp_graph.rs` PDC + Delay Compensation [Sottogruppo: Core-DSP]
   File: `core-dsp/src/core_dsp_modules/dsp_graph.rs`

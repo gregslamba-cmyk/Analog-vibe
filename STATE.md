@@ -6,6 +6,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 ## Completati di Recente
 - [x] **NERO-7**: `psu_sag.rs` — ripple 100 Hz costante indipendente da SR, `flush_denormal` prima di ogni uscita, `process()` real-time-safe; 4 test dedicati, 280 test totali PASS, clippy 0 warning, commit `0224d4c` + subtree push `dsp`.
+- [x] **NERO-8**: `cabinet_speaker.rs` — `CabinetResonance` riscritto come vero passa-banda 2-poli TPT (`ZdfSvf`); `HeadBumpShelf` riscritto come low-shelf TPT/biquad corretto (`SvfFilter` LowShelf); 7 test dedicati PASS, core-dsp 280 test totali PASS, clippy 0 warning, commit `d4c6532`.
 - [x] **NERO-5**: `nonlinear_stages.rs` — `de_emphasis` con polo IIR inverso + `drive_with_unity_compensation` (unit-gain RMS); 278 test PASS, commit `c1a7b39`. VERDE.
 - [x] **NERO-3**: `weighting_filter.rs` — pesature A/B/C/D/Z + ITU-R 468; 276 test PASS, clippy 0 warning. VERDE (note gap A/B/C/D/Z/468).
 - [x] Modulo `psychoacoustics.rs` (ISO 226:2003, Terhardt ATH, pesature A/B/C/D/Z/ITU-R 468, Sone/Bark/ERB, mascheramento, noise-shaping dither).
