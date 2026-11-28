@@ -57,9 +57,9 @@ impl From<ScFilter> for SidechainFilter {
 #[derive(Clone, Copy, PartialEq)]
 struct SidechainSettings {
     filter: ScFilter,
-    frequency: f32,
-    q: f32,
-    gain: f32,
+    frequency: f64,
+    q: f64,
+    gain: f64,
 }
 
 #[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
@@ -101,22 +101,22 @@ impl From<Oversampling> for OversamplingFactor {
 struct GregA2a {
     params: Arc<GregA2aParams>,
     routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix,
-    optical_cells: [OptoCell<f32>; plugin_support::MAX_AUDIO_CHANNELS],
+    optical_cells: [OptoCell<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     input_transformers: [TransformerHysteresis; plugin_support::MAX_AUDIO_CHANNELS],
     tube_stages_ecc83: [Option<TubeStage>; plugin_support::MAX_AUDIO_CHANNELS],
     tube_stages_ecc81: [Option<TubeStage>; plugin_support::MAX_AUDIO_CHANNELS],
     output_transformers: [TransformerHysteresis; plugin_support::MAX_AUDIO_CHANNELS],
-    oversamplers: [Oversampler<f32>; plugin_support::MAX_AUDIO_CHANNELS],
-    bypass_crossfades: [BypassCrossfade<f32>; plugin_support::MAX_AUDIO_CHANNELS],
-    dry_delays: [LatencyDelay<f32, 32>; plugin_support::MAX_AUDIO_CHANNELS],
-    sidechains: [SidechainProcessor<f32>; plugin_support::MAX_AUDIO_CHANNELS],
-    power_sags: [PsuSag<f32>; plugin_support::MAX_AUDIO_CHANNELS],
+    oversamplers: [Oversampler<f64>; plugin_support::MAX_AUDIO_CHANNELS],
+    bypass_crossfades: [BypassCrossfade<f64>; plugin_support::MAX_AUDIO_CHANNELS],
+    dry_delays: [LatencyDelay<f64, 32>; plugin_support::MAX_AUDIO_CHANNELS],
+    sidechains: [SidechainProcessor<f64>; plugin_support::MAX_AUDIO_CHANNELS],
+    power_sags: [PsuSag<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     transformers: [TransformerHysteresis; plugin_support::MAX_AUDIO_CHANNELS],
     ac_couplings: [AcCoupling; plugin_support::MAX_AUDIO_CHANNELS],
     pre_emphases: [DynamicMirrorPreEmphasis; plugin_support::MAX_AUDIO_CHANNELS],
     analog_variance: AnalogVariance,
     last_sidechain_settings: SidechainSettings,
-    sample_rate: f32,
+    sample_rate: f64,
     last_oversampling: Oversampling,
     last_bypassed: bool,
     bypass_ramp_samples: u32,
@@ -287,9 +287,9 @@ impl GregA2a {
     fn sidechain_settings(&self) -> SidechainSettings {
         SidechainSettings {
             filter: self.params.sidechain_filter.value(),
-            frequency: self.params.sidechain_frequency.value(),
-            q: self.params.sidechain_q.value(),
-            gain: self.params.sidechain_gain.value(),
+            frequency: self.params.sidechain_frequency.value() as f64,
+            q: self.params.sidechain_q.value() as f64,
+            gain: self.params.sidechain_gain.value() as f64,
         }
     }
 
@@ -347,7 +347,7 @@ impl Plugin for GregA2a {
         ) {
             return false;
         }
-        self.sample_rate = buffer_config.sample_rate;
+        self.sample_rate = buffer_config.sample_rate as f64;
         if !self.sample_rate.is_finite() || self.sample_rate <= 0.0 {
             return false;
         }
@@ -359,7 +359,7 @@ impl Plugin for GregA2a {
         let sidechains_initialized = self.configure_sidechains(self.sidechain_settings());
         let oversampling = self.params.oversampling.value();
         let factor = OversamplingFactor::from(oversampling);
-        let latency_samples = Oversampler::<f32>::latency_samples(factor);
+        let latency_samples = Oversampler::<f64>::latency_samples(factor);
         let delays_initialized = self
             .dry_delays
             .iter_mut()
@@ -374,20 +374,20 @@ impl Plugin for GregA2a {
         for stage in &mut self.tube_stages_ecc83 {
             *stage = Some(TubeStage::new(
                 TubeModel::Ecc83_12ax7,
-                self.sample_rate as f64,
+                self.sample_rate,
             ));
         }
         for stage in &mut self.tube_stages_ecc81 {
             *stage = Some(TubeStage::new(
                 TubeModel::Ecc81_12at7,
-                self.sample_rate as f64,
+                self.sample_rate,
             ));
         }
         for tx in &mut self.input_transformers {
-            *tx = create_transformer(TransformerModel::UtcHa100x, self.sample_rate as f64);
+            *tx = create_transformer(TransformerModel::UtcHa100x, self.sample_rate);
         }
         for tx in &mut self.output_transformers {
-            *tx = create_transformer(TransformerModel::UtcA10, self.sample_rate as f64);
+            *tx = create_transformer(TransformerModel::UtcA10, self.sample_rate);
         }
         for t in &mut self.transformers {
             t.reset();
@@ -518,7 +518,7 @@ impl Plugin for GregA2a {
         let oversampling = self.params.oversampling.value();
         if oversampling != self.last_oversampling {
             let factor = OversamplingFactor::from(oversampling);
-            let latency_samples = Oversampler::<f32>::latency_samples(factor);
+            let latency_samples = Oversampler::<f64>::latency_samples(factor);
             for oversampler in &mut self.oversamplers {
                 oversampler.reset();
             }
@@ -561,7 +561,9 @@ impl Plugin for GregA2a {
             let mut frame_index = 0;
             for mut channel_samples in buffer.iter_samples() {
                 for (channel, sample) in channel_samples.iter_mut().enumerate() {
-                    let input = finite(*sample);
+                    // Internal path: double precision (f64). Conversions from/to the host f32 buffer
+                    // happen strictly at the buffer borders.
+                    let input = finite_f64(*sample as f64);
                     let invert = if (channel == 0 && self.params.invert_left.value())
                         || (channel == 1 && self.params.invert_right.value())
                     {
@@ -578,6 +580,7 @@ impl Plugin for GregA2a {
                             .and_then(|samples| samples.get(frame_index))
                             .copied()
                             .filter(|value| value.is_finite())
+                            .map(|value| value as f64)
                     });
                     let key = self.sidechains[channel].process_key(
                         phase_input,
@@ -585,8 +588,8 @@ impl Plugin for GregA2a {
                         use_external_sidechain,
                     );
                     if self.params.sidechain_listen.value() {
-                        *sample = finite(key);
-                        self.metering.record_sample(input, *sample, 0.0);
+                        *sample = finite_f64(key) as f32;
+                        self.metering.record_sample(input as f32, *sample, 0.0);
                         continue;
                     }
                     let level_db = 20.0 * key.max(1.0e-12).log10();
@@ -595,11 +598,11 @@ impl Plugin for GregA2a {
                         Mode::Limit => OptoMode::Limit,
                     };
                     let target_reduction =
-                        target_reduction_db(level_db, self.params.peak_reduction.value(), mode);
+                        target_reduction_db(level_db, self.params.peak_reduction.value() as f64, mode);
                     let reduction_db = self.optical_cells[channel].process(target_reduction);
-                    let makeup_gain = util::db_to_gain(self.params.gain.value() - reduction_db);
-                    let drive_db = self.params.tube_drive.value();
-                    let tube_drive = 1.0 + 0.2 * (util::db_to_gain(drive_db) - 1.0);
+                    let makeup_gain = gain_from_db64(self.params.gain.value() as f64 - reduction_db);
+                    let drive_db = self.params.tube_drive.value() as f64;
+                    let tube_drive = 1.0 + 0.2 * (gain_from_db64(drive_db) - 1.0);
                     let compressed = phase_input * makeup_gain;
                     let drift = if channel == 0 {
                         self.analog_variance.left_gain
@@ -607,13 +610,16 @@ impl Plugin for GregA2a {
                         self.analog_variance.right_gain
                     };
                     let sag_gain = self.power_sags[channel].gain(compressed);
-                    let pre_emph = self.pre_emphases[channel]
-                        .pre_emphasis((compressed as f64) * drift * (sag_gain as f64), 0.3, channel);
+                    let pre_emph = self.pre_emphases[channel].pre_emphasis(
+                        compressed * drift * sag_gain,
+                        0.3,
+                        channel,
+                    );
                     let oversampler = &mut self.oversamplers[channel];
-                    let saturated = oversampler.process(pre_emph as f32, factor, |value| {
+                    let saturated = oversampler.process(pre_emph, factor, |value| {
                         tube_saturate(value, tube_drive)
                     });
-                    let de_emph = self.pre_emphases[channel].de_emphasis(saturated as f64, 0.3, channel);
+                    let de_emph = self.pre_emphases[channel].de_emphasis(saturated, 0.3, channel);
                     let ac_coupled = self.ac_couplings[channel].process(de_emph, channel);
                     // Input transformer (UtcHa100x)
                     let input_txfm_out = self.input_transformers[channel]
@@ -629,12 +635,12 @@ impl Plugin for GregA2a {
                         .unwrap_or(tube_ecc83_out);
                     // Output transformer (UtcA10)
                     let transformer_out = self.output_transformers[channel]
-                        .process(tube_ecc81_out as f64, 1.0, 0.5, 0.2) as f32;
-                    *sample = finite(
-                        self.bypass_crossfades[channel].process(dry, transformer_out as f32),
-                    );
-                    self.metering.record_sample(input, *sample, reduction_db);
-                    self.telemetry.push_in_peak(channel, input);
+                        .process(tube_ecc81_out, 1.0, 0.5, 0.2);
+                    *sample = finite_f64(
+                        self.bypass_crossfades[channel].process(dry, transformer_out),
+                    ) as f32;
+                    self.metering.record_sample(input as f32, *sample, reduction_db as f32);
+                    self.telemetry.push_in_peak(channel, input as f32);
                     self.telemetry.push_out_peak(channel, *sample);
                 }
                 frame_index += 1;
@@ -659,8 +665,16 @@ impl Plugin for GregA2a {
     }
 }
 
-fn finite(sample: f32) -> f32 {
-    if sample.is_finite() { sample } else { 0.0 }
+/// Valore finiti sanitizzato in doppia precisione (`f64`).
+#[inline]
+fn finite_f64(x: f64) -> f64 {
+    if x.is_finite() { x } else { 0.0 }
+}
+
+/// Converte un guadagno in dB (`f64`) in fattore lineare `f64`.
+#[inline]
+fn gain_from_db64(db: f64) -> f64 {
+    if db.is_finite() { 10.0_f64.powf(db / 20.0) } else { 1.0 }
 }
 
 fn silence_buffer(buffer: &mut Buffer) {

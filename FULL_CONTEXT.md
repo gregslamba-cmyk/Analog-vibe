@@ -1,0 +1,2001 @@
+# FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
+Generato automaticamente: 2026-11-28 08:49
+
+
+================================================================================
+## FILE: vcinst.md
+================================================================================
+
+# Analog-Vibe — Regole Architetturali, Guida ai File & Metodo Operativo per l'AI
+
+Questo documento costituisce la **guida normativa e operativa primaria** per qualsiasi agente AI o sviluppatore che opera sul repository **Analog-Vibe**. Stabilisce le regole architetturali inderogabili, la mappa completa di tutti i file di documentazione/ricerca e il ciclo di lavoro obbligatorio per garantire stabilità assoluta, zero bug e massima fedeltà fisica e acustica.
+
+---
+
+## 1. Mappa Completa dei Riferimenti Documentali
+
+Prima di modificare o creare codice nel progetto, l'AI DEVE consultare i documenti pertinenti secondo questa mappa:
+
+| Area / Documento | Percorso File | Scopo & Contenuto Obbligatorio da Consultare |
+| :--- | :--- | :--- |
+| **Fisica dei Componenti Elettronici** | [`docs/specs/Guida_Componenti_Audio_Fisica_Acustica.pdf`](file:///home/greg/Documenti/analog%20vibes/docs/specs/Guida_Componenti_Audio_Fisica_Acustica.pdf) | **LA GUIDA FISICA DEL PROGETTO:** Da leggere OBBLIGATORIAMENTE prima di programmare qualsiasi emulazione analogica. Contiene dati fisici, equazioni e misure reali su tubi termoionici (ECC83, 12AX7, 12AT7, EF86), transistor (JFET 2N5457, Neve 2N3055/BC108, API 2520), celle VCA (DBX 202), trasformatori (UTC O-12, UTC A-10, Marinair, Carnhill), saturazione magnetica, risonanza, slew-rate e deriva termica. **Vietato sostituire questi dati con supposizioni o stime aneddotiche.** |
+| **Dossier Ricerca Hardware Outboard** | [`docs/specs/outboard_hardware_research.md`](file:///home/greg/Documenti/analog%20vibes/docs/specs/outboard_hardware_research.md) | **FONTE DI VERITÀ CIRCUITALE:** Schemi a blocchi reali, flussi di segnale storici (es. *Input Attenuator → Transformer → JFET Shunt → Output Transformer*), soglie fisse, costanti di tempo in µs/ms/s, All-Buttons mode, Pultec trick, selettori di revisione storica e mappatura esatta dei moduli `core-dsp`. |
+| **Coda Operativa Prioritizzata** | [`TODO.md`](file:///home/greg/Documenti/analog%20vibes/TODO.md) | Coda attiva dei task ordinati per priorità decrescente (`P0`..`P4`) con checkbox `[ ]` e `[x]`. |
+| **Catalogo Plugin & Roadmap** | [`docs/PLUGIN_CATALOG.md`](file:///home/greg/Documenti/analog%20vibes/docs/PLUGIN_CATALOG.md) | Catalogo dei 18 plugin della suite, specifiche di tutti i plugin futuri/pianificati, regole di accorpamento delle revisioni hardware e la roadmap strategica dei 7 progetti post-Analog-Vibe. |
+| **Specifiche API Circuiti Specializzati** | [`docs/specs/greg_a2a_api.md`](file:///home/greg/Documenti/analog%20vibes/docs/specs/greg_a2a_api.md)<br>[`docs/specs/greg_a3a_api.md`](file:///home/greg/Documenti/analog%20vibes/docs/specs/greg_a3a_api.md)<br>[`docs/specs/greg_child_api.md`](file:///home/greg/Documenti/analog%20vibes/docs/specs/greg_child_api.md) | Specifiche circuitali e costanti di rilascio ottiche e Vari-Mu per LA-2A, LA-3A e Fairchild 670. |
+| **Schede Tecniche Singoli Plugin** | [`docs/plugins/<plugin_id>.txt`](file:///home/greg/Documenti/analog%20vibes/docs/plugins/) e `.md` | Schede individuali per ciascun plugin (parametri esposti, topologia DSP, curve, latenza esatta, test e limiti). |
+| **Schede Moduli Core DSP** | [`docs/modules/<module_id>.txt`](file:///home/greg/Documenti/analog%20vibes/docs/modules/) | Schede dei moduli DSP condivisi (`transformer_hysteresis`, `psu_sag`, `analog_variance`, `linear_phase_fir`, ecc.). |
+| **Architettura di Sistema** | [`ARCHITECTURE.md`](file:///home/greg/Documenti/analog%20vibes/ARCHITECTURE.md) | Firme pubbliche delle API, tipi e garanzie dei 43 moduli di `core-dsp`, convenzioni multicanale Mono → 7.1. |
+| **Stato Operativo Corrente** | [`STATE.md`](file:///home/greg/Documenti/analog%20vibes/STATE.md) | Cronologia delle fasi completate, verifiche di compilazione e stato dei singoli plugin rimodellati. |
+| **Inventario Workspace** | [`docs/INVENTARIO.txt`](file:///home/greg/Documenti/analog%20vibes/docs/INVENTARIO.txt) | Inventario completo dei plugin e dei moduli implementati e pianificati. |
+| **Guida Packaging Multi-Formato** | [`docs/PACKAGING.md`](file:///home/greg/Documenti/analog%20vibes/docs/PACKAGING.md) | Istruzioni per compilare e impacchettare bundle CLAP, VST3, LV2 (`.lv2`) e Audio Unit (`.component`) con `clap-wrapper`. |
+| **Guida Strumenti di Test** | [`docs/testing/clap_signal_host.txt`](file:///home/greg/Documenti/analog%20vibes/docs/testing/clap_signal_host.txt) | Documentazione dell'host di test offline per stress-test di buffer irregolari e latenza. |
+| **Guida DSP SDK `core-dsp`** | [`core-dsp/README.txt`](file:///home/greg/Documenti/analog%20vibes/core-dsp/README.txt) | Manuale completo per sviluppatori: precisione `f64`, 43 moduli per famiglia, esempi d'uso e test. |
+| **Guida Host Bridge `plugin-support`** | [`plugin-support/README.txt`](file:///home/greg/Documenti/analog%20vibes/plugin-support/README.txt) | Manuale per layout I/O (`SURROUND_IO_LAYOUTS`, `DYNAMICS_IO_LAYOUTS`), sidechain, metri e macro `export_greg_plugin!`. |
+| **Linee Guida Design & UI (`GUI_SPEC.md`)** | [`GUI_SPEC.md`](file:///home/greg/Documenti/analog%20vibes/GUI_SPEC.md) | Filosofia estetica studio, separazione Main vs `+ ADV`, telemetria 60 FPS e specifiche Studio GUI Designer. |
+| **Guida Motore GUI `greg_gui_core`** | [`crates/greg_gui_core/README.txt`](file:///home/greg/Documenti/analog%20vibes/crates/greg_gui_core/README.txt) | Manuale GUI Vizia, telemetria lock-free DSP → UI, fallback `GREG_NO_GUI=1` e schema JSON `GuiLayoutSpec` (`gui_layout.json`). |
+| **Guida Validatore `clap-validator-host`** | [`tools/clap-validator-host/README.txt`](file:///home/greg/Documenti/analog%20vibes/tools/clap-validator-host/README.txt) | Manuale del banco di collaudo universale CLAP (misure THD, armoniche H2–H7, report HTML/SVG e GUI Layout Designer). |
+| **Panoramica Suite Analog-Vibe** | [`README.md`](file:///home/greg/Documenti/analog%20vibes/README.md) e [`README.txt`](file:///home/greg/Documenti/analog%20vibes/README.txt) | Presentazione generale, elenco dei 18 plugin, requisiti di sistema, build release e Doppia Licenza. |
+
+---
+
+## 2. Metodo Operativo Obbligatorio per l'AI
+
+Ogni agente AI deve eseguire il lavoro in modo sistematico, senza saltare passaggi o procedere per tentativi:
+
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                      FLUSSO OPERATIVO OBBLIGATORIO                     │
+├────────────────────────────────────────────────────────────────────────┤
+│ 1. Leggi TODO.md          → Identifica il task attivo a massima priorità│
+│ 2. Consulta la Ricerca    → Leggi Guida Componenti PDF e Outboard MD   │
+│ 3. Sviluppa & Testa       → Codice DSP f64, zero allocazioni, test unit│
+│ 4. Spunta [x] in TODO.md  → Marca il task completato                   │
+│ 5. Aggiorna STATE.md      → Riassumi l'avanzamento operativo           │
+│ 6. Allinea Documentazione → Aggiorna schede, README.md e README.txt    │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 3. Regole di Fedeltà Analogica & Accorpamento Hardware
+
+1. **Accorpamento Obbligatorio delle Versioni di uno Stesso Outboard:**
+   I plugin che simulano lo stesso dispositivo hardware attraverso diverse versioni, revisioni o annate **vanno obbligatoriamente accorpati in un unico plugin provvisto di apposito selettore di versione/profilo** nei parametri:
+   - `greg_76`: accorpa 1176LN **Rev A**, **Rev D**, **Rev E**, **Rev F** e **All-Buttons-In** (commuta FET, bias, stadi Class A vs Class AB e trasformatori UTC).
+   - `greg_160`: accorpa **160 VU**, **160X** e **160A** (selettore Hard Knee vs OverEasy, curve VCA Dbx 202, uscite bilanciate/sbilanciate, Infinity+).
+   - `greg_165`: accorpa **165** e **165A** con selettore dedicato per il limitatore PeakStop.
+   - `greg_2500`: accorpa **2500** e **2500+** con selettore Mix/Blend parallelo, THRUST e Feedback/Feed-Forward.
+   - `greg_525`: accorpa **525 vintage** e **525A** (attacco fisso 15 µs vs tempi espansi 525A).
+   - `greg_527`: accorpa **527** e **527A** con selettore di revisione.
+   - `greg_sr22`: accorpa **SR22** (rack stereo) e **Select SV12** (modulo serie 500).
+   - `greg_eqp1a`: accorpa **EQP-1A** ed **EQP-1A3** (interazione low boost/attenuation e trucco Pultec).
+   - `greg_vari_mu_comp`: accorpa **Variable Mu Standard** e **Mastering Version**.
+2. **Modelli Intrinsecamente Distinti:**
+   Dispositivi con topologie, controlli e percorsi di segnale totalmente differenti restano plugin separati (es. Neve 1073 vs 1081 vs 1084 vs 88RS; API 525 FET vs 527 VCA vs 225L vs 2500 bus vs T25 tube; banco analogico Harrison 32C vs profilo software Mixbus).
+3. **Flusso del Segnale Reale:**
+   Il segnale deve attraversare gli stadi nell'ordine esatto dello schema elettrico reale documentato in `outboard_hardware_research.md` (es. *Input Transformer → Detector/Attenuatore → Makeup Amp → Output Transformer*). Non posizionare saturatori generici a valle.
+4. **Calibrazione dei Livelli Nominale:**
+   Tutti gli stadi analogici interni sono calibrati su `0 VU = +4 dBu = -18.0 dBFS` (headroom nominale di 18 dB prima del clipping a 0 dBFS).
+
+---
+
+## 4. Regole Architetturali Inderogabili del Codice
+
+### 4.1 Sicurezza del Codice & Memory Safety
+- **`#![forbid(unsafe_code)]` tassativo:** Vietato qualsiasi blocco `unsafe` nell'intero codebase (`core-dsp`, `plugin-support`, `greg_gui_core`, tutti i plugin e i tool di supporto).
+- **Divieto di Panic nel Thread Audio:** Severamente vietato l'uso di `.unwrap()`, `.expect()`, `panic!()` o indicizzazioni di slice non protette all'interno del percorso audio `process()`.
+- **Sanitizzazione Numerica Continua:** Tutti i valori `NaN` e `Inf` devono essere sanitizzati immediatamente a `0.0`. Ogni plugin deve includere il modulo `PanicProtection` per gestire degradazioni anomale senza crash della DAW.
+
+### 4.2 Vincoli Real-Time nel Callback Audio (`process()`)
+- **Zero Allocazioni Heap:** Nessun `Vec::new()`, `Box::new()`, `clone()` di strutture non-Copy, stringhe o ridimensionamenti di buffer in `process()`. Tutta la memoria deve essere pre-allocata in `initialize()` o `prepare()`.
+- **Zero Lock o Mutex Bloccanti:** Nessun `std::sync::Mutex` bloccante nel thread audio. Lo scambio dati audio → UI avviene tramite primitive atomiche lock-free (`AtomicU64`, `AtomicU32`, `AtomicBool` con `Ordering::Relaxed`).
+- **Zero Chiamate di Sistema o I/O:** Nessun accesso al filesystem, log sincroni su disco o chiamate di rete nel thread audio.
+- **Gestione Blocchi Arbitrari:** Il processore deve gestire qualsiasi dimensione di blocco fornita dall'host (`1..max_block_size`), inclusi buffer irregolari o molto piccoli (1, 7, 64 campioni).
+
+### 4.3 Precisione di Calcolo & Silenzio a Riposo
+- **Elaborazione Interna a 64-bit (`f64`):** Tutti i calcoli DSP, i coefficienti dei filtri e i modelli non lineari operano internamente in doppia precisione (`f64`). La conversione da/verso `f32` avviene esclusivamente ai bordi del buffer host.
+- **Silenzio Digitale Assoluto a Riposo:** Con ingresso nullo (`0.0`), l'uscita deve essere esattamente `0.0`. I generatori di rumore termico e ripple di rete devono essere **RIGOROSAMENTE SPENTI DI DEFAULT (`OFF` / `0.0`)**.
+
+### 4.4 Routing Dinamico Multicanale (`Mono → 7.1`)
+- **Supporto 1..8 Canali Indipendenti:** Ogni plugin deve supportare dinamicamente da 1 a 8 canali:
+  Mono (1 ch), Stereo (2 ch), LCR (3 ch), Quad (4 ch), 5.0 (5 ch), 5.1 (6 ch), 7.0 (7 ch), 7.1 (8 ch).
+- **Isolamento e Linking:** Lo stato DSP per-canale è isolato via `RoutingMatrix`. Nei plugin con `Stereo Link`, il massimo key dinamico viene calcolato su tutti i canali attivi `0..channel_count` e applicato uniformemente a tutti i canali linkati.
+
+### 4.5 Catena Analogica Modellata & Trasformatori
+- **Modellazione Fisica Obbligatoria:** Ogni plugin analogico DEVE integrare allo stadio di Input e di Output (e negli stadi intermedi previsti dalla topologia):
+  - `TransformerHysteresis` (modello differenziale Jiles-Atherton con saturazione magnetica).
+  - `AcCoupling` (disaccoppiamento DC e bias shift asimmetrico sui transienti).
+  - `AnalogVariance` (deriva termica stocastica asincrona aggiornata a *block-rate*, zero `sin()` per campione).
+  - Stadi non lineari appropriati (`TubeTriode`, `TubePentode`, `SolidStateClassA`, `SolidStateFet`, `DiscreteOpAmp`, `PsuSag`, `MillerRollOff`).
+- **Controlli Utente (+ ADV):** Esporre nel pannello avanzato i controlli `Transformer / Iron` (0%..100%+) e `Analog Drift`.
+- **Eccezione Utility Digitali:** I plugin digitali puri (`greg_phase`, `greg_ms_encoder`, `greg_ms_decoder`, `greg_surgical_eq`, `greg_leveler`, `greg_limiter`) restano trasparenti di default.
+
+### 4.6 Latenza Esatta & Bypass Trasparente
+- **Dichiarazione Esatta della Latenza:** Ogni plugin con oversampling, lookahead o convoluzione deve dichiarare all'host la latenza esatta in campioni tramite `latency_samples(&self) -> u32`.
+- **Bypass Click-Free:** Il bypass interno esegue una dissolvenza incrociata morbida di 5 ms mantenendo l'allineamento di fase tra wet e dry.
+
+### 4.7 Doppia Licenza & Esportazione Unificata
+- **Doppia Licenza (GPLv3 + Commerciale):** Ogni crate dichiara `license = "GPL-3.0-or-later"`.
+- **Macro Obbligatoria:** Ogni plugin esporta nativamente CLAP + VST3 tramite `export_greg_plugin!(PluginStruct, "nome-url")`.
+- **Compatibilità LV2 e AUv2:** Generazione bundle tramite `scripts/package_all_formats.sh` basato su `clap-wrapper`.
+
+### 4.8 Fallback GUI 2D Funzionale
+- Ogni plugin include un'interfaccia 2D leggera creata tramite `greg_gui_core::create_greg_editor` (Main Panel, pannello a scomparsa `+ ADV`, meter In/Out e Gain Reduction).
+- Se `GREG_NO_GUI=1` è impostato o su ambienti headless, il plugin esegue automaticamente il fallback all'interfaccia generica nativa della DAW senza crash.
+
+---
+
+## 5. Standard Obbligatorio di Commento del Codice
+
+Ogni file sorgente `.rs` deve essere commentato secondo questo standard (con commenti scritti in **inglese** per leggibilità internazionale):
+
+1. **Intestazione modulo (`//!`):** All'inizio di ogni file, descrivere lo scopo del modulo, la topologia circuitale/algoritmica emulata e i moduli `core-dsp` impiegati.
+2. **Doc-comment pubblici (`///`):** Ogni `struct`, `enum`, campo di parametri (`Params`) e funzione pubblica deve riportare descrizione, unità di misura esatta (es. `dB`, `ms`, `Hz`, `samples`, `ratio`) e garanzie real-time (es. zero allocazioni heap).
+3. **Commenti matematici DSP (`//`):** Ogni calcolo non banale in `initialize()` o `process()` (coefficienti filtri, costanti d'attacco/rilascio, curve non lineari, isteresi) deve spiegare la motivazione fisica, circuitale o acustica.
+4. **Divieto di commenti ovvi:** Vietato commentare operazioni banali (es. `x += 1; // increment x`). Commentare solo il **perché fisico o matematico**.
+
+---
+
+## 4. Checklist di Conformità Obbligatoria per Ogni Plugin
+
+Prima di considerare completato qualsiasi plugin della suite Analog-Vibe, verificare obbligatoriamente:
+1. **Override Manuale Canali (`Channel Setup`):** Presente su **TUTTI** i plugin (`Auto`, `Mono`, `Stereo`, `LCR`, `Quad`, `5.0`, `5.1`, `7.0`, `7.1`) per correggere manualmente eventuali errori di autodetect dell'host DAW.
+2. **Modern Extended Section su TUTTI i Processori di Dinamica (Compressori, Limiter, Gate/Expander):**
+   - `SC Source` (`Internal` / `External` con fallback automatico) + `SC Listen`
+   - Filtri Sidechain completi (`SC HPF`, `SC LPF`, `SC Bell` Freq/Q/Gain)
+   - `Channel Mode` (`Stereo Link`, `Dual Mono`, `Mid/Side`) + controllo `Mix / Dry-Wet`.
+3. **Composizione Modulare dei Channel Strip (`dsp_graph` + Riuso Moduli Singoli + Host CLAP/VST3):**
+   - I motori DSP dei singoli moduli (**Preamp**, **EQ**, **Compressore/Dynamics**, già accorpati per revisioni storiche come da Sez. 3) devono essere esportati con `crate-type = ["cdylib", "rlib"]` affinché lo stesso codice funzioni sia come **plugin singolo** sia come **blocco DSP dentro i Channel Strip**.
+   - Ogni **Channel Strip** (`greg_1073_strip`, `greg_4000_strip`, `greg_vision_strip`, ecc.) deve comporre tali moduli dentro `dsp_graph` (con ordine commutabile `Pre → EQ → Dyn` / `Pre → Dyn → EQ`), includere `aux_send` + `fader_console`, e integrare un **Sub-Host CLAP/VST3** per ospitare plugin esterni con PDC automatico al singolo campione.
+
+## Layout Files
+- **Physical storage**: Each plugin’s `gui_layout.json` must reside in the plugin’s root directory under `plugins/<name>/gui_layout.json`.  
+  Examples:
+  - `/home/greg/analog-vibes/plugins/greg_76/gui_layout.json`
+  - `/home/greg/analog-vibes/plugins/greg_a2a/gui_layout.json`
+  - `/home/greg/analog-vibes/plugins/greg_pultec/gui_layout.json`
+  - … (all 18 plugins)
+- **Rule**: Do NOT place any other layout‑related files outside these directories. All references in `lib.rs` and `create_greg_editor_with_params` must point to the same relative path (`main` & `advanced` sections).
+
+*Added on 2026-11-23 by Direttore Tecnico.*
+
+## Sincronizzazione Repository `Digital-Vibe` (Subtree `suites/digital-vibes`)
+- Remote GitHub: `digital` (`https://github.com/gregslamba-cmyk/Digital-Vibe.git`)
+- Comando push subtree: `git subtree push --prefix=suites/digital-vibes digital main`
+
+## Sistema di Classificazione Bug & Quality Gate (Codice Colore)
+Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
+- **NERO (Bloccante — Crash & Sicurezza):** Segfault, panic/`.unwrap()` nel thread audio, FFI senza null-check, out-of-bounds, allocazioni heap in `process()`, vulnerabilità nei parser preset/JSON.
+- **ROSSO (Bloccante — Matematica & Copyright):** Formule DSP errate, poli instabili, mancato silenzio `0.0 -> 0.0`, bug che passano il validatore ma degradano l'audio, **marchi registrati** in nomi/codice/UI/preset.
+- **GIALLO (Non pronto — Dimenticanze):** Funzioni non chiuse, controlli UI inerti o test mancanti che non causano bug audio né crash.
+- **BIANCO (Soglia Minima Test Audio):** Solo rifiniture minori/cosmetiche; **livello minimo obbligatorio prima di aprire un plugin per il test audio in DAW**.
+- **VERDE (Release Ready):** Nessun problema rilevato, `0` warning `clippy`, validatore `PASS` al 100%.
+
+
+================================================================================
+## FILE: STATE.md
+================================================================================
+
+# STATE.md — Analog-Vibe Suite (Aggiornato: 2026-11-27)
+Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
+
+## Stato Attuale Verificato
+- **Suite Compilata & Validata:** 20 plugin CLAP + VST3 nativi (`target/release/libgreg_*.so` → `~/.clap/Analog-vibe/*.clap`), `cargo test --workspace` (**270 passati, 0 falliti**), `cargo clippy --workspace --all-targets -- -D warnings` (**0 warning**), `clap-signal-host` (**20/20 PASS**).
+- **Completati di Recente:**
+  - [x] Modulo `psychoacoustics.rs` (ISO 226:2003, Terhardt ATH, pesature A/B/C/D/Z/ITU-R 468, Sone/Bark/ERB, mascheramento, noise-shaping dither).
+  - [x] Audit tecnico `docs/CORE_DSP_AUDIT.md` & Bonifica P0/P1 Parte A (`ZdfSvf`, `CombFilter`, `ADAA1/2`, `TubeStage`, `DualStageProgramDependentRelease`, `TransformerHysteresis`, `PsuSag`, `CabinetSpeaker` con `mic_preamp` persistito, `ChannelFormat`/`TrackSpec` con isolamento `LFE`).
+  - [x] Regole `.clinerules` aggiornate con lettura preventiva obbligatoria di `vcinst.md`, `ARCHITECTURE.md` e `GUI_SPEC.md`.
+  - [x] Task 1: Bonifica P0/P1 Core-DSP Parte B (Zero-Alloc Real-Time, `FdnReverb` Hadamard $1/\sqrt{8}$, `AcousticRoom`, `Spatial3d` ITD, `PitchShifter` COLA, `LoudnessEngine` ITU-1770-4, `CompiledAudioGraph`).
+  - [x] Task P0-2: Isolamento FFI unsafe in Crate Wrapper (task 10 Item 1) — Bonifica/build del crate `clap-sys-wrapper` (`tools/clap-sys-wrapper/src/lib.rs`): null-check su `extension_id`, import `std::ffi::{c_char, c_void, CStr}`, callback `unsafe extern "C"` isolate nel modulo `host`, rimozione auto-riferimenti self-crate, `clippy missing_safety_doc` gestito. **Build release & clippy OK — COMPLETATO.**
+  - [x] Task P1-1: Porta DSP a `f64` interno su `greg_bay`, `greg_nl_ch`, `greg_surgical_eq` (cast `f32` solo a I/O in `process()`); `.unwrap()` numeric conversion sostituiti con `.unwrap_or(...)` in `vari_mu.rs` / `filters.rs` (zero `.unwrap()` residui).
+  - [x] Task P1-2: Multicanalità 1–8 canali implementata per `greg_bay` e `greg_nl_ch` (iterazione frame canali), stereo-only paths rimossi.
+  - [x] Task P1-4: `set_latency_samples` spostato fuori da `process()` (invocato in `initialize()`).
+  - [~] Task P1-3 (parziale): `gain_db` host = `20.0 * (out_rms / in_rms).max(1e-10).log10()`; `nan_detected` (`is_nan`/`is_infinite`) in `clap-validator-host`. **In corso:** FFT-based latency estimator (cross-correlazione) da completare.
+- **Coda Attiva (`doit.txt` — Task 3..8):**
+  - [x] Task 2: Re-export completo `core-dsp/src/lib.rs` (`pub use core_dsp_modules::*`) + `WavetableOscillator` band-limited mip-mapped con morphing continuo (`synth_engine/wavetable_oscillator.rs`), `PitchTracker` YIN/pYIN + estrattore formanti (`pitch_shifter.rs`), `AutoPhaseAligner` cross-correlazione/ritardo frazionario/All-Pass (`routing_matrix.rs`).
+  - [x] Task 3: GUI 2D rifinita — Box::leak rimosso con `greg_static_params!`, pulsanti cliccabili, GUI console su `greg_nl_ch/mixer/bay`, ore 12 BipolarKnob, EqBandSpec, ChannelFormat/TrackSpec, barra universale A/B/Copy/Paste/SaveDefault/PresetBrowser. Commit `df93e53`, pushato su `origin main`.
+  - [x] Task 4: Hardware Reference Matching (`--match-reference`) & Orecchio Percettivo in `clap-validator-host`.
+  - [x] Task 5: Nuovi plugin (`greg_space`, `greg_tape`) implementati — struttura DSP, parametri MAIN/ADVANCED, GUI con greg_static_params!, cargo check pulito. **Build release & clap-signal-host 20/20 PASS — COMPLETATO.**
+
+## Runtime Agenti — Docker Pool (Livello 2)
+- **Architettura scelta:** Container Docker leggeri per ogni agente (web-research, rust-review, dsp-architect) + container `agent-sandbox` per operazioni ad alto rischio.
+- **VM Host:** ~10 GB RAM, 6 core. Limiti per agente: `agent-web-research` 1 GB RAM / 1 core; `agent-rust-review` 512 MiB RAM / 0.5 core; `agent-dsp-architect` 768 MiB RAM / 0.75 core; `agent-sandbox` 128 MiB RAM / 0.25 core.
+- **Hardening sandbox:** `read_only: true`, `tmpfs: /tmp`, `network_mode: none`, `cap_drop: [ALL]`, `security_opt: no-new-privileges:true`, `mem_limit`/`cpus` stretti.
+- **Config files:** `infra/agents/docker-compose.yml`, `infra/agents/Dockerfile.{web-research,rust-review,dsp-architect}`, `infra/agents/agent.sh`.
+- **Attivazione on-demand (IMPORTANTE):** gli agenti NON restano accesi. Si usa `docker compose run --rm <servizio> <comando>` oppure lo wrapper `infra/agents/agent.sh <servizio> <comando>`, che crea un container effimero, esegue il task e lo distrugge. Nessun processo in background tra un task e l'altro.
+
+================================================================================
+## FILE: ROADMAP.md
+================================================================================
+
+# ROADMAP — Ecosistema Analog-Vibe & Core-DSP
+Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
+
+- **Milestone v0.9 — Bonifica Core-DSP P0/P1 & Zero-Alloc Real-Time:** Risoluzione completa dei rilievi `docs/CORE_DSP_AUDIT.md` e re-export dei 46 moduli (`core-dsp/TODO.md`).
+- **Milestone v1.0 — Analog-Vibe 18/18 Rifinita & Hardware Reference:** GUI 2D completa (`crates/greg_gui_core/TODO.md`), calibrazione riferimento DAFx/Audio Precision e Orecchio Percettivo (`tools/clap-validator-host/TODO.md`), test reali in REAPER (`TODO.md`).
+- **Milestone v1.1 — Espansione 24/24 & Copertura Moduli Avanzati:** Implementati `greg_space` e `greg_tape` (20/20 PASS); in corso i restanti `greg_tube_drive`, `greg_resonance_killer_eq`, `greg_1073_1081_eq` e `greg_550_560_eq` (`TODO.md`).
+- **Milestone v2.0 — Suite Dedicate & Infrastruttura Linux:** Sviluppo nei repository separati `Mastering-Vibe`, `Creative-Vibe`, `Amp-Vibe`, `PipeWire-Studio-Matrix`, `Live-Stage-Host`, `usb-ai-bridge` e `AI-Native-DAW`.
+- **Milestone v2.1 — Runtime Agenti Docker Pool & Sandbox Hardening:** Configurazione container Docker leggeri per gli agenti (`web-research`, `rust-review`, `dsp-architect`) con limiti di risorse (`mem_limit`/`cpus`) sulla VM (~10 GB RAM / 6 core); container `agent-sandbox` read-only, network none, cap_drop ALL, no-new-privileges, tmpfs per operazioni ad alto rischio. Collegato a `infra/agents/`.
+
+================================================================================
+## FILE: doit.txt
+================================================================================
+
+# DOIT — Analog-Vibe (Coda Pulita & Ordinata per Sottogruppo)
+Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
+
+===============================================================================
+P0 — BLOCCANTI (Marchi Registrati & Zero-Panic Core-DSP)
+===============================================================================
+
+task P0-1 — Rimozione Marchi Registrati da `greg_bay` (`SlotModule` enum) [Sottogruppo: Analog]
+  File: `plugins/greg_bay/src/lib.rs`
+  1. Rinominare tutte le varianti `SlotModule` eliminando qualsiasi marchio registrato (Pultec, 1176, LA-2A, Neve, 1073, SSL, API, DBX, Fairchild, Teletronix). Usare esclusivamente nomi descrittivi originali Greg Audio (es. `PassiveTubeEq`, `FetLimiter`, `OptoLeveler`, `ClassAPreEq`, `VariMuComp`, `VcaBusComp`, `VcaPunchComp`).
+  2. Aggiornare match, etichette UI e commenti nel file.
+  3. Verifica: `cargo check -p greg_bay` + `grep -riE "pultec|1176|la-2a|neve|1073|fairchild|dbx|teletronix" plugins/greg_bay/` (0 risultati) + `cargo build-analog` + `clap-signal-host` su `libgreg_bay.so`.
+
+task P0-2 — Eliminazione di ogni `.unwrap()` in `core-dsp` [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/*.rs` (inclusi `surgical_eq.rs`, `vari_mu.rs`, `opto_compressor.rs`, `fdn_reverb.rs`)
+  1. Cercare tutti i `.unwrap()` in `core-dsp/src/core_dsp_modules/` e sostituirli con `.unwrap_or(T::zero())`, `.unwrap_or_default()` o cast saturanti deterministi (zero panic nel thread audio).
+  2. Verifica: `cargo build-core` + `cargo clippy -p core-dsp -- -D warnings` + test `cargo test-core`.
+
+task P0-3 — `.unwrap()` in `surgical_eq.rs` (P0-3) [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/surgical_eq.rs`
+  1. Trovare e sostituire ogni `.unwrap()` con gestione deterministica sicura (zero panic).
+  2. Verifica: `cargo build-core` + `cargo clippy -p core-dsp -- -D warnings`.
+
+task P0-4 — Brand word "Fairchild" in `vari_mu.rs` header/comments [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/vari_mu.rs`
+  1. Rimuovere ogni riferimento al marchio "Fairchild 670/660" dal doc comment e dalle stringhe costanti.
+  2. Sostituire con nomenclatura tecnica Greg Audio (es. "Vari-Mu valve comp topology", "stadio valvolare a transconduttanza variabile").
+  3. Verifica: `grep -riE "fairchild" core-dsp/` (0 risultati) + `cargo build-core` + `cargo clippy -p core-dsp -- -D warnings`.
+
+task P0-5 — Brand word "Teletronix" in `opto_compressor.rs` header/comments [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/opto_compressor.rs`
+  1. Rimuovere ogni riferimento al marchio "Teletronix T4A/T4B" e "LA-2A & LA-3A" dal doc comment.
+  2. Sostituire con nomenclatura tecnica Greg Audio (es. "cella elettro-optica modello Greg-A2A / Greg-A3A").
+  3. Verifica: `grep -riE "teletronix|la-2a|la-3a" core-dsp/` (0 risultati) + `cargo build-core` + `cargo clippy -p core-dsp -- -D warnings`.
+
+task P0-6 — Aggiunta `#![forbid(unsafe_code)]` ai moduli core-dsp mancanti [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/acoustic_room.rs`, `spatial_3d.rs`, `panic_protection.rs`, `realtime_controls.rs`
+  1. Aggiungere `#![forbid(unsafe_code)]` all'inizio di ogni file (dopo il doc comment).
+  2. Verifica: `cargo build-core` + `cargo clippy -p core-dsp -- -D warnings` + grep `#![forbid(unsafe_code)]` in tutti i file `core_dsp_modules/*.rs` (tutti devono averlo).
+
+task P0-7 — Correzione normalizzazione matrice Hadamard FDN per N=16 [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/fdn_reverb.rs`
+  1. Verificare e correggere la normalizzazione della matrice Hadamard per il caso 16 linee (norm fattore 1/sqrt(16), non 1/sqrt(8)).
+  2. Verifica: `cargo build-core` + test unitari FDN se presenti + `cargo test-core`.
+
+task P0-8 — Sweep brand word rimanente nei moduli `core-dsp` già auditati [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/acoustic_room.rs`, `spatial_3d.rs`, `loudness_metering.rs`, `reference_profiles.rs`, `panic_protection.rs`, `realtime_controls.rs`
+  1. Cerca ogni parola proibita (Neve, SSL, Pultec, API, dbx, Urei, Fairchild, Teletronix, Lexicon, Genelec, Studer, Dolby, Marshall, Fender, Moog, Avantone, Adam) in doc comment, costanti, etichette parametri e preset.
+  2. Rimuovere o rinominare con nomenclatura tecnica Greg Audio.
+  3. Verifica: `grep -riE "pultec|1176|la-2a|neve|1073|fairchild|dbx|teletronix|ssl|api|dbx|urei|lexicon|genelec|studer|dolby|marshall|fender|moog|avantone|adam" core-dsp/` (0 risultati).
+
+task P2-10 — `gui_layout.json` assente [Sottogruppo: GUI]
+  File: `crates/clap-gui-designer/`
+  1. Creare fallback procedurale `GuiLayoutSpec` in Rust o definire `gui_layout.json` con griglia Vizia, tacche a ore 12, colori hardware.
+  2. Verifica: `cargo build-gui` + `cargo test-gui`.
+
+===============================================================================
+P1 — ALTA PRIORITÀ (Perfezionamento Matematico core-dsp & Host)
+===============================================================================
+
+task P1-1 — Verifica equazioni ZDF & biquad stabili [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/zdf_filters.rs`, `filters.rs`
+  1. Conferma poles/zeros dentro unit circle per tutte le modulazioni rapide.
+  2. Verifica: `cargo build-core` + `cargo test-core`.
+
+task P1-2 — Filtro oversampling & resampling [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/resampler_bitdepth.rs`
+  1. Conferma che oversampling risiede in `resampler_bitdepth.rs` (non in `oversampler.rs`).
+  2. Verifica: `cargo build-core`.
+
+task P1-3 — Dynamic EQ, M/S per banda e Auto-Gain in `greg_surgical_eq` [Sottogruppo: GUI]
+  File: `crates/clap-gui-designer/`, `plugins/greg_surgical_eq/`
+  1. Layout a colonne verticali per banda (Freq, Gain, Q, Type, Solo/Bypass).
+  2. Curve interattive e controlli moderni.
+  3. Verifica: `cargo build-gui`.
+
+===============================================================================
+P2 — MEDIA PRIORITÀ (GUI, Layout, Documentazione)
+===============================================================================
+
+task P2-10 — `gui_layout.json` assente (duplicato P0-10 per tracciamento GUI)
+  Vedi sopra.
+
+task P2-11 — Aggiornamento `ARCHITECTURE.md` e `GUI_SPEC.md` [Sottogruppo: Doc]
+  File: `ARCHITECTURE.md`, `GUI_SPEC.md`
+  1. Rimuovere brand word "Pultec", "Neve", "SSL", "Marconi" e riferimenti legacy `greg_resonance_killer_eq`, `greg_1073_1081_eq`, `greg_550_560_eq`, `greg_ir_reverb`.
+  2. Mantieni sigle/numeri modello (es. `1a`, `76`, `a2a`, `73`, `2500`, `160`, `165`).
+  3. Aggiorna riferimento oversampling a `resampler_bitdepth.rs`.
+
+task P2-12 — Aggiornamento `docs/INVENTARIO.txt`, `STATE.md` [Sottogruppo: Doc]
+  1. Allinea con task completati e nuove milestone.
+
+===============================================================================
+P3 — BASSA PRIORITÀ (Nuovi moduli & plugin futuri)
+===============================================================================
+
+task P3-1 — Modulo Pitch Polifonico `polyphonic_pitch.rs` [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/polyphonic_pitch.rs`
+  1. Implementare `PolyphonicPitchDetector`, `PolyphonicNoteShifter` con phase-locking COLA e Formant Preservation, `AutoPitchProcessor` collegato a `music_theory.rs`.
+  2. Verifica: `cargo test-core` + `cargo clippy -p core-dsp -- -D warnings` + `git subtree push --prefix=core-dsp dsp main`.
+
+task P3-2 — Plugin `greg_harmonizer` e `greg_pitch_clean` [Sottogruppo: Digital-Vibe]
+  File: `plugins/greg_harmonizer/`, `plugins/greg_pitch_clean/`
+  1. Implementazione skeleton CLAP/VST3 con GUI Vizia 2D e controlli hardware-style.
+  2. Verifica: `cargo build-digital` + `clap-signal-host`.
+
+===============================================================================
+Alias Cargo obbligatori (compilazione a lotti, spazio disco VM)
+===============================================================================
+# Verifica solo core-dsp (~10s):
+cargo test-core
+cargo build-core
+
+# Verifica solo GUI (~15s):
+cargo test-gui
+cargo build-gui
+
+# Verifica solo tools (~20s):
+cargo test-tools
+cargo build-tools
+
+# Plugin digitali / analogici a lotti:
+cargo build-digital
+cargo build-analog
+
+===============================================================================
+NEXT STEPS (priority order — dispatch Cline in lotti)
+===============================================================================
+1. Dispatch P0-7 (FDN Hadamard N=16 fix) + P0-4 (Fairchild) + P0-5 (Teletronix) → `cargo build-core` + `cargo test-core`.
+2. Dispatch P0-6 (`#![forbid(unsafe_code)]` in 4 moduli) → `cargo build-core` + clippy -D warnings.
+3. Dispatch P0-2 + P0-3 (eliminazione `.unwrap()` core-dsp + surgical_eq) → `cargo test-core` + clippy.
+4. Dispatch P0-8 (sweep brand word rimanente) → grep banned-list = 0.
+5. Dispatch P0-1 (brand removal greg_bay) → `cargo build-analog` + `clap-signal-host`.
+6. Dispatch P2-10 (gui_layout.json fallback procedurale) → `cargo build-gui`.
+7. `cargo check --workspace` + banned-list grep = 0; aggiorna `Cargo.toml` members, `docs/INVENTARIO.txt`, `STATE.md`.
+8. Eseguire `cargo build-analog` su lotti di 2-3 plugin, pulire `target/release/incremental` se libero < 2 GB.
+9. Continuare sweep trademark su eventuali remainder dei 20 plugin e documentazione.
+10. Ripristinare audit `core-dsp` su eventuali moduli non ancora verificati (es. `console_mixer.rs`, `component_models.rs`, `modulation_engine.rs`).
+
+================================================================================
+## FILE: GUI_SPEC.md
+================================================================================
+
+# GUI_SPEC.md — LINEE GUIDA DESIGN & ARCHITETTURA UI ANALOG-VIBE
+
+## 1. Filosofia Estetica & Ergonomia Studio
+- **Stile Hardware Autentico ma Leggibile:** Pannelli scuri antiriflesso (`#181A1F` / `#20232A`), accenti caldi ambra/ottone (`#E5A93B`), scale graduate nitide e feedback visivo immediato senza affaticamento in lunghe sessioni di mix.
+- **Identità Visiva per Famiglia Hardware:**
+  - *Vintage Tube / Opto (`greg-a2a`, `greg-child`, `greg-eq`):* manopole stile Bakelite / Chickenhead, tonalità calde e VU meter ambrati.
+  - *British Console / FET (`greg_76`, `greg-bus-comp`):* selettori a scatti colorati e indicatori LED ad alto contrasto.
+  - *Surgical / Modern (`greg-surgical-eq`, `greg-limiter`, `greg_bay`):* grafica tecnica pulita, curve vettoriali nitide e lettura numerica diretta.
+- **Gerarchia a Due Livelli:**
+  - **Main Panel (sempre visibile):** solo i controlli primari dell'unità hardware reale + meter `IN` / `OUT` / `GR`.
+  - **Pannello Avanzato a Scomparsa (`+ ADV`):** parametri fisici nascosti del circuito (*Transformer Iron %*, *Analog Drift*, *PSU Sag*, *Oversampling*), per mantenere il pannello principale pulito e fedelissimo all'originale.
+
+## 2. Regole Tecniche Vizia & Real-Time Safety (`crates/greg_gui_core`)
+- **Zero-Crash UI Thread:** Registra sempre il `Model` Vizia (`EditorData.build(cx)`) nel `Context` prima di istanziare widget/slider e avvolgi la closure `cx` in `std::panic::catch_unwind` affinché `window_thread` non possa mai abortire la DAW.
+- **Telemetria Lock-Free (60 FPS):** Scritture dal thread audio `process()` esclusivamente tramite `AtomicU32` / `AtomicBool` con `Ordering::Relaxed`; sanitizzazione obbligatoria `if v.is_finite() { v } else { 0.0 }` prima del disegno.
+- **Layout JSON Esterno (`gui_layout.json`):** Supporto completo a coordinate assolute (`GuiLayoutSpec`) con fallback automatico alla griglia procedurale se il JSON manca o è invalido.
+
+## 3. Specifiche Studio GUI Designer Standalone (`target/gui_designer.html`)
+- **Separato dai Report di Test:** Nessun grafico Bode/THD nella vista Designer; area di lavoro focalizzata su **un singolo plugin alla volta**.
+- **Libreria Widget a Sinistra:** Anteprima reale trascinabile di manopole rotative, fader, switch, meter (`IN`, `OUT`, `GR`) e spettro.
+- **Smart Guides Magnetiche & Riferimenti Fissi:** Allineamento automatico alla stessa altezza (`Y`), stesso centro (`X`) e bordi/sezioni della finestra.
+- **Menu Contestuale Tasto Destro (`Right-Click`):** Assegnazione diretta del parametro CLAP (`param_id`), cambio stile widget, duplicazione ed eliminazione, più selettore colori e tasto **Salva `gui_layout.json`**.
+
+---
+
+## Standard Layout & Interazione GUI 2D (`greg_gui_core` v2)
+- **3 Dimensioni Manopola (`KnobSize`):**
+  - `KnobSize::Large` (`64px`): Controlli primari / *hero* (es. `Threshold`, `Output / Makeup`, `Drive / Trim`, Gain EQ principali).
+  - `KnobSize::Medium` (`48px`): Controlli secondari / dinamici (`Input`, `Ratio` continuo, `Attack`, `Release`, `Mix`, Frequenze).
+  - `KnobSize::Small` (`36px`): Predisposto nel motore grafico per rifiniture future, **non utilizzato** nei layout base attuali.
+- **Cella Controllo Non Sovrapposta (`VStack` a 3 fasce centrate):**
+  1. Top (`18px`): Label parametro bianca centrata (`hoverable(false)`).
+  2. Center (`48px–68px`): Controllo grafico (`RotaryKnob`, `DropdownSelect`, `ToggleSwitch`).
+  3. Bottom (`18px`): Valore formattato ambra centrato (`hoverable(false)`).
+- **Menu a Tendina (`DropdownSelect`) & Interazione Mouse:**
+  - Tutti i parametri discreti / enum (`Oversampling`, `Model / Revision`, `Topology`, `Filter Type`, `Knee`) usano `DropdownSelect` cliccabile con menu a tendina.
+  - I parametri continui (incluso `Ratio` sui compressori) usano `RotaryKnob` con drag verticale relativo fluido (`200.0 px` per tutta la corsa `0.0..1.0`, `0.1x` con `Shift`) e `cx.needs_redraw()` emesso **solo** al cambio effettivo del valore.
+  - Il footer mostra il valore dinamico reale della Gain Reduction in dB (`format!("{:.1} dB", gr_db)`), mai placeholder statici, e l'altezza della finestra si adatta alle righe effettive della griglia.
+- **4 Archetipi di Layout Standardizzati:**
+  1. **Compressori & Dinamica (10 plugin):** `Threshold` + `Output/Makeup` (`Large`); `Input`, `Ratio` (rotativo), `Attack`, `Release`, `Mix` (`Medium`); selettori modalità in `DropdownSelect`; `Stereo Link` / `Sidechain` in `ToggleSwitch`.
+  2. **Equalizzatori (2 plugin):** Gain principali (`Large`), Frequenze/Q/Attenuazione (`Medium`), curve/filtri/fase in `DropdownSelect`.
+  3. **Canali & Console (3 plugin):** `Drive/Trim` + `Master/Output` (`Large`), `Crosstalk/Sat` (`Medium`), `Console Model` / `Topology` in `DropdownSelect`.
+  4. **Matrici & Fase (3 plugin):** Controllo primario (`Gain` / `Phase Shift` in `Large`), secondario (`Width` / `Micro-Delay` in `Medium`), polarità in `ToggleSwitch`.
+  5. **Saturatori & Nastro (`greg_tape`, `greg_tube_drive`, `greg_diode_sat`, ecc.):**
+     - `KnobSize::Large` (`64px`): `Input Drive` / `Saturation` e `Output Trim` (controlli hero di calibrazione armonica).
+     - `KnobSize::Medium` (`48px`): `Bias`, `Iron / Transformer %`, `Head Bump`, `HF Roll-off`, `Dry/Wet Mix`.
+     - `DropdownSelect`: `Tape Speed (7.5 / 15 / 30 IPS)`, `EQ Curve (NAB / CCIR)`, `Tube Mode (Triode / Pentode / Dual)`, `Oversampling (1x/2x/4x/8x)`.
+  6. **Riverberi & Spazio 3D (`greg_space`, `greg_ir_reverb`, ecc.):**
+     - `KnobSize::Large` (`64px`): `Decay Time (s)` / `Room Size` e `Dry/Wet Mix` (controlli primari di spazio).
+     - `KnobSize::Medium` (`48px`): `Pre-Delay (ms)`, `Damping`, `Early/Late Mix`, `Diffusion`, `Spatial Width / ITD`, `Modulation Depth`, `Low Cut`, `High Cut`.
+     - `DropdownSelect` / `ToggleSwitch`: `Room Algorithm / Topology`, `Stereo / Binaural Mode`, `Channel Setup`.
+  7. **Layout EQ a Colonne Verticali (`EqBandSpec` — `greg_surgical_eq`, `greg_resonance_killer_eq`, `greg_1073_1081_eq`, `greg_550_560_eq`):**
+     - Ogni banda EQ è renderizzata come una **striscia verticale affiancata da sinistra (`Low`) a destra (`High`)** con `Gain` (`Large`/`Medium` con tacca bipolare a ore 12), `Frequency` (`Medium`), `Q` (`Medium`), selettore tipo filtro (`DropdownSelect`) e pulsanti `Band Enable` + `Band Solo / Resonance Hunt` (`ToggleSwitch`).
+
+================================================================================
+## FILE: ARCHITECTURE.md
+================================================================================
+
+# Architecture of Core Analog DSP Modules (`core-dsp`)
+
+This document details the public API signatures, architectural design, and guarantees of the pure analog DSP modules implemented in `core-dsp/src/core_dsp_modules`.
+
+## General Guarantees
+- **Internal Processing**: Computed entirely in `f64`.
+- **Safety**: Zero `.unwrap()`, zero `.expect()`, zero heap allocations or panics in the audio processing path; full NaN/Inf sanitization.
+- **Silence & Noise Policy**: Thermal noise and ripple generators are explicitly **OFF BY DEFAULT** (`0.0` / `false`), ensuring absolute digital silence at rest.
+
+---
+
+## Dynamic Multi-Channel Routing (Mono → 7.1)
+
+This document describes the dynamic channel-count handling across all plugins in the suite, enabling upgrade from **Mono (1)** to **7.1 (8 channels)**.
+
+### Supported channel counts
+
+| Count | Format | Typical use | Sidechain aux |
+|-------|--------|-------------|---------------|
+| 1 | Mono | Single channel processing | MONO |
+| 2 | Stereo L/R | Stereo processing | MONO / STEREO |
+| 3 | LCR | Left / Center / Right | MONO / STEREO |
+| 4 | Quad / 4.0 | L / R / Ls / Rs | MONO / STEREO |
+| 5 | 5.0 | L / R / C / Ls / Rs | MONO / STEREO |
+| 6 | 5.1 / 6.0 | L / R / C / LFE / Ls / Rs | MONO / STEREO |
+| 7 | 7.0 | L / R / C / Ls / Rs / Lrs / Rrs | MONO / STEREO |
+| 8 | 7.1 | L / R / C / LFE / Ls / Rs / Lrs / Rrs | MONO / STEREO |
+
+Channel position mapping follows the standard film/TV surround convention where position `0` = Left, `1` = Right, `2` = Center, `3` = LFE, `4` = Left Surround, `5` = Right Surround, `6` = Left Rear Surround, `7` = Right Rear Surround.
+
+### `plugin-support/src/lib.rs` — I/O layout constants
+
+- **`CHANNELS = [2, 1, 3, 4, 5, 6, 7, 8]`** — Stereo first, then Mono, LCR, Quad, 5.0, 5.1, 7.0, 7.1.
+- **`SURROUND_IO_LAYOUTS`**: 8 layouts (Stereo/Mono/LCR/Quad/5.0/5.1/7.0/7.1) without aux sidechain. Used by utility plugins without sidechain (Phase, M/S Encoder/Decoder, Surgical EQ, EQ).
+- **`DYNAMICS_IO_LAYOUTS`**: 21 layouts (Stereo, Mono, Quad, 5.0, 5.1, 7.0, 7.1 × each aux sidechain MONO or STEREO). Used by dynamics plugins (compressors, limiters, gates). Every layout declares the aux `Sidechain` port, so sidechain is always exposed when the plugin has it.
+
+Each layout declares `main_input_channels`, `main_output_channels`, and optionally `aux_input_ports` with port name `"Sidechain"`. The host negotiates one layout per plugin instance.
+
+### `core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix`
+
+- `configure(channel_count: usize, mode: RoutingMode) -> bool` — validates `1 ≤ channel_count ≤ 8` and stores mode.
+- `mode() -> RoutingMode`: `Mono` | `Stereo` | `DualMono` | `MidSide` | `Multichannel`.
+- `channel_count() -> usize` — active channel count reported to telemetry.
+- `accepts_frame(channels) -> bool` — true iff `channels.len() == channel_count`.
+- `encode_input(channels) -> bool` — orthonormal L/R→M/S encoding when mode=MidSide on 2 channels.
+- `decode_output(channels) -> bool` — orthonormal M/S→L/R decoding when mode=MidSide on 2 channels.
+- `route_channels(channels, mode)` — applies routing across all channels in-place.
+- `decode_mid_side_channels(channels)` — decodes all stereo pairs from M/S to L/R.
+- `sidechain_channel(audio_channel, sidechain_channels) -> Option<usize>` — maps each audio channel to a sidechain channel index:
+  - `sidechain_channels == 0` → `None` (no sidechain)
+  - `sidechain_channels == 1` → `Some(0)` (mono sidechain feeds all channels)
+  - `audio_channel < sidechain_channels` → `Some(audio_channel)` (stereo sidechain mirrors channels)
+  - otherwise → `None`
+
+### Telemetry (per plugin `process()`)
+
+Every plugin now reports the actual channel count to the GUI telemetry instead of a hardcoded `2`:
+
+```rust
+self.telemetry.num_channels.store(self.routing_matrix.channel_count() as u32, Ordering::Relaxed);
+```
+
+The telemetry snapshots (`input_peak_dbfs`, `output_peak_dbfs`, `gain_reduction_db`, `phase_correlation`) are published once per block after `metering.publish_block()`.
+
+### Multi-channel stereo-link
+
+For plugins exposing `stereo_link` (Bus Comp, Child, Limiter, 2500, 160/165), linking no longer binds only channels 0 and 1. Instead it:
+
+1. Computes `max_key = max(keys[0..channel_count])` across all active channels.
+2. Writes `max_key` back to every channel `0..channel_count`.
+
+This guarantees shared gain reduction across every channel when Stereo Link is enabled, preserving stereo image integrity in 5.1 / 7.1 configurations.
+
+### MS Encoder/Decoder
+
+`[BypassCrossfade<f32>; 2]` arrays replaced with `Vec<BypassCrossfade<f32>>` sized to `channel_count` in `initialize()`. Mono input passes through unchanged; stereo input applies full M/S encoding/decoding.
+
+### Routing modes by plugin category
+
+| Plugin category | Default `RoutingMode` | Reason |
+|-----------------|----------------------|--------|
+| Dynamics (compressors/limiters/gates) | `DualMono` | Independent detector per channel; optional stereo-link couples keys. |
+| Utility (Phase, M/S, Surgical EQ) | `Multichannel` / `MidSide` | Transparent passthrough or explicit M/S transform on channel pairs. |
+
+### Real-time safety guarantees
+
+- All channel arrays sized `MAX_AUDIO_CHANNELS = 8` — no per-block allocation.
+- `process()` iterates `buffer.iter_samples()`; inner loops use `0..channel_count` derived from `routing_matrix.channel_count()`.
+- No `.unwrap()`, `.expect()`, `Vec::push`, or `Box::new` in the audio path.
+- NaN/Inf sanitized per sample via `finite()` before DSP and post-processing.
+
+
+## Public Signatures & Modules
+
+### 1. `zdf_filters` (`zdf_filters.rs`) ...
+Topology-Preserving Transform (TPT / Zero-Delay Feedback) State Variable Filter with integrated `tanh` feedback saturation solved via Newton-Raphson iterations (1-2 iterations).
+
+```rust
+pub struct ZdfSvf {
+    // ... private state
+}
+
+impl ZdfSvf {
+    pub fn new() -> Self;
+    pub fn configure(
+        &mut self,
+        sample_rate: f64,
+        kind: FilterType,
+        frequency: f64,
+        q: f64,
+        gain_db: f64,
+        non_linearity: f64,
+    ) -> bool;
+    pub fn process(&mut self, input: f64) -> f64;
+    pub fn reset(&mut self);
+}
+```
+
+### 2. `transformer_hysteresis` (`transformer_hysteresis.rs`)
+Physical magnetic hysteresis model of audio transformers and frequency-dependent saturation (eddy current damping).
+
+```rust
+pub struct TransformerHysteresis {
+    // ... private state
+}
+
+impl TransformerHysteresis {
+    pub fn new() -> Self;
+    pub fn process(
+        &mut self,
+        input: f64,
+        drive: f64,
+        hysteresis: f64,
+        frequency_dependency: f64,
+    ) -> f64;
+    pub fn reset(&mut self);
+}
+```
+
+### 3. `nonlinear_stages` (`nonlinear_stages.rs`)
+Nonlinear saturation modes, dynamic mirror pre/de-emphasis, physical slew-rate limiting, and inter-stage AC coupling.
+
+```rust
+pub const REFERENCE_VU_DBFS: f64 = -18.0;
+pub const REFERENCE_VU_LINEAR: f64 = 0.125_892_541_179_416_7; // 10^(-18/20)
+
+pub fn flush_denormal(x: f64) -> f64; // NaN/Inf/sfdenormal → 0.0
+pub fn drive_with_unity_compensation(sample: f64, drive: f64, mode: NonlinearMode) -> f64;
+pub fn process_nonlinear(sample: f64, drive: f64, mode: NonlinearMode) -> f64;
+pub fn soft_clip<T: Float>(sample: T, drive: T) -> T;
+pub fn tube_saturate<T: Float>(sample: T, drive: T) -> T;
+
+pub struct SlewRateLimiter { /* ... */ }
+pub struct AcCoupling { /* 1-pole HPF DC blocker ~5–10 Hz */ }
+impl AcCoupling {
+    pub fn configure(&mut self, sample_rate: f64, cutoff_hz: Option<f64>) -> bool;
+    pub fn reset(&mut self);
+    pub fn process(&mut self, sample: f64) -> f64;
+}
+```
+`AcCoupling` is a clean one-pole high-pass (DC blocker) with a sample-rate-dependent cutoff (default ~7 Hz) and must be configured via `configure` before processing; call it at the end of any asymmetric non-linear chain to avoid DC-offset accumulation. `flush_denormal` is applied to feedback states throughout the core-dsp loop (ZDF SVF, transformer/AC-coupling states, FDN damping states).
+
+### 4. `psu_sag` (`psu_sag.rs`)
+Power supply voltage sag under heavy load transients with zero noise/ripple by default.
+
+```rust
+pub struct PsuSag<T: Float> {
+    // ...
+}
+
+impl<T: Float> PsuSag<T> {
+    pub fn new() -> Self;
+    pub fn initialize(&mut self, sample_rate: T, recovery_seconds: T, depth: T) -> bool;
+    pub fn set_noise_and_ripple(&mut self, noise_level: T, ripple_enabled: bool);
+    pub fn gain(&mut self, input_level: T) -> T;
+    pub fn reset(&mut self);
+}
+```
+
+### 5. `analog_variance` (`analog_variance.rs`)
+Deterministic instance-based L/R micro-tolerance and crosstalk generator.
+
+```rust
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AnalogVariance {
+    pub left_gain: f64,
+    pub right_gain: f64,
+    pub left_time_scale: f64,
+    pub right_time_scale: f64,
+    pub crosstalk: f64,
+}
+
+impl AnalogVariance {
+    pub fn from_seed(seed: u64, tolerance: f64, crosstalk_max: f64, analog_drift: f64) -> Self;
+}
+```
+
+### 6. `plugin_export` (`plugin_export.rs`)
+Unified metadata constants, categories, deterministic VST3 Class ID calculation (UUID RFC 4122 v4), and the `export_greg_plugin!` macro exporting natively both CLAP and VST3.
+
+```rust
+pub const VENDOR: &str = "Greg Audio";
+pub const URL: &str = "https://github.com/gregslamba-cmyk/Analog-vibe";
+pub const SUPPORT_URL: Option<&str> = Some("https://github.com/gregslamba-cmyk/Analog-vibe/issues");
+pub const MANUAL_URL: Option<&str> = Some("https://github.com/gregslamba-cmyk/Analog-vibe");
+pub const EMAIL: &str = "support@example.invalid";
+
+pub mod categories {
+    pub const DYNAMICS_COMPRESSOR_CLAP: &[ClapFeature];
+    pub const DYNAMICS_COMPRESSOR_VST3: &[Vst3SubCategory];
+    pub const DYNAMICS_LIMITER_CLAP: &[ClapFeature];
+    pub const DYNAMICS_LIMITER_VST3: &[Vst3SubCategory];
+    pub const EQUALIZER_CLAP: &[ClapFeature];
+    pub const EQUALIZER_VST3: &[Vst3SubCategory];
+    pub const UTILITY_CLAP: &[ClapFeature];
+    pub const UTILITY_VST3: &[Vst3SubCategory];
+}
+
+pub const fn make_vst3_cid(id: &str) -> [u8; 16];
+
+#[macro_export]
+macro_rules! export_greg_plugin {
+    // ($plugin_ty, $clap_id, $description)
+    // ($plugin_ty, $clap_id, $description, compressor | limiter | equalizer | utility)
+    // ($plugin_ty, $clap_id, $description, $clap_features, $vst3_subcategories)
+    // ($plugin_ty, $clap_id, $description, $clap_features, $vst3_subcategories, $vst3_cid)
+}
+```
+
+---
+
+## Multi-Format Pipeline (CLAP, VST3, LV2, AUv2)
+
+- **CLAP & VST3**: Dual-exported natively from the same compiled `cdylib` binary using `export_greg_plugin!`, exporting `clap_entry` alongside `GetPluginFactory` / `ModuleEntry`.
+- **LV2 & AUv2**: Packaged via `scripts/package_all_formats.sh` conforming to `clap-wrapper` (MIT) specifications into standard `.lv2` (Linux) and `.component` (macOS) bundles.
+- **Licensing**: Dual-licensed under GNU GPLv3 or later (open-source) and low-cost proprietary commercial license on request.
+
+---
+
+## 40. `spatial_3d` (`spatial_3d.rs`)
+
+3D spatial positioning with binaural HRIR rendering, first-order Ambisonics, and VBAP panning.
+
+```rust
+pub struct SpeakerPosition { azimuth: f64, elevation: f64 }
+pub struct HrtfCoefficients { gain_l: f64, gain_r: f64, itd_sec: f64, ild_db: f64 }
+pub struct AmbisonicCoefficients { w: f64, x: f64, y: f64, z: f64 }
+pub struct VbapState { positions: [SpeakerPosition; 64], num_speakers: usize, ... }
+
+pub struct Spatial3dConfig {
+    pub ambi_norm: bool,
+    pub binaural: bool,
+    pub sample_rate: f64,
+    pub global_gain: f64,
+}
+
+impl Spatial3dConfig {
+    pub fn new(sample_rate: f64) -> Self;
+    pub fn defaults() -> Self;
+}
+
+pub struct Spatial3d {
+    // private
+}
+
+impl Spatial3d {
+    pub fn new() -> Self;
+    pub fn configure(&mut self, config: Spatial3dConfig) -> bool;
+    pub fn reset(&mut self);
+    pub fn set_sample_rate(&mut self, sr: f64);
+
+    pub fn process_sample(&mut self, input: f64, az: f64, el: f64, dist_m: f64) -> f64;
+    pub fn process_stereo(&mut self, left: f64, right: f64, az: f64, el: f64, dist_m: f64) -> (f64, f64);
+    pub fn process_ambisonic(&mut self, w: f64, x: f64, y: f64, z: f64) -> (f64, f64);
+
+    pub fn hrtf_coefficients(az: f64, el: f64, dist_m: f64) -> HrtfCoefficients;
+    pub fn ambisonic_from_direction(az: f64, el: f64) -> AmbisonicCoefficients;
+    pub fn ambisonic_to_stereo(coeffs: AmbisonicCoefficients) -> (f64, f64);
+}
+
+impl VbapState {
+    pub fn new() -> Self;
+    pub fn configure_speakers(&mut self, speakers: &[SpeakerPosition]);
+    pub fn vbap_weights(&mut self, az: f64, el: f64) -> (Option<[usize; 3]>, Vec<f64>);
+}
+```
+
+Zero allocations in `process_*` after `configure()`. All f64 internal; NaN/Inf sanitized to 0.0.
+
+---
+
+## 41. `loudness_metering` (`loudness_metering.rs`)
+
+EBU R128 / ITU-R BS.1770-4 loudness metering with K-weighting filter bank, momentary/short-term/integrated LUFS, absolute (-70 LUFS) and relative (-10 LU) gating, LRA, true-peak dBTP estimation (1.25× inter-sample factor), goniometer ring buffer, and lock-free `MasteringTelemetrySnapshot` publisher.
+
+```rust
+pub const REF_LUFS: f64 = -23.0;
+pub const ABSOLUTE_GATE_LUFS: f64 = -70.0;
+pub const RELATIVE_GATE_OFFSET_LU: f64 = -10.0;
+pub const MOMENTARY_BLOCK_SEC: f64 = 0.4;
+pub const SHORTTERM_BLOCK_SEC: f64 = 3.0;
+
+pub struct KWeightHighShelf;
+impl KWeightHighShelf { pub fn configure(&mut self, sample_rate: f64); pub fn process(&mut self, x: f64) -> f64; pub fn reset(&mut self); }
+
+pub struct KWeightHighPass; // same API as KWeightHighShelf
+
+pub struct KWeightFilter { hs: KWeightHighShelf, hp: KWeightHighPass };
+impl KWeightFilter { pub fn configure(&mut self, sample_rate: f64); pub fn process(&mut self, x: f64) -> f64; pub fn reset(&mut self); }
+
+pub struct GoniometerRing;
+impl GoniometerRing { pub fn new(capacity: usize) -> Self; pub fn push(&mut self, left: f64, right: f64); pub fn snapshot(&self) -> (Vec<f64>, Vec<f64>); }
+
+pub struct TruePeakDetector;
+impl TruePeakDetector { pub fn new() -> Self; pub fn reset(&mut self); pub fn process(&mut self, x: f64); pub fn true_peak_amplitude(&self) -> f64; }
+
+pub struct LoudnessEngine {
+    k_weight: KWeightFilter,
+    true_peak: TruePeakDetector,
+    goniometer: GoniometerRing,
+    /* sliding-window sums + integrated block history */
+}
+
+impl LoudnessEngine {
+    pub fn new(sample_rate: f64, goniometer_capacity: usize) -> Self;
+    pub fn configure_sample_rate(&mut self, sample_rate: f64);
+    pub fn reset(&mut self);
+    pub fn process_sample(&mut self, left: f64, right: f64);
+    pub fn add_block(&mut self, ms_sum_sq: f64);
+    pub fn momentary_lufs(&self) -> f64;
+    pub fn short_term_lufs(&self) -> f64;
+    pub fn integrated_lufs(&self) -> f64;
+    pub fn lra(&self) -> f64;
+    pub fn true_peak_dbtp(&self) -> f64;
+    pub fn goniometer_snapshot(&self) -> (Vec<f64>, Vec<f64>);
+}
+
+pub struct MasteringTelemetrySnapshot {
+    pub momentary_lufs: f64, pub short_term_lufs: f64, pub integrated_lufs: f64,
+    pub lra_lu: f64, pub true_peak_dbtp: f64, pub crest_factor_db: f64,
+    pub psr_db: f64, pub phase_correlation: f64, pub dominant_peak_hz: f64,
+}
+
+impl MasteringTelemetrySnapshot { /* publishable atomic snapshot */ }
+
+pub struct MasteringTelemetryPublisher; // atomic [AtomicU64; 9] Relaxed snapshot
+impl MasteringTelemetryPublisher {
+    pub fn new() -> Self;
+    pub fn publish(&self, s: &MasteringTelemetrySnapshot);
+    pub fn snapshot(&self) -> MasteringTelemetrySnapshot;
+}
+```
+
+Thread-safe audio→UI communication via `[AtomicU64; 9]` stores with `Ordering::Relaxed`. Zero locks, zero heap in `process_sample`. Silence-at-rest: all meters read `-120 dBFS` / `-70 LUFS` before signal present.
+
+---
+
+## 33. `psychoacoustics` — Psychoacoustic Engine
+
+The `psychoacoustics` module provides real-time safe psychoacoustic processing
+for perceptual audio metering, loudness compensation, and noise-shaped dithering.
+
+### Key Components
+
+- [`EqualLoudnessContour`]: ISO 226:2003 equal-loudness contours (20 Hz – 20 kHz,
+  0 – 120 Phon) + Terhardt absolute threshold of hearing (ATH). Enables
+  loudness-compensated auto-gain and Fletcher-Munson contour visualization.
+
+- [`WeightingFilter`]: Multi-channel (1–8) calibrated IIR biquads for A/B/C/D/Z
+  (flat) / ITU-R 468 weightings with K-weighting bridge to LUFS (ITU-R BS.1770).
+
+- Critical band conversions: `hz_to_bark`, `hz_to_erb`, `hz_to_mel`.
+
+- [`SpecificLoudness`]: Zwicker 24-band specific loudness in Sone.
+
+- [`MaskingModel`]: Simultaneous and temporal (pre/post) masking estimation.
+
+- [`SpatialPsychoacoustics`]: ITD/ILD binaural sensitivity and Haas effect.
+
+- [`NoiseShapingDither`]: Psychoacoustic FIR coefficients connectable to 16/24-bit
+  quantizer in `resampler_bitdepth.rs`.
+
+### Real-time Safety
+
+- `#![forbid(unsafe_code)]` enforced
+- Zero heap allocations in `process()` — all states pre-allocated
+- NaN/Inf sanitization to 0.0 inline
+- Deterministic sample-rate reset/initialize cycle
+
+### Integration
+
+- Used by `loudness_metering.rs` for LUFS measurement
+- Connected to `sidechain_processor.rs` for sidechain filtering
+- Feeds spatial_3d.rs binaural rendering parameters
+- Exposes coefficients to `resampler_bitdepth.rs` for noise-shaped dither
+
+### Unit Tests
+
+8 tests covering: ISO 226 gain at 1 kHz/40/80 phon, ATH threshold,
+ phon-to-sone conversion, zero-input silence, A-weighting magnitude at 1 kHz,
+ Z-weighting flat response, and 0.0 in → 0.0 out.
+
+## 42. `dsp_graph` — Topological Audio Graph & Automatic PDC Engine
+
+### Guarantees
+- Real-time execution via `CompiledAudioGraph::process()`: zero heap allocations (`Vec::new()`, `Box::new()`), zero locks, pre-allocated `AudioEdgeBuffer` up to `MAX_AUDIO_CHANNELS = 8` channels.
+- Cycle validation: cycle detection during `AudioGraphBuilder::compile()` forbids illegal un-delayed loops, while allowing explicit feedback loops via `FeedbackDelayZ1Node`.
+- Automatic Plugin Delay Compensation (PDC): calculates cumulative branch latency across parallel execution paths and automatically injects sample-accurate delay compensation nodes before summing nodes.
+- Full `NaN`/`Inf` sanitization and `PanicProtection` per-node execution boundary.
+
+### Public Signatures
+
+```rust
+pub const MAX_AUDIO_CHANNELS: usize = 8;
+
+pub trait DspGraphNode {
+    fn initialize(&mut self, sample_rate: f64, max_block_size: usize);
+    fn reset(&mut self);
+    fn latency_samples(&self) -> usize;
+    fn process_node(
+        &mut self,
+        inputs: &[&[f64]],
+        outputs: &mut [&mut [f64]],
+        num_channels: usize,
+        num_samples: usize,
+    );
+    fn offload_eligible(&self) -> bool;
+    fn node_name(&self) -> &'static str;
+}
+
+// Built-in Nodes
+pub struct GainPanNode; // smoothed gain + pan node
+pub struct SplitterNode; // 1-to-N parallel signal splitter
+pub struct SummerMixerNode; // N-to-1 summing mixer
+pub struct ParallelDryWetNode; // phase-aligned parallel dry/wet crossfader
+pub struct FeedbackDelayZ1Node; // 1-sample feedback delay for closed loops
+
+pub struct AudioGraphBuilder {
+    pub fn new() -> Self;
+    pub fn add_node(&mut self, node: Box<dyn DspGraphNode + Send>) -> usize;
+    pub fn connect(&mut self, from_node: usize, from_port: usize, to_node: usize, to_port: usize);
+    pub fn compile(self, sample_rate: f64, max_block_size: usize) -> Result<CompiledAudioGraph, GraphError>;
+}
+
+pub struct CompiledAudioGraph {
+    pub fn process(&mut self, inputs: &[&[f64]], outputs: &mut [&mut [f64]], num_channels: usize, num_samples: usize);
+    pub fn reset(&mut self);
+    pub fn total_latency_samples(&self) -> usize;
+}
+
+#[derive(Debug)]
+pub enum GraphError {
+    CycleDetected,
+    InvalidNodeIndex(usize),
+    NoNodes,
+    ChannelCountExceeded,
+}
+```
+
+---
+
+## 43. `analog_summing` — Physical Non-Linear Console Summing & Crosstalk
+
+### Guarantees
+- `AdjacentCrosstalkMatrix`: models physical capacitive and inductive bleeding between adjacent console channels (`N ↔ N+1`) and stereo pairs (`L ↔ R`) via one-pole high-pass coupling filters with calibrated attenuation in dB. Zero heap in `process()`.
+- `VirtualEarthSummer`: models the non-linear physics of a 32-channel (16 stereo pairs) virtual earth summing mix bus. Dynamically computes instantaneous power supply rail droop (PSU sag) proportional to total summed current, bus impedance compression, and smooth saturation before the master output stage. Zero `NaN`/`Inf`.
+
+### Public Signatures
+
+```rust
+pub struct AdjacentCrosstalkMatrix {
+    pub fn new(crosstalk_db: f64, sample_rate: f64) -> Self;
+    pub fn set_crosstalk_db(&mut self, db: f64);
+    pub fn initialize(&mut self, sample_rate: f64);
+    pub fn reset(&mut self);
+    pub fn process(&mut self, channels: &mut [&mut [f64]], num_samples: usize);
+}
+
+pub struct VirtualEarthSummer {
+    pub fn new(max_channels: usize, sample_rate: f64) -> Self;
+    pub fn set_bus_drive(&mut self, drive_db: f64);
+    pub fn set_psu_sag(&mut self, sag_amount: f64);
+    pub fn initialize(&mut self, sample_rate: f64);
+    pub fn reset(&mut self);
+    pub fn process_sum(
+        &mut self,
+        stereo_pairs: &[(&[f64], &[f64])],
+        out_left: &mut [f64],
+        out_right: &mut [f64],
+        num_samples: usize,
+    );
+}
+```
+
+---
+
+## 44. `synth_engine` — Universal Polyphonic Synthesis Engine (MPE + Step Sequencer)
+
+### Guarantees
+- `f64` internal processing, `#![forbid(unsafe_code)]`, zero heap allocation in `process()`.
+- PolyBLEP-antialiased oscillators (sine, square, saw, triangle, deterministic noise).
+- Multimode ZDF state-variable filter (LowPass / HighPass / BandPass / Notch).
+- ADSR envelope with sample-rate-scaled attack/decay/release and gate hysteresis.
+- MPE (MIDI Polyphonic Expression) manager: per-note pitch-bend, timbre (CC74), and pressure with configurable zones.
+- Step sequencer with per-step trigger, roll, gate, probability, and BPM-synced timing via `tempo_sync`.
+- NaN/Inf sanitized to `0.0`; digital silence at rest (`0.0 in -> 0.0 out`).
+
+### Public Signatures
+
+```rust
+pub struct Oscillator { /* phase, waveform, seed */ }
+pub enum OscillatorWaveform { Sine, Square, Saw, Triangle, Noise }
+impl Oscillator {
+    pub fn new(waveform: OscillatorWaveform) -> Self;
+    pub fn reset(&mut self);
+    pub fn process(&mut self, freq_hz: f64, sample_rate: f64) -> f64; // BLEP
+}
+
+pub enum FilterMode { LowPass, HighPass, BandPass, Notch }
+pub struct MultiModeFilter { /* ZdfSvf + mode */ }
+impl MultiModeFilter {
+    pub fn new() -> Self;
+    pub fn configure(&mut self, sample_rate: f64, freq_hz: f64, q: f64, mode: FilterMode) -> bool;
+    pub fn set_mode(&mut self, mode: FilterMode);
+    pub fn reset(&mut self);
+    pub fn process(&mut self, input: f64) -> f64;
+}
+
+pub enum EnvelopeStage { Idle, Attack, Decay, Sustain, Release }
+pub struct AdsrEnvelope { /* stage, value, coeffs, gate */ }
+impl AdsrEnvelope {
+    pub fn new() -> Self;
+    pub fn configure(&mut self, sample_rate: f64, attack_ms: f64, decay_ms: f64, sustain: f64, release_ms: f64) -> bool;
+    pub fn set_gate(&mut self, gate: bool);
+    pub fn reset(&mut self);
+    pub fn process(&mut self) -> f64;
+    pub fn is_idle(&self) -> bool;
+}
+
+pub struct Voice { /* oscillator + filter + envelope + params */ }
+impl Voice {
+    pub fn new(note_number: u8, velocity: f64, sample_rate: f64) -> Self;
+    pub fn note_on(&mut self, note_number: u8, velocity: f64, sample_rate: f64);
+    pub fn note_off(&mut self, sample_rate: f64);
+    pub fn set_waveform(&mut self, waveform: OscillatorWaveform);
+    pub fn set_filter_mode(&mut self, mode: FilterMode);
+    pub fn reset(&mut self);
+    pub fn process(&mut self) -> f64;
+}
+
+pub struct MpeZone { lower_channel: u8, upper_channel: u8, pitch_bend_range_semitones: f64, per_note_pitch_bend: bool }
+impl MpeZone {
+    pub fn new(lower: u8, upper: u8, range: f64) -> Self;
+    pub fn default_lower() -> Self;
+    pub fn default_upper() -> Self;
+    pub fn contains_channel(&self, ch: u8) -> bool;
+}
+
+pub struct MpeManager { lower_zone: MpeZone, upper_zone: MpeZone, note_states: [MpeNoteState; 128] }
+impl MpeManager {
+    pub fn new() -> Self;
+    pub fn configure_zones(&mut self, lower: MpeZone, upper: MpeZone);
+    pub fn handle_note_on(&mut self, channel: u8, note: u8, velocity: f64);
+    pub fn handle_note_off(&mut self, channel: u8, note: u8);
+    pub fn handle_pitch_bend(&mut self, channel: u8, value: i16);
+    pub fn handle_cc74(&mut self, channel: u8, value: u8);
+    pub fn handle_pressure(&mut self, channel: u8, value: u8);
+    pub fn get_note_state(&self, note: u8) -> MpeNoteState;
+    pub fn reset(&mut self);
+}
+
+pub fn pitch_bend_to_ratio(bend: f64, range_semitones: f64) -> f64;
+pub fn timbre_to_filter_mod(timbre: f64, base_freq: f64, max_mod: f64) -> f64;
+pub fn pressure_to_amp_mod(pressure: f64) -> f64;
+
+pub struct SynthEngine { voices: [Voice; 64], num_voices: usize, sample_rate: f64, mpe: MpeManager }
+impl SynthEngine {
+    pub fn new(sample_rate: f64, max_voices: usize) -> Self;
+    pub fn reset(&mut self);
+    pub fn set_sample_rate(&mut self, sample_rate: f64);
+    pub fn note_on(&mut self, note: u8, velocity: f64) -> bool;
+    pub fn note_off(&mut self, note: u8);
+}
+```
+
+---
+
+## Nuovi Moduli Console & Routing (`core-dsp`)
+- **`aux_send` (`core_dsp_modules::aux_send`):** Deviazione di segnale multi-mandata Pre/Post-Fader a zero allocazioni heap, con smussamento anti-zipper del livello di mandata (`-∞ .. +6 dB`) e instradamento verso bus interni o porte Aux esterne CLAP/VST3.
+- **`fader_console` (`core_dsp_modules::fader_console`):** Stadio fader professionale da console analogica (`-∞ .. +10 dB` con legge balistica reale da banco), leggi di Pan costante (`-3.0 dB`, `-4.5 dB`, `-6.0 dB`), `Mute` click-free e gestione `Solo / Solo-Safe`.
+
+---
+
+## Pattern Multicanale a Grafo (`MonoChannelProcessor` + `MultiChannelGraph<P>`)
+- **Principio:** Ogni plugin istanzia un array pre-allocato in `initialize()` di `N` motori mono indipendenti (`[P; MAX_AUDIO_CHANNELS]`, dove `P: MonoChannelProcessor`) gestiti da un grafo interno (`MultiChannelGraph<P>`).
+- **Flusso del Grafo:**
+  1. **Pre-Routing (`RoutingMatrix`):** Pass-through diretto `0..N` oppure codifica ortonormale `Mid/Side` (`L/R → M/S`) prima dei motori mono.
+  2. **Detector Link Opzionale:** Per i processori dinamici in modalità `Stereo Link` / `Surround Link`, il grafo calcola la gain reduction condivisa tra i canali attivi lasciando indipendenti gli stadi fisici (trasformatori, valvole, filtri).
+  3. **Post-Routing & PDC:** Decodifica `M/S → L/R` (se attiva), compensazione latenza Dry/Wet al singolo campione e `BypassCrossfade` click-free.
+  4. **Detector Multicanale Adattivo (`N` canali):**
+     - Rilevamento automatico dei canali attivi (`buffer.channels()`, sovrascrivibile tramite `Channel Setup`).
+     - Supporto a 4 logiche di link del detector: **Unlinked (Multi-Mono)**, **All-Linked (Stereo/Bus Link)**, **Surround 5.1/7.1 Stem Link** (esclude il canale LFE `.1` dal trigger comune per evitare pumping da sub) e **Mid/Side (`M/S`)**.
+
+---
+
+## Evoluzioni v2.0 Previste per `core-dsp` (Neural, Object-Based 128ch, Smart Sampler)
+- **`neural_capture` (`core_dsp_modules::neural_capture`):** Inferenza real-time zero-alloc in Rust puro per modelli già addestrati (`.nam` / `RTNeural` / `LSTM` / `WaveNet` caricati in `initialize()`) + identificazione matematica rapida *Hammerstein-Wiener* senza addestramento GPU.
+- **`spatial_3d` & `routing_matrix` (128 Canali Object-Based):** Estensione dei buffer statici da `8` a `128` canali (7.1.4, 9.1.6, Atmos object-based) con `AudioObjectPanner` (Azimuth, Elevation, Distance, Spread) smussato e downmix HRIR binaurale simultaneo.
+- **`mpc_sampler_engine` & `pitch_shifter` (Smart Multisample & Round-Robin):** Generazione di round-robin organici anti-mitragliatrice (micro-variazioni di fase, risonanza ZDF e transiente), interpolazione continua su 127 velocity layer da 2–4 sample reali e trasposizione *formant-preserving*.
+
+---
+
+## Crate Host Multi-Formato (`crates/greg_plugin_host`)
+- **Motivazione:** Mantiene `core-dsp` puro (`#![forbid(unsafe_code)]`), isolando il caricamento dinamico FFI (`libloading`) in una crate dedicata riutilizzabile da `greg_bay`, `greg_nl_mixer` e dai Channel Strip.
+- **Formati supportati:** **CLAP** (priorità 1, multi-piattaforma), **LV2 / LADSPA** (Linux nativo), **VST3** (COM ABI) e **AUv2** (`#[cfg(target_os = "macos")]`).
+- **Integrazione Grafo:** Ogni istanza implementerà il trait `DspGraphNode` di `core-dsp`, garantendo PDC automatico al singolo campione, isolamento nel thread non-audio per allocazioni/scansione e serializzazione dello stato binario.
+
+---
+
+## Mattoni Core per Enhancer Basse & Suite Metering (`core-dsp`)
+- **`sub_harmonic_synth` (`core_dsp_modules::sub_harmonic_synth`):** Divisore di frequenza PLL / zero-crossing zero-alloc per generare sub-ottave reali (-1/-2 ottave) + serie armonica psicoacustica sulle basse frequenze.
+- **`scope_telemetry` & `tonal_reference` (in `metering.rs` & `spectral_analyzer.rs`):** Ring-buffer lock-free con trigger su zero-crossing per oscilloscopio stabile, correlometro di fase a 3 bande e accumulatore spettrale mediato nel tempo (*Long-Term Spectral Average*) per `greg_scope_analyzer` e `greg_tonal_balance`.
+
+---
+
+## Moduli di Controllo Dinamico, Risonanze & Comunicazione Inter-Plugin
+- **`auto_gain_matcher` (in `metering.rs`):** Misura differenziale RMS/K-weighted ingresso/uscita per compensazione di ascolto opzionale (rigorosamente **OFF di default** nei plugin per preservare il gain staging manuale).
+- **`transient_splitter` (`core_dsp_modules::transient_splitter`):** Separazione real-time zero-alloc a ricostruzione perfetta tra componente impulsiva (*Transient*) e continua (*Sustain*).
+- **`resonance_suppressor` (in `spectral_restoration.rs`):** Rilevamento spettrale automatico dei picchi risonanti (`20 Hz – 20 kHz`) con banco di filtri dinamici a Q stretto e **maschere di esclusione/blocco per singola banda o frequenza** (per `greg_resonance_killer_eq` e `greg_deharsh`).
+- **`inter_plugin_bus` (in `plugin-support`):** Bus telemetrico lock-free locale per visualizzare collisioni spettrali tra istanze e collegare `greg_nl_ch` con `greg_nl_mixer`.
+- **`sampler_engine` (Non-Destructive Sample Editor & Waveform Telemetry):** Supporto nativo per ciascun layer a `trim_start`, `trim_end`, `fade_in_samples`, `fade_out_samples` (con curva equal-power/lineare e snap automatico allo zero-crossing), `reverse`, `pitch_semitones`, `phase_invert` ed estrazione pre-calcolata di un array di picchi min/max per il rendering della forma d'onda nella GUI senza toccare il thread audio.
+
+---
+
+## Mattoni per Console & Mini-DAW (`core-dsp` + `plugin-support`)
+- **`console_mixer` (`core_dsp_modules::console_mixer`):** Fader logaritmico reale (`-∞ .. +12 dB`) anti-zipper, Pan Law (`0 / -3 / -4.5 / -6 dB`), fino a **16 Aux Send Pre/Post-Fader** per canale, **Gruppi Bus** gerarchici (Canale → Group Bus → Master) con PDC automatico, **Mute/Solo (SIP/AFL/PFL)** e **VCA Group Faders**.
+- **`transport_timeline` (`core_dsp_modules::transport_timeline`):** Timeline sample-accurate (Play/Stop/Rec, Loop, Tempo Map, Bar/Beat/Sample), playback multi-traccia di regioni/clip audio & MIDI con fade/crossfade equal-power e curve di automazione sample-accurate (`Linear`, `Exp`, `SCurve`, `Step`).
+- **`disk_streamer` & `engine_host` (in `plugin-support`):** Ring-buffer lock-free per disk-streaming multi-traccia (lettura/scrittura WAV/FLAC fuori dal thread audio) + orchestratore di sessione pronto per backend audio di sistema (JACK / PipeWire / ALSA / CoreAudio / WASAPI).
+
+---
+
+## Enciclopedia Musicale Mondiale & Griglie Metriche (`core-dsp`)
+- **`music_theory` (`core_dsp_modules::music_theory`):** Enciclopedia completa e real-time safe (`f64`, `#![forbid(unsafe_code)]`, zero allocazioni in `process()`) delle tradizioni musicali mondiali:
+  - **Occidentale & Jazz:** Maggiore, Minore Naturale/Armonica/Melodica, 7 Modi diatonici, 7 Modi della Minore Melodica, 7 Modi della Minore Armonica, Pentatoniche, Blues (Major/Minor), Esatonale (Whole-Tone), Ottofonica/Diminuita (`H-W` / `W-H`), Bebop (Dominant, Major, Minor, Dorian), Altered/Super Locrian, Lydian Dominant, Prometheus, Enigmatic.
+  - **Araba, Mediorientale & Mediterranea (Maqam / Jins):** Hijaz, Hijaz Kar, Nahawand, Rast, Bayati, Saba, Sikah, Kurd, Ajam, Nawa Athar, Nikriz, Phrygian Dominant / Freygish, Double Harmonic Major (Byzantine), Hungarian Minor/Major, Spanish 8-Tone, Flamenco.
+  - **Indiana (Thaat & Raga):** Bilawal, Kalyan, Khamaj, Bhairav, Poorvi, Marwa, Kafi, Asavari, Bhairavi, Todi, Charukeshi, Kirwani, Madhuvanti, Mohanam, Hamsadhwani.
+  - **Estremo Oriente & Sud-Est Asiatico:** Giapponese (*Hirajoshi, In Sen, Iwato, Yo, Kumoi, Hon Kumoi Joshi, Ritsu, Ryo*), Cinese (*Gong, Shang, Jiao, Zhi, Yu*), Indonesiana (*Pelog, Slendro* gamelan).
+  - **Balcanica, Africana & Tradizioni Popolari:** Scale Rom/Balcaniche, Pentatoniche Etiopi (*Tizita, Bati, Ambassel, Anchihoye*), Scale Klezmer, Celtiche e Polinesiane.
+  - **Microtonalità & Armonia:** Supporto nativo a quarti di tono (24-EDO), sistemi a `N`-EDO arbitrari, parser/esportatore di tabelle **Scala (`.scl`)**, quantizzatore di nota/pitch su scala (*Snap-to-Scale*), riconoscimento automatico di scala/tonalità da insiemi di note e dizionario completo di accordi e voicing.
+- **`transport_timeline` (`TimeSignature` & Griglia Metrica):** Supporto completo a qualsiasi metro musicale `N/D` (`2/4`, `3/4`, `4/4`, `5/4`, `6/8`, `7/8`, `8/8`, `9/8`, `11/8`, `12/8`, tempi additivi `3+2+2/8` e polimetrie), coordinate `Bar : Beat : Tick`, accenti metrici e quantizzazione ritmica con swing.
+  - **Suddivisioni Metriche & Cicli Ritmici Etnici (`MetricGrid` & `EthnicRhythmCycle`):**
+    - **Aksak / Balcanici & Mediterranei:** `5/8` (`2+3`, `3+2`), `7/8` (`2+2+3`, `3+2+2`, `2+3+2`), `8/8` (`3+3+2` Tresillo), `9/8` (`2+2+2+3` Karsilamas/Zeibekiko), `11/8` (`2+2+3+2+2` Kopanitsa), `13/8`, `15/8`.
+    - **Tala Indiani:** *Dadra* (6), *Rupak* (7), *Keherwa* (8), *Jhaptaal* (10), *Ektaal* (12), *Dhamar* (14), *Teentaal* (16) con accenti *Sam / Tali / Khali*.
+    - **Iqa'at Arabi & Usul Ottomani:** *Maqsum*, *Baladi*, *Saidi*, *Malfuf*, *Ayyoub*, *Samai Thaqil* (`10/8`), *Dawr Hindi* (`7/8`), *Mudawwar* (`12/4`) con pattern di accenti *Dum / Tak*.
+    - **Poliritmie & Clave Afro-Cubane / Brasiliane / Africane:** *Son Clave* (`3-2`/`2-3`), *Rumba Clave*, *Bossa Clave*, *Bembe 12/8*, *Gahu*, *Partido Alto* e poliritmie `3:2`, `4:3`, `5:4`, `7:4`.
+    - **Tuplet & Groove Micro-Timing:** Quintine (`5:4`), Settimine (`7:4`), Novine (`9:8`), Swing e template di micro-timing.
+
+---
+
+## Sincronizzazione Video & Timecode SMPTE (`core-dsp` + `greg_video_sync`)
+- **Livello Core (`transport_timeline` in `core-dsp`):** Motore matematico sample-accurate (`#![forbid(unsafe_code)]`) per **SMPTE Timecode (`HH:MM:SS:FF`)**, frame rate standard (`23.976, 24, 25, 29.97 DF/NDF, 30, 50, 59.94, 60 fps`), offset al quarto di frame e conversione **Pull-Up / Pull-Down (`±0.1%`)**.
+- **Livello Media (`crates/greg_video_sync` — Standalone DAW):** Decoder asincrono su thread separato (FFmpeg/GStreamer) agganciato al contatore atomico dei campioni di `transport_timeline` per playback video sincronizzato, thumbnail strip sulla timeline e post-produzione/ADR/Foley.
+
+---
+
+## Algoritmi Matematici State-of-the-Art (Opt-In, Zero Breaking Changes)
+- **ADAA 1° & 2° Ordine (`nonlinear_stages`):** Antiderivative Anti-Aliasing analitico (Parker et al., DAFx) per tanh, soft-clip, hard-clip e wavefolder con soglia di stabilità numerica $|x_n - x_{n-1}| < 10^{-7}$ in `f64`.
+- **Pitch-Shifting Polifonico (`pitch_shifter`):** Modalità `PitchQualityMode::PolyphonicStudio` con Phase-Locking verticale attorno ai picchi spettrali (Laroche & Dolson), rilevamento transienti a flusso spettrale con re-inizializzazione delle fasi e preservazione formanti cepstrale.
+- **FDN Reverb di Riferimento (`fdn_reverb`):** Diffusori di ingresso Velvet-Noise / All-Pass in cascata, modulazione LFO asimmetrica incommensurabile delle linee di ritardo e filtri di assorbimento ZDF multi-banda.
+
+---
+
+## Algoritmi Matematici 10/10 State-of-the-Art (Zero Breaking Changes)
+- **ADAA 1° & 2° Ordine (`nonlinear_stages`):** Antiderivative Anti-Aliasing analitico (Parker et al., DAFx) con fallback di stabilità $|x_n - x_{n-1}| < 10^{-7}$ in `f64`.
+- **Pitch-Shifting Polifonico (`pitch_shifter`):** Modalità `PolyphonicStudio` con Peak Phase-Locking verticale (Laroche & Dolson), separazione transiente/tonale con reset di fase e inviluppo formanti cepstrale.
+- **FDN Reverb di Riferimento (`fdn_reverb`):** Diffusori Velvet-Noise/All-Pass, modulazione LFO asimmetrica incommensurabile e damping ZDF multi-banda.
+- **Restauro MMSE-LSA (`spectral_restoration`):** Stimatore log-spettrale Ephraim-Malah per abbattimento del *musical noise*.
+- **Fisica del Nastro (`tape_physics`):** Head-bump risonante dipendente da velocità (`7.5/15/30 ips`), gap-loss e auto-smagnetizzazione.
+- **Oscillatori Band-Limited (`synth_engine`):** PolyBLEP e PolyBLAMP analitici in `f64`.
+- **Audio 3D Continuo (`spatial_3d`):** Interpolazione sferica HRIR bilineare senza artefatti di commutazione.
+- **Dinamica Dual-Stage (`component_models`):** Rilascio program-dependent a doppio condensatore accoppiato.
+
+---
+
+## Two-Tier Compressor Functional Standard (MAIN / ADVANCED)
+
+Ogni suite di compressione (`greg_76`, `greg-a2a`, `greg-a3a`, `greg-child`, `greg_dbx_160`, `greg_dbx_165`, `greg_api_2500`, `greg-bus-comp`, …) espone i controlli organizzati in due sezioni formali, ereditabili da `plugin-support` e coerenti con `GUI_SPEC.md`:
+
+### MAIN — Controlli Hardware-Stile (architettonici, processano il segnale)
+Questa sezione replica i comandi fisici dell'unità di riferimento e influenza direttamente il percorso audio:
+
+| Controllo | Tipo | Default | Range | Note |
+|---|---|---|---|---|
+| **Input** | Gain in ingresso (dB) | `0.0` | −24 … +24 dB | Guida il trasformatore/valvola di ingresso |
+| **Threshold** | Soglia di compressione | −10 dBu | −20 … +10 dBu | Punto di attivazione del gain reduction |
+| **Ratio** | Tasto rapporto | 2:1 | 1:1 … ∞:1 | Scelta del rapporto hardware |
+| **Knee** | Morbidezza ginocchio | Hard | Hard / Soft | Geometria del ginocchio |
+| **Attack** | Tempo di attacco | 1 ms | 0.03 … 30 ms | |
+| **Release** | Tempo di rilascio | 1 s | 0.05 … 2.0 s | |
+| **Makeup / Output Gain** | Guida in uscita | 0 dB | −20 … +20 dB | Tarato a 0 VU = −18 dBFS |
+| **VU / GR Meter** | Misuratori | — | — | Ingresso, Uscita, Gain Reduction; 0 VU = −18 dBFS |
+
+Tutti i controlli MAIN sono parametri esportati da `export_greg_plugin!` (licenza `GPL-3.0-or-later`) e rimangono attivi con bypass click-free e sample-rate dinamico (`initialize()` / `reset()`).
+
+### ADVANCED — Controlli Moderni di Mixing (opzionali, paralleli al percorso MAIN)
+Questa sezione aggiunge funzionalità da mixing moderno senza alterare il comportamento hardware di MAIN:
+
+| Controllo | Tipo | Default | Range | Note |
+|---|---|---|---|---|
+| **Mix / Dry-Wet** | Parallelo fase-compensato | 100 % | 0 % … 100 % | 0 % = solo Dry, 100 % = solo Wet |
+| **Sidechain HPF** | Filtro passa-alto sidechain | Off | Off / 20 Hz … 500 Hz | Simbolo filtro; esclude le basse dal rilevatore |
+| **External Sidechain** | Sidechain esterno | Off | Off / On | Attiva l'ingresso aux sidechain |
+| **Stereo Link** | Collegamento canali | 100 % Linked | 0 % Dual-Mono … 100 % Linked | |
+| **Oversampling** | Anti-aliasing | 1x | 1x / 2x / 4x / 8x | Latenza esatta (0/15/22/25 campioni) compensata sul Dry |
+| **Auto-Gain / Output Trim** | Guida automatica | Off | Off / On | Calibrato a 0 VU = −18 dBFS |
+
+Il parametro **Mix Dry/Wet** compensa esattamente la latenza di oversampling (`Oversampler::latency_samples`) tramite `LatencyDelay` sul percorso Dry, evitando pettinature (comb filtering).
+
+Il mix di output si applica sempre *dopo* il bypass crossfade (`BypassCrossfade`), quindi bypassato → Dry puro indipendentemente da Mix.
+
+**Implementazione reference:** `plugins/greg_api_2500` (`mix_blend`, `external_sidechain`, `sc_filter`/`sc_freq`, `stereo_link`, `oversampling`, `makeup_gain`); `plugins/greg_dbx_160` / `greg_dbx_165` (`DynamicsExtendedParams` / `CommonChannelParams`).
+
+**Stato di completamento per suite:** vedi `STATE.md` e `TODO.md`.
+
+
+## Regola Topologia Canali Adiacenti (Stereo, Mid/Side, Surround & TrackSpec)
+In `core-dsp` (`routing_matrix.rs` / `analog_summing.rs`), `ChannelFormat` e `TrackSpec` devono definire esplicitamente la mappa dei **canali fisicamente adiacenti** per il crosstalk (`AdjacentCrosstalkMatrix`) e il link di dinamica:
+- **Mono (1ch):** nessun canale adiacente.
+- **Stereo (2ch):** `0 <-> 1` (`L <-> R`).
+- **Mid/Side (2ch):** `0 <-> 1` (`Mid <-> Side`).
+- **LCR (3ch):** `0 <-> 2 <-> 1` (`L <-> C <-> R`).
+- **Quad (4ch):** `0 <-> 1` (`L <-> R`) e `2 <-> 3` (`Ls <-> Rs`).
+- **Surround 5.1 (6ch SMPTE: L, R, C, LFE, Ls, Rs):** `L <-> R`, `L <-> C <-> R`, `Ls <-> Rs`; canale `LFE` (indice 3) **sempre isolato** dal crosstalk.
+- **Surround 7.1 (8ch SMPTE: L, R, C, LFE, Ls, Rs, Lrs, Rrs):** `L <-> R`, `Ls <-> Rs`, `Lrs <-> Rrs`; canale `LFE` (indice 3) **sempre isolato**.
+- **Isolamento tra Tracce:** Nei plugin standard (`greg_76`, `greg-a2a`, ecc.) il crosstalk opera esclusivamente tra canali appartenenti alla stessa `TrackSpec`; solo in `greg_nl_mixer` opera anche tra strisce adiacenti del banco.
+
+---
+
+## Standard Universale Copia/Incolla Parametri & A/B Compare (`greg_gui_core`)
+Ogni plugin della suite eredita automaticamente dalla barra superiore di `greg_gui_core` (eseguita interamente nel thread UI, zero I/O o allocazioni nel thread audio `process()`) i seguenti strumenti di workflow:
+- **`A / B` Compare:** Doppio slot istantaneo in memoria UI per confrontare al volo due impostazioni sullo stesso plugin.
+- **`Copy` / `Paste` Parametri (Cross-Instance & Cross-Plugin):** Serializza lo stato correnti di tutti i parametri (`MAIN` + `ADVANCED`) in JSON (`{ "param_id": value }`) nella clipboard condivisa (`~/.cache/analog-vibe/param_clipboard.json`). Il comando **`Paste`** ripristina tutti i parametri sullo stesso plugin e trasferisce automaticamente anche i parametri comuni (`threshold`, `ratio`, `attack`, `release`, `mix`, `sc_hpf`, `stereo_link`, `oversampling`) quando si incolla tra due plugin diversi della stessa famiglia (es. da `greg_76` a `greg-a2a` o da `g3` a `g8`).
+- **`Save Default`:** Salva lo stato corrente come default utente permanente in `~/.config/analog-vibe/<plugin_id>.json` caricato esclusivamente in `initialize()`.
+
+---
+
+## Standard Universale Preset a File Singolo (`greg_gui_core`)
+Tutti i plugin della suite condividono il **Preset Manager** integrato nella barra superiore di `greg_gui_core` (eseguito esclusivamente nel thread UI, zero I/O nel thread audio):
+- **Un file per singolo preset:** Ogni preset è salvato come file JSON autonomo e condivisibile in `~/.config/analog-vibe/presets/<plugin_id>/<preset_name>.json` (affiancato ai preset factory integrati), contenente metadati (`plugin_id`, `author`, `category`) e mappa completa `{ "param_id": value }` (`MAIN` + `ADVANCED`).
+- **Controlli Barra Superiore:** Selettore a tendina con frecce `<` / `>` per scorrimento rapido, tasto **`Save Preset`** (scrive il singolo file `.json` condivisibile) e tasto **`Open Folder`** per aprire direttamente la cartella dei preset dell'utente e facilitare lo scambio tra produttori.
+
+---
+
+## Nuovi Moduli Core-DSP (Task 2 — Re-export Completo & Estensioni)
+
+Il modulo `core-dsp/src/lib.rs` ora ri-esporta tutti i 46 moduli di `core_dsp_modules/` tramite `pub use core_dsp_modules::*`, in aggiunta ai moduli singoli già esposti.
+
+Tre nuove estensioni mirate per le suite future sono state aggiunte a `core-dsp`:
+
+- **`core_dsp_modules::synth_engine::WavetableOscillator`** (`synth_engine/wavetable_oscillator.rs`): oscillatore Wavetable band-limited con tabelle mip-mappate (`NUM_LEVELS` di risoluzione, `TABLE_SIZE` campioni), morphing continuo tra due forme d'onda (`morph` 0.0–1.0), selezione automatica del livello mip basata sulla frequenza per evitare aliasing. Elaborazione interna `f64`, zero allocazioni in `process()`, `NaN`/`Inf` sanificati a `0.0`, `0.0 in → 0.0 out` a frequenza nulla.
+
+- **`core_dsp_modules::PitchTracker`** (`pitch_shifter.rs`): rilevatore di frequenza fondamentale monofonico YIN (autocorrelazione deterministica su finestra) e pYIN (raffinazione iterativa), con estrattore di formanti tramite DFT di magnitudine su 1024 bin e peak-picking su picchi spettrali. Restituisce `440.0` come fallback su silenzio / nessun tono rilevato.
+
+- **`core_dsp_modules::AutoPhaseAligner`** (`routing_matrix.rs`): allineatore di fase automatico che stima il ritardo tra segnale e riferimento tramite cross-correlazione su finestra mobile e applica correzione tramite coefficiente all-pass (`allpass_coef`). Zero allocazioni heap nel percorso real-time.
+
+
+---
+
+## Suddivisione Ecosistema: Analog-Vibe vs Digital-Vibe vs Mastering-Vibe
+
+L'ecosistema Greg Audio (`core-dsp` + `greg_gui_core` + `clap-validator-host`) è organizzato in tre suite distinte per filosofia sonora e flusso di lavoro in studio:
+
+### 1. `Analog-Vibe` (`~/analog-vibes`) — Hardware Modeling & Colore Analogico
+* **Concetto:** Emulazione fisica e circuitale di macchine da studio classiche (valvole termoioniche, trasformatori con isteresi magnetica, induttori, stadi FET/Opto/VCA/Vari-Mu, console e registratori a nastro) con dispersione dei componenti (`analog_variance`), alimentazione (`psu_sag`) e sovracampionamento ADAA1/ADAA2.
+* **Catalogo (59 Plugin tra implementati e pianificati):**
+  * *Compressori Hardware (20):* `greg_76`, `greg_a2a`, `greg_a3a`, `greg_child`, `greg_bus_comp`, `greg_160`, `greg_165`, `greg_2500`, `greg_sr22`, `greg_225l`, `greg_t25`, `greg_525`, `greg_527`, `greg_529`, `greg_2254_comp`, `greg_4000_dyn`, `greg_32c_comp`, `greg_vari_mu_comp`, `greg_xpress_comp`, `greg_doublewide`.
+  * *EQ & Preamp da Banco / Serie 500 (15):* `greg_eqp1a`, `greg_4000_pre`, `greg_292_242_eq`, `greg_1073_pre`, `greg_1073_1081_eq`, `greg_512_pre`, `greg_550_560_eq`, `greg_32c_pre`, `greg_32c_eq`, `greg_massive_eq`, `greg_gama_pre`, `greg_redblue_pre`, `greg_12428_pre`, `greg_air_eq`, `greg_tape_500`.
+  * *Saturatori & Coloratori Analogici (6):* `greg_tape`, `greg_tube_drive`, `greg_xfmr_box`, `greg_multiband_sat`, `greg_wavefolder_clip`, `greg_diode_sat`.
+  * *Console & Channel Strip (18):* `greg_nl_ch`, `greg_nl_mixer`, `greg_bay` + 15 Channel Strip (`greg_1073_strip` .. `greg_jh500_strip`).
+
+### 2. Concetto & Architettura `Digital-Vibe` (`~/Documenti/digital-vibes`) — Precisione Chirurgica & Sound Design `f64`
+* **Concetto:** Processori audio puramente digitali in doppia precisione `f64`, privi di qualsiasi emulazione analogica, rumore di fondo o saturazione parassita non richiesta. Progettati per massima trasparenza chirurgica, controllo dinamico/spettrale, spazializzazione 3D, pitch-shifting polifonico phase-locked senza artefatti e sound design creativo.
+* **Catalogo Completo (31 Plugin):**
+  * *EQ & Dinamica Chirurgica (11):* `greg_surgical_eq`, `greg_lin_eq`, `greg_resonance_killer_eq` (1..15 bande + Band Solo), `greg_deharsh`, `greg_de_esser`, `greg_limiter`, `greg_lin_comp`, `greg_multiband_comp`, `greg_gate`, `greg_split_dyn`, `greg_trans_mono` & `greg_trans_multi`.
+  * *Pitch, Voce & Drum Trigger (4):* `greg_harmonizer` (4 voci indipendenti Phase-Locked COLA + Formant Preservation + scale `music_theory.rs` / MIDI + Micro-Pitch Doubler + Ducking), `greg_pitch_clean`, `greg_pitch_formant`, `greg_trigger` (multi-layer + mini-editor per layer).
+  * *Spazio, Riverberi & Multi-Delay (4):* `greg_space` (3D/FDN), `greg_ir_reverb` (`partitioned_convolver`), `greg_delay_studio` (8 motori: Pure Digital, Dual/Ping-Pong, 8-Tap Pattern, BBD, Multi-Head Tape Echo, Diffusion Cloud, Shimmer Pitch-Delay, Reverse/Freeze + filtri ZDF nel feedback + Ducking), `greg_pingpong`.
+  * *Modulazioni Studio & Sound Design (6):* `greg_mod_studio` (Through-Zero Flanger, Tri-Chorus 3–6 voci, Multi-Stage Phaser 2–24 poli, Rotary Doppler, Rhythmic Tremolo & Auto-Panner), `greg_bitcrusher` (`greg_destroyer`: 1–24 bit, Sample-Rate Reducer, Jitter, TPDF/Noise-Shaped Dither), `greg_freq_shifter` (Hilbert + Ring Mod), `greg_granular` (Granular Cloud & Spectral Freeze), `greg_vocoder` (16–32 bande), `greg_filter_motion` (Auto-Wah & Morphing Formant).
+  * *Immagine Stereo, Fase & Utility `f64` (6):* `greg_phase`, `greg_remic` (Auto-Align multi-microfono), `greg_ms_encoder`, `greg_ms_decoder`, `greg_stereo_imager` (Multiband Width + Mono-Maker + Haas).
+
+### 3. `Mastering-Vibe` (`~/Documenti/mastering-vibes`) — Mastering, Restauro Audio & Metering
+* **Concetto:** Strumenti di chiusura, analisi broadcast/streaming ITU-R BS.1770-4, simulazione di ascolto in studio/ambiente e restauro chirurgico non distruttivo.
+* **Catalogo (15 Plugin):**
+  * *Restauro Audio (5):* `greg_de_intersample_clipper` (rimozione clip, click, pop e picchi intersample True-Peak ISP 4x/8x con `Delta / Listen Diff`), `greg_denoiser`, `greg_declipper`, `greg_dehummer`, `greg_declicker`.
+  * *Mastering Enhancer (6):* `greg_sub_synth`, `greg_harmonic_bass`, `greg_low_enhancer`, `greg_air_exciter`, `greg_exciter`, `greg_dynamic_tilt`.
+  * *Metering & Simulazione Ascolti (4):* `greg_master_meter`, `greg_scope_analyzer`, `greg_tonal_balance`, `greg_speaker_sim` (32 Diffusori x 10 Ambienti + SPL/Codec/Noise Check).
+
+================================================================================
+## FILE: docs/INVENTARIO.txt
+================================================================================
+
+INVENTARIO MASTER DELLA SUITE AUDIO ANALOG-VIBE
+Ultimo controllo: 2026-11-24
+Catalogo di riferimento unico: vcinst.md & docs/PLUGIN_CATALOG.md
+Ogni ID plugin ha una scheda in docs/plugins/<id>.txt.
+Ogni modulo riutilizzabile ha una scheda in docs/modules/<id>.txt.
+I riferimenti hardware e le specifiche documentate per le emulazioni analogiche sono raccolti in docs/specs/outboard_hardware_research.md.
+Stato "pianificato" significa non implementato; la presenza della scheda non equivale al completamento.
+
+================================================================================
+1. STATO IMPLEMENTAZIONE ATTUALE (20 PLUGIN COMPILATI IN RELEASE CLAP + VST3)
+================================================================================
+- Dinamica (10): greg_76 (Rev A/D/E/F + All-Buttons), greg_a2a (Silverface/Vintage), greg_a3a, greg_2500 (2500/2500+), greg_bus_comp, greg_child (670/660), greg_160 (160VU/160X/160A), greg_165 (165/165A PeakStop), greg_gate, greg_limiter.
+- Equalizzatori (2): greg_eqp1a (EQP-1A/EQP-1A3), greg_surgical_eq.
+- Matrici & Utility (3): greg_ms_encoder, greg_ms_decoder, greg_phase.
+- Console & Routing Modulare (3): greg_nl_ch (stadio console non lineare), greg_nl_mixer (console analogica modulare dinamica 24ch + 8 bus), greg_bay (modular patchbay & sub-host CLAP).
+- Spazializzazione & Riverbero (2): greg_space (Riverbero Acustico 3D & FDN Studio Suite con posizionamento ITD/HRIR), greg_tape (Master Tape 7.5/15/30 IPS NAB/CCIR con isteresi magnetica e oversampling).
+
+================================================================================
+2. COPERTURA COMPLETA DEL CATALOGO (IMPLEMENTATI + PIANIFICATI)
+================================================================================
+- Compressori & Limiter:
+  greg_76 (Rev A/D/E/F), greg_a2a, greg_a3a, greg_child (670/660), greg_bus_comp, greg_160 (160VU/160X/160A), greg_165 (165/165A PeakStop), greg_2500 (2500/2500+), greg_sr22 (SR22/SV12), greg_225l, greg_t25, greg_525 (525/525A), greg_527 (527/527A), greg_529, greg_2254_comp (2254/33609 Diode-Bridge), greg_4000_dyn (4000 VCA Comp + Expander/Gate), greg_32c_comp, greg_vari_mu_comp (Standard/Mastering), greg_multiband_comp (4 bande espandibile), greg_lin_comp, greg_limiter.
+
+- EQ & Preamplificatori da Banco:
+  greg_eqp1a (EQP-1A/EQP-1A3), greg_4000_pre, greg_292_242_eq (292 Pink / 242 Black E/G), greg_1073_pre, greg_1073_1081_eq, greg_512_pre, greg_550_560_eq (550A/550B Proportional-Q + 560 Grafico), greg_32c_pre, greg_32c_eq, greg_massive_eq, greg_surgical_eq, greg_lin_eq.
+
+- Moduli Serie 500 ("Lunchbox Classics"):
+  greg_gama_pre (preamp discreto con selettore trasformatori Nickel / Discrete / Steel), greg_redblue_pre (preamp con circuito armonico Silk Red/Blue + HPF), greg_12428_pre (preamp stile console EMI TG12428), greg_air_eq (EQ con Air Band fino a 40 kHz), greg_xpress_comp (compressore Classe A con Warm Mode e Negative Ratios), greg_doublewide (compressore valvolare Vari-Mu 500), greg_tape_500 (emulatore nastro 500 con Silk + Blend).
+
+- Saturatori & Coloratori Armonici:
+  greg_tape (Master Tape 7.5/15/30 ips NAB/CCIR), greg_tube_drive (saturatore valvolare triodo/pentodo), greg_xfmr_box (color box trasformatori passivi), greg_multiband_sat (saturatore multibanda a 4 bande con dinamica), greg_wavefolder_clip (clipper & wavefolder di mastering oversamplato), greg_diode_sat (saturatore a ponte di diodi & germanio con bias), greg_destroyer (bitcrusher & lo-fi).
+
+- Enhancer Basse & Alte Frequenze:
+  greg_sub_synth (sintetizzatore sub-armonico -1/-2 ottave con uscita LFE), greg_harmonic_bass (enhancer psicoacustico basse frequenze), greg_low_enhancer (controllo peso & risonanza basse), greg_air_exciter (enhancer dinamico alte frequenze + de-harsh), greg_exciter (sintesi armonica banda alta), greg_dynamic_tilt (bilanciamento spettrale & contour dinamico).
+
+- Metering & Analisi Professionale (Suite Master Bus):
+  greg_master_meter (LUFS Momentary/Short-Term/Integrated, True Peak dBTP, LRA, Crest Factor, target streaming/broadcast), greg_scope_analyzer (RTA spettrale, oscilloscopio sincronizzato ai transienti, goniometro Lissajous & correlazione di fase multibanda), greg_tonal_balance (controllo curva spettrale per genere & confronto A/B con tracce reference).
+
+- Utility, Pitch, Spazio & Console:
+  greg_nl_ch, greg_nl_mixer, greg_bay, greg_ms_encoder, greg_ms_decoder, greg_phase, greg_pitch_clean, greg_pitch_formant, greg_space, greg_pingpong, greg_ir_reverb, greg_resonance_killer_eq (EQ dinamico automatico anti-risonanze con bande bloccabili/escludibili), greg_deharsh (suppressore dinamico asprezze vocali/strumentali), greg_split_dyn (dinamica & saturazione separata Transiente/Sustain), greg_trans_mono, greg_trans_multi, greg_trigger (drum replacer & sample trigger multi-layer con threshold, holdoff anti-double-trigger, velocity/round-robin e mini-editor per layer: trim/fade/pitch, EQ e compressore dedicati), greg_gate.
+
+- Restauro Audio:
+  greg_denoiser, greg_declipper, greg_dehummer, greg_declicker.
+
+- Channel Strip Completi (riutilizzabili anche come strisce canale dentro greg_nl_mixer):
+  greg_1073_strip, greg_1081_strip, greg_1084_strip, greg_88rs_strip, greg_4000e_strip, greg_4000g_strip, greg_9000j_strip, greg_vision_strip, greg_legacy_strip, greg_32c_strip, greg_mixbus_strip, greg_a_range_strip, greg_80b_strip, greg_9098_strip, greg_jh500_strip.
+
+- Moduli Condivisi (`core-dsp` — 44 moduli f64):
+  routing_matrix, aux_send, fader_console, phase_inversion, filters, zdf_filters, sidechain_processor, resampler_bitdepth, nonlinear_stages, transformer_hysteresis, component_models, psu_sag, analog_variance, analog_summing, dsp_graph, realtime_controls, metering, loudness_metering, loudness_rider, surgical_eq, linear_phase_fir, partitioned_convolver, fft_convolution, panic_protection, opto_compressor, vari_mu, cabinet_speaker, acoustic_room, spatial_3d, delay_lines, tempo_sync, fdn_reverb, tape_physics, pitch_shifter, spectral_analyzer, spectral_restoration, mix_mastering_fx, sampler_engine, plugin_export, synth_engine.
+
+================================================================================
+3. REGOLE ARCHITETTURALI & VALIDAZIONE
+================================================================================
+- Zero Marchi Registrati: mantenere nomi originali per i prodotti; i riferimenti circuitali non sono nomi commerciali dei plugin.
+- Accorpamento Versioni: unificare le revisioni storiche della stessa macchina in un unico plugin con selettore dedicato (es. 1176 Rev A/D/E/F, DBX 160VU/X/A, API 2500/2500+, API 550A/B); non unificare hardware intrinsecamente diversi.
+- Conformità Obbligatoria (vcinst.md Sez. 4): ogni plugin espone `Channel Setup` manuale (`Auto` + `Mono..7.1`); tutti i processori di dinamica espongono `SC Source`, `SC Listen`, `SC HPF/LPF/Bell`, `Channel Mode` (`Stereo Link / Dual Mono / Mid-Side`) e `Mix`.
+- Documentazione Sincronizzata: aggiornare ogni scheda TXT insieme all'API e ai test del relativo componente.
+
+================================================================================
+4. SUDDIVISIONE NELLE 3 SUITE (ANALOG-VIBE / DIGITAL-VIBE / MASTERING-VIBE)
+================================================================================
+- Analog-Vibe (`~/analog-vibes`): 59 plugin di emulazione analogica (compressori hardware, EQ/Preamp da banco e Serie 500, saturatori valvolari/nastro/trasformatori, console e 15 channel strip).
+- Digital-Vibe (`~/Documenti/digital-vibes`): 31 plugin puramente digitali f64 senza emulazione analogica (`greg_surgical_eq`, `greg_lin_eq`, `greg_resonance_killer_eq`, `greg_deharsh`, `greg_de_esser`, `greg_limiter`, `greg_lin_comp`, `greg_multiband_comp`, `greg_gate`, `greg_split_dyn`, `greg_trans_mono/multi`, `greg_harmonizer`, `greg_pitch_clean/formant`, `greg_trigger`, `greg_space`, `greg_ir_reverb`, `greg_delay_studio`, `greg_pingpong`, `greg_mod_studio`, `greg_bitcrusher`/`greg_destroyer`, `greg_freq_shifter`, `greg_granular`, `greg_vocoder`, `greg_filter_motion`, `greg_phase`, `greg_remic`, `greg_ms_encoder`, `greg_ms_decoder`, `greg_stereo_imager`).
+- Mastering-Vibe (`~/Documenti/mastering-vibes`): 15 plugin di restauro, enhancer, metering e simulazione ascolti (`greg_de_intersample_clipper`, `greg_denoiser`, `greg_declipper`, `greg_dehummer`, `greg_declicker`, `greg_sub_synth`, `greg_harmonic_bass`, `greg_low_enhancer`, `greg_air_exciter`, `greg_exciter`, `greg_dynamic_tilt`, `greg_master_meter`, `greg_scope_analyzer`, `greg_tonal_balance`, `greg_speaker_sim`).
+
+================================================================================
+## FILE: docs/PLUGIN_CATALOG.md
+================================================================================
+
+# Catalogo Plugin Analog-Vibe & Roadmap Futura
+
+Questo documento raccoglie il catalogo completo dei plugin della suite **Analog-Vibe**, specificando lo stato di implementazione attuale, le regole di accorpamento delle revisioni hardware e la roadmap strategica per i progetti successivi.
+
+---
+
+## 1. Stato di Implementazione della Suite
+
+### 1.1 I 18 Plugin della Suite Analog-Vibe
+La suite Analog-Vibe comprende **18 plugin CLAP + VST3 nativi**, tutti con elaborazione interna a 64-bit (**f64**), `#![forbid(unsafe_code)]`, zero allocazioni o lock nel percorso audio e fallback automatico GUI:
+
+| ID Plugin | Descrizione & Riferimento Hardware | Categoria | Stato |
+| :--- | :--- | :--- | :--- |
+| `greg_76` | Compressore FET vintage (1176LN). Accorpa le revisioni: Rev A, Rev D, Rev E, Rev F, All-Buttons. | Dinamica / FET | **Implementato** (Alpha) |
+| `greg-a2a` | Compressore ottico valvolare (Teletronix LA-2A). Selettore cella T4 (Silverface vs Vintage Tube). | Dinamica / Opto | **Implementato** (Alpha) |
+| `greg-a3a` | Compressore ottico a stato solido discreto (Teletronix LA-3A) con stadio API 2520. | Dinamica / Opto | **Implementato** (Alpha) |
+| `greg_2500` | Compressore stereo VCA bus (API 2500). Accorpa le versioni 2500 e 2500+ (Mix/Blend, THRUST). | Dinamica / VCA | **Implementato** (Alpha) |
+| `greg-bus-comp` | Compressore stereo VCA da mix bus (SSL 4000 G Bus Compressor). | Dinamica / VCA | **Implementato** (Alpha) |
+| `greg-child` | Compressore Vari-Mu valvolare (Fairchild 670 stereo / 660 mono). | Dinamica / Vari-Mu | **Implementato** (Alpha) |
+| `greg_160` | Compressore VCA (DBX 160). Accorpa le versioni 160 VU, 160X e 160A con selettore dedicato. | Dinamica / VCA | **Implementato** (Alpha) |
+| `greg_165` | Compressore VCA (DBX 165). Accorpa 165 e 165A con selettore PeakStop Limiter. | Dinamica / VCA | **Implementato** (Alpha) |
+| `greg-gate` | Noise Gate & Downward Expander analogico con isteresi, filtri sidechain e ducking. | Dinamica / Gate | **Implementato** (Alpha) |
+| `greg-limiter` | True-Peak Limiter / Maximizer brickwall trasparente con oversampling e lookahead. | Dinamica / Limiter | **Implementato** (Alpha) |
+| `greg-eqp1a` | EQ passivo valvolare (Pultec EQP-1A / EQP-1A3) con interazione boost/attenuation. | Equalizzatore | **Implementato** (Alpha) |
+| `greg-surgical-eq` | EQ parametrico chirurgico a fase lineare e fase minima con filtri ad alta pendenza. | Equalizzatore | **Implementato** (Alpha) |
+| `greg-ms-encoder` | Matrice ortonormale di codifica stereo Left/Right → Mid/Side. | Utility / Matrice | **Implementato** (Alpha) |
+| `greg-ms-decoder` | Matrice ortonormale di decodifica stereo Mid/Side → Left/Right. | Utility / Matrice | **Implementato** (Alpha) |
+| `greg-phase` | Correttore e allineatore di polarità/fase per-canale o linkato con delay di fase. | Utility / Fase | **Implementato** (Alpha) |
+| `greg_nl_ch` | Non-Linear Console Channel Strip (Neve 8078 / SSL 4000G / API 1608 channel models). | Console / Canale | **Integrazione P2** |
+| `greg_nl_mixer` | Non-Linear Analog Summing Console (16 Stereo Inputs / 32ch, Virtual Earth bus & crosstalk). | Console / Sommatore | **Integrazione P2** |
+| `greg_bay` | Modular Audio Patchbay & Channel Rack (4 slot DSP, 6 topologie, PDC automatico). | Modulare / Routing | **Integrazione P2** |
+
+---
+
+## 2. Plugin Pianificati / Futuri da Implementare
+
+### 2.1 Dinamiche, EQ e Preamplificatori
+
+| ID Plugin | Obiettivo / Riferimento Hardware da Modellare | Note Architetturali |
+| :--- | :--- | :--- |
+| `greg_525` | Compressore feedback FET API 525 vintage e 525A | Accorpa 525 e 525A (attacco fisso vintage 15 µs vs tempi estesi 525A). |
+| `greg_527` | Compressore VCA serie 500 API 527 e 527A | Accorpa 527 e 527A con selettore di revisione. |
+| `greg_sr22` | Compressore VCA dual-channel circuito ATI Paragon | Accorpa versione rack SR22 e modulo serie 500 SV12. |
+| `greg_225l` | Modulo compressore VCA serie 200 API 225L | Topologia feedback/feedforward selezionabile. |
+| `greg_t25` | Compressore a due canali FET feedback valvolare Class A API T25 | Modello con trasformatore e doppio triodo. |
+| `greg_529` | Compressore stereo bus serie 500 API 529 | Miniaturizzazione del circuito 2500 per serie 500. |
+| `greg_292_242_eq` | EQ di canale SSL 4000 (Black 242 / Brown 02 / G-Series 292) | Selettore curve e risonanze di filtro analogico. |
+| `greg_1073_1081_eq` | EQ a induttori Neve 1073 (vintage / SPX-D con selettore) | Modello di saturazione a induttore e trasformatore Marinair. |
+| `greg_1073_pre` | Preamplificatore discreto Neve 1073 | Modello con trasformatori Carnhill/Marinair e stadio BA283. |
+| `greg_512_pre` | Preamplificatore discreto API 512c | Op-amp discreto API 2520 e trasformatore API 2623. |
+| `greg_32c_pre` | Preamplificatore da console Harrison 32C | Stadio discreto a bassissimo rumore e saturazione morbida. |
+| `greg_32c_comp` | Compressore VCA da canale Harrison 32C | Riconoscimento rapido dei transienti e smoothing. |
+| `greg_32c_eq` | EQ a 4 bande con filtri HPF/LPF Harrison 32C | Curve proporzionali Q e filtri risonanti unici. |
+| `greg_massive_eq` | EQ passivo valvolare Massive Passive | Filtri passivi paralleli con make-up a valvole e trasformatori. |
+| `greg_vari_mu_comp` | Compressore valvolare Variable Mu | Accorpa le versioni Standard e Mastering con selettore di versione. |
+| `greg_multiband_comp`| Compressore multibanda a 4 bande | Crossover Linkwitz-Riley a fase lineare/minima e detector indipendenti. |
+| `greg_deesser` | De-Esser trasparente e musicale | Rilevamento dinamico delle sibilanti e filtro split-band / wideband. |
+| `greg_depop` | Soppressore dinamico di pop e rumble microfonici | Rilevamento plosive ad alta velocità con attenuazione selettiva LF. |
+| `greg_eq_match` | Equalizzatore a corrispondenza spettrale | Apprendimento curva target via sidechain ed estrapolazione FIR. |
+| `greg_expander` | Downward Expander analogico | Espansione morbida del range dinamico con isteresi e filtri sidechain. |
+| `greg_ducking` | Processore di ducking ritmico/vocale | Inviluppo con curve musicali, sidechain key e tempo sync. |
+| `greg_lin_eq` | EQ a fase lineare chirurgico per mastering | Convoluzione partizionata, filtri simmetrici, zero sfasamento. |
+| `greg_lin_comp` | Compressore multibanda a fase lineare | Crossover FIR a somma perfetta e dinamica trasparente. |
+
+---
+
+### 2.2 Channel Strip Completi di Console
+
+Ogni channel strip modella fedelmente il percorso completo di canale (Preamp → Filtri → EQ → Dinamica → Routing / Pan → Output):
+
+| ID Plugin | Modello di Riferimento | Caratteristiche Chiave |
+| :--- | :--- | :--- |
+| `greg_1073_strip` | Neve 1073 Channel Strip | Preamp BA283, induttori EQ, trasformatori Marinair. |
+| `greg_1081_strip` | Neve 1081 Console Strip | EQ a 4 bande con medie parametriche e curve vintage. |
+| `greg_1084_strip` | Neve 1084 Console Strip | 1073 esteso con frequenze alte selezionabili e filtro passa-banda. |
+| `greg_88rs_strip` | Neve 88RS Modern Console Strip | Strip di console moderno con dinamica trasparente e EQ versatile. |
+| `greg_32c_strip` | Harrison 32C Analog Console Strip | Strip completo del leggendario banco analogico 32C. |
+| `greg_mixbus_strip` | Harrison Mixbus Software Profile | Emulazione del flusso di summing e saturazione stile Mixbus. |
+| `greg_4000e_strip` | SSL 4000 E Channel Strip | Preamplificatore, filtri, VCA expander/gate, comp e Brown/Black EQ. |
+| `greg_4000g_strip` | SSL 4000 G Channel Strip | Modello G-Series con G-EQ (292) e curve di compressione dedicate. |
+| `greg_9000j_strip` | SSL 9000 J SuperAnalogue Strip | Banda ultra-larga, circuitazione accoppiata in DC, THD minimale. |
+| `greg_vision_strip` | API Vision Console Channel Strip | Pre 212L, EQ 550L/560L, Comp 225L, Gate 235L. |
+| `greg_legacy_strip` | API Legacy Plus Console Strip | Architettura classica API con op-amp 2520 e saturazione calda. |
+| `greg_a_range_strip` | Trident A-Range Console Strip | EQ induttivo leggendario a 4 bande e preamplificatore discreto. |
+| `greg_80b_strip` | Trident Series 80B Strip | Carattere rock anni '80 con EQ aggressivo e preamplificatore IC/discreto. |
+| `greg_9098_strip` | AMEK 9098 (Rupert Neve Design) | Equalizzatore e dinamica con circuito TLA e curve ad alta precisione. |
+| `greg_jh500_strip` | MCI JH-500 Console Strip | Banco classico della disco/rock anni '70 con suono denso e caldo. |
+
+---
+
+### 2.3 Utility, Creativi, Spazio e Restauro
+
+| ID Plugin | Categoria / Descrizione | Riferimento / Specifiche |
+| :--- | :--- | :--- |
+| `greg_leveler` | Vocal Rider / Automatic Leveler | Algoritmo basato su loudness K-weighted e ramping dB/s trasparente. |
+| `greg_tape` | Emulatore di registratore a nastro analogico | Studer A800 Mk III / Ampex ATR-102 (bias, testine, wow & flutter, isteresi). |
+| `greg_exciter` | Exciter armonico psicoacustico | Riferimento Aphex Aural Exciter Type C (sintesi di fase e brillantezza). |
+| `greg_low_enhancer` | Subharmonic Synthesizer | dbx 120A (sintesi a -1 e -2 ottave tramite tracking dei passaggi per lo zero). |
+| `greg_destroyer` | Multi-stage Creative Distortion | Saturazione, clipping sim/asim, wavefolding, rettificazione e bit reduction. |
+| `greg_pitch_clean` | Pitch Shifter trasparente da studio | Algoritmo basato su signalsmith-stretch con preservazione dei transienti. |
+| `greg_pitch_formant` | Pitch & Formant Shifter creativo | Controllo indipendente di pitch e formanti per voci e strumenti. |
+| `greg_trans_mono` | Transient Shaper a banda singola | Rilevatore differenziale Fast vs Slow con controllo Attack/Sustain. |
+| `greg_trans_multi` | Transient Shaper a 3 bande | Crossover Linkwitz-Riley e rimodellamento transienti multibanda. |
+| `greg_space` | Stereo Imager & Spatial Enhancer | Decorrelazione di fase comb-free, allargamento stereo coerente. |
+| `greg_pingpong` | Stereo Ping-Pong Tape/BBD Delay | Tempo sync (BPM, dotted, triplet), filtri feedback ZDF, modulazione LFO. |
+| `greg_ir_reverb` | Zero-Latency Convolution Reverb | Convoluzione partizionata uniforme lock-free con caricamento IR wav. |
+| `greg_verb` | Algorithmic Reverb vintage (Lexicon style) | FDN ad alta densità con matrici Householder/Hadamard e template Room/Hall/Plate. |
+| `greg_plate` | Emulatore fisico di riverbero a piastra | Simulazione fisica EMT 140 con materiali, smorzamento e pickup regolabili. |
+| `greg_bus_summer` | Sommatore analogico non lineare | Modelli fisici di mix bus (Neve, SSL, API) con VirtualEarthSummer e crosstalk. |
+| `greg_denoiser` | Riduttore di rumore spettrale real-time | STFT overlap-add con spectral subtraction dinamica senza artefatti "musical noise". |
+| `greg_declipper` | Ricostruttore di clipping digitale | Ricostruzione della forma d'onda clippata tramite interpolazione spline/polinomiale. |
+| `greg_dehummer` | Soppressore di ronzio di rete (50/60 Hz) | Notch comb ad alto Q dinamici per fondamentale e armoniche superiori. |
+| `greg_declicker` | Riparatore di click e pop spettrali | Rilevamento transienti impulsivi anomali e crossfade con sintesi autoregressiva. |
+
+---
+
+## 3. Regole di Accorpamento Hardware Obbligatorie
+
+Per evitare la proliferazione di plugin ridondanti e ottimizzare l'usabilità per il produttore audio, **tutte le versioni o revisioni dello stesso dispositivo hardware devono essere accorpate in un unico plugin**, offrendo la scelta tramite un apposito selettore di versione/profilo nei parametri:
+
+1. **`greg_76`**: accorpa le revisioni 1176LN **Rev A**, **Rev D**, **Rev E**, **Rev F** e modalità **All-Buttons** (scelta circuitazione, FET e trasformatori UTC O-12 / A-10).
+2. **`greg_160`**: accorpa le versioni **160 VU**, **160X** e **160A** (commutazione tra Hard Knee e OverEasy, curve VCA Dbx 202, uscite sbilanciate vs bilanciate e compressione Infinity+).
+3. **`greg_165`**: accorpa **165** e **165A** con interruttore dedicato per abilitare o escludere il circuito limitatore PeakStop.
+4. **`greg_2500`**: accorpa **2500** e **2500+** con selettore del circuito di mixaggio parallelo integrato Blend/Mix.
+5. **`greg_525`**: accorpa **525 vintage** e **525A** con commutazione dell'attacco fisso vintage a 15 µs vs i tempi espansi del 525A.
+6. **`greg_527`**: accorpa **527** e **527A** con selettore di revisione e switch feed-forward/feedback.
+7. **`greg_sr22`**: accorpa l'unità rack dual channel **SR22** e il modulo serie 500 **Select SV12**.
+8. **`greg_eqp1a`**: accorpa **EQP-1A** ed **EQP-1A3** (gestione fedele dell'interazione low-frequency boost/attenuation e trucco Pultec).
+9. **`greg_vari_mu_comp`**: accorpa **Variable Mu Standard** e **Variable Mu Mastering Version** (scelta ratio e step T/C).
+
+> **Nota di distinzione topologica:** Dispositivi con percorsi di segnale, topologie o banchi circuitali intrinsecamente differenti restano plugin separati (es. Neve 1073 vs 1081 vs 1084 vs 88RS; API 525 FET vs 527 VCA vs 225L vs 2500 VCA bus vs T25 tube; banco analogico Harrison 32C vs software Mixbus).
+
+---
+
+## 4. Roadmap: 7 Progetti Futuri Post-Analog-Vibe
+
+Al completamento della suite Analog-Vibe, l'infrastruttura condivisa (`core-dsp`, `plugin-support`, `greg_gui_core`) costituirà la fondazione per 7 piattaforme autonome di livello broadcast e studio professionale:
+
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                   ROADMAP PROGETTI POST-ANALOG-VIBE                    │
+├─────────────────────────────────────┬──────────────────────────────────┤
+│ 1. Virtual Console & Summing        │ 2. Guitar & Bass Physical Rig    │
+│ 3. Acoustic Spaces & Immersive Verb │ 4. Intelligent Restoration Suite │
+│ 5. Modular Multi-FX Routing Grid    │ 6. Reel-to-Reel Master Tape      │
+│ 7. Mastering & Immersive Processor  │                                  │
+└─────────────────────────────────────┴──────────────────────────────────┘
+```
+
+### Progetto 1: Virtual Studio Console & Summing Environment
+- **Obiettivo:** Piattaforma integrata di mixing console virtuale con emulazione multi-traccia di banchi leggendari (Neve 8078, SSL 4000/9000, API 1608, Trident A-Range).
+- **Innovazione DSP:** Architettura distribuita canale/banco con diafonia inter-canale (crosstalk) capacitiva/induttiva calcolata dinamicamente, modellazione del bus di somma a terra virtuale con calo della tensione di alimentazione (PSU rail droop) e recall di scene istantaneo.
+
+### Progetto 2: Guitar & Bass Physical Rig Studio
+- **Obiettivo:** Suite completa per chitarra e basso elettrico basata esclusivamente su modellazione a componenti fisici discreti (White-Box Modeling) senza convoluzioni statiche grezze.
+- **Innovazione DSP:** Modello non lineare dell'escursione del cono dell'altoparlante basato su parametri Klippel ($Bl(x)$ e $K_{ms}(x)$), breakup asimmetrico dinamico, compressione termica della bobina, interazione d'impedenza finale di potenza / mobile (cabinet resonance) e posizionamento continuo 3D dei microfoni.
+
+### Progetto 3: Acoustic Spaces & Immersive Reverb Engine
+- **Obiettivo:** Processore di riverbero spaziale per produzione musicale e mixing immersivo (Dolby Atmos, Ambisonics fino al 3° ordine, VBAP, Binaural 3D).
+- **Innovazione DSP:** Ibrido Image-Source Method (riflessioni precoci 3D tracciate geometricamente secondo materiali assorbenti) + Feedback Delay Network ad alta densità (campo diffuso) con matrici ortogonali Householder e damping in frequenza ZDF.
+
+### Progetto 4: Intelligent Restoration & Spectral Repair Suite
+- **Obiettivo:** Pacchetto completo di restauro audio forense e da studio per eliminare artefatti senza alterare la naturalezza timbrica.
+- **Innovazione DSP:** Algoritmi STFT overlap-add a zero fase, spectral subtraction con threshold di masking psicoacustico, riparazione click con predizione autoregressiva e de-clipping tramite ricostruzione polinomiale spline.
+
+### Progetto 5: Modular Multi-FX & Signal Routing Grid
+- **Obiettivo:** Rack virtuale modulare stile hardware patchbay a matrice libera per la creazione di catene di segnale complesse, splitting multibanda e routing parallelo.
+- **Innovazione DSP:** Basato sul motore `dsp_graph.rs` con compilazione topologica real-time safe, Plugin Delay Compensation (PDC) automatico al singolo campione e matrice di modulazione incrociata.
+
+### Progetto 6: Analog Tape Machine & Reel-to-Reel Master Collection
+- **Obiettivo:** Emulazione fisica definitiva di registratori a nastro magnetico da 24 tracce da 2 pollici e master da 1/2 pollice (Studer A800, Ampex ATR-102, MCI JH-24).
+- **Innovazione DSP:** Modello isteretico Jiles-Atherton delle particelle magnetiche, isteresi dinamica della testina, modulazione di velocità con wow & flutter stocastico, pre/de-enfasi CCIR/NAB calibrata e compressione da saturazione di flusso.
+
+### Progetto 7: Mastering Suite & Immersive Audio Processor
+- **Obiettivo:** Workstation di mastering all-in-one per formati stereo e immersivi fino a 7.1.4.
+- **Innovazione DSP:** Metering integrale ITU-R BS.1770-4 / EBU R128 (Integrated LUFS, LRA, Short-Term, Momentary), True-Peak limiting inter-sample a fase lineare con lookahead a bassissima distorsione, correzione stereo ellittica e monitoraggio di correlazione di fase per la conformità broadcast.
+- **Mastering Vibe:** Una variante focalizzata sull'emulazione caratteristica del calore analogico, con saturazione musicale controllata, risposta in frequenza "vintage" e imaging spaziale ottimizzato per il contenuto voci e strumenti acustici.
+
+---
+
+## Direzioni Tecnologiche Avanzate v2.0 (Scelte Architetturali)
+- **Neural Inference & Zero-Training Capture:** Esecuzione real-time in Rust puro di modelli neurale già addestrati (es. profili open-source `.nam` / `RTNeural` / `ONNX`) + cattura rapida di circuiti reali tramite identificazione matematica *Hammerstein-Wiener* (senza addestramento GPU).
+- **Spatial Audio Object-Based (16–128 Canali):** Estensione del `MultiChannelGraph` oltre il 7.1 fino a 7.1.4 / 9.1.6 / 128 canali object-based con panning 3D dinamico (`spatial_3d.rs`) e rendering binaurale istantaneo.
+- **AI Multisample & Round-Robin Generator:** Espansione creativa di `sampler_engine` capace di sintetizzare librerie multi-velocity (127 layer), round-robin organici anti-mitragliatrice e trasposizione formant-preserving partendo da pochissimi campioni reali registrati dall'utente.
+
+- **`greg_trigger` (Multi-Layer Drum Replacer & Sample Trigger):** Rilevatore a soglia (*Threshold*, *Hysteresis*, *Holdoff* anti-doppio colpo, filtro sidechain HPF/LPF) che lancia fino a 8 layer di campioni (Velocity + Round-Robin), ciascuno dotato di mini-editor individuale con **Trim Start/End & Fade**, **Pitch/Fase**, **EQ dedicato** e **Compressore dedicato**, più **Dry/Wet** per layering con la ripresa reale.
+- **Modulo Video & Post-Produzione (`greg_video_sync`):** Playback video sincronizzato al singolo campione via timecode SMPTE (`23.976–60 fps`, Pull-Up/Down `±0.1%`), estrazione automatica thumbnail su traccia video e strumenti di Foley/ADR per la futura AI-Native DAW.
+
+---
+
+### Serie Chirurgica Anti-Risonanza (`greg-resonance-surgical-eq` — Scalabile `g1` → `g15`)
+- **Architettura Unificata a Bande Dinamiche (`1..=15` filtri):** Invece di 15 binari separati (`g1`..`g15`), un unico plugin chirurgico basato su `EqBandSpec` e `ZdfSvf` pre-allocati (`[ZdfSvf; 15]`) in cui l'utente può aggiungere (`+`) o rimuovere (`-`) bande in tempo reale da 1 fino a 15 filtri, processando nel thread audio esclusivamente le bande attive (`zero overhead` quando si usano poche bande).
+- **Modalità "Resonance Hunt / Solo Sweep":** Pulsante di ascolto isolato per banda (e auto-solo opzionale durante lo sweep di frequenza/Q) con campana stretta fino a `Q = 40.0` per individuare immediatamente risonanze modali, fischi o armoniche dure e attenuarle fino a `-36 dB`.
+- **Analizzatore Spettrale & Rilevamento Picchi:** Visualizzazione FFT ad alta risoluzione in tempo reale (`spectral_analyzer.rs`) con evidenziazione dei picchi risonanti persistiti e supporto Fase Minima / Fase Lineare (`linear_phase_fir.rs`).
+
+---
+
+### Serie Chirurgica Anti-Risonanza (`greg-resonance-surgical-eq` — Scalabile `g1` → `g15`)
+- **Architettura Unificata a Bande Dinamiche (`1..=15` filtri):** Invece di 15 binari separati (`g1`..`g15`), un unico plugin chirurgico basato su `EqBandSpec` e `ZdfSvf` pre-allocati (`[ZdfSvf; 15]`) in cui l'utente può aggiungere (`+`) o rimuovere (`-`) bande in tempo reale da 1 fino a 15 filtri, processando nel thread audio esclusivamente le bande attive (`zero overhead` quando si usano poche bande).
+- **Modalità "Resonance Hunt / Solo Sweep":** Pulsante di ascolto isolato per banda (e auto-solo opzionale durante lo sweep di frequenza/Q) con campana stretta fino a `Q = 40.0` per individuare immediatamente risonanze modali, fischi o armoniche dure e attenuarle fino a `-36 dB`.
+- **Analizzatore Spettrale & Rilevamento Picchi:** Visualizzazione FFT ad alta risoluzione in tempo reale (`spectral_analyzer.rs`) con evidenziazione dei picchi risonanti persistiti e supporto Fase Minima / Fase Lineare (`linear_phase_fir.rs`).
+
+---
+
+### Suite Re-Miking & Sincronizzazione Microfoni (`greg_remic`)
+- **Architettura Dual-Engine (`Re-Mic 3D` + `Auto-Phase Sync`):** Unisce in un unico strumento per batteria, chitarre, voci e bassi sia la ricostruzione multi-microfonica virtuale da tracce/sample dry sia l'allineamento automatico di fase tra riprese reali multi-mic.
+- **Moduli Core:** `acoustic_room` (`AcousticRoom`), `spatial_3d` (`Spatial3d`), `cabinet_speaker` (`MicPreampCircuit`), `routing_matrix` (`AutoPhaseAligner` con cross-correlazione, ritardo frazionario e rotazione All-Pass), `transient_splitter` e `fdn_reverb`.
+- **Controlli Principali:** Selettore profilo strumento (`Drums`, `Guitar`, `Bass`, `Vocal`), 3 fader indipendenti (**Close Mic** con Proximity Effect, **Stereo Mid/OH Pair** XY/ORTF/AB con ritardo fisico `d / 343 m/s`, **Room Mic** 3D con compressore FET ambiente), più tasto **Auto-Align Phase** sul riferimento Sidechain.
+
+================================================================================
+## FILE: docs/CORE_DSP_AUDIT.md
+================================================================================
+
+# Core-DSP Technical Audit (`core-dsp/src/core_dsp_modules/`)
+
+Audit tecnico in sola lettura della qualità del codice, della correttezza matematica/algoritmica, della sicurezza real-time e dell'aderenza agli standard industriali DSP per `core-dsp` (44 moduli, ~16.5k LOC; focus sui 18 moduli principali suddivisi in 4 gruppi logici, con verifica delle dipendenze dirette `filters.rs` e `delay_lines.rs`).
+
+> **Contesto Build (`core-dsp/Cargo.toml`):** Rust Edition 2024; dipendenze principali `num-traits 0.2`, `realfft 3.5`, `rustfft 6.4`, `rubato 5.1`, `nih_plug` con feature `assert_process_allocs` abilitata. Alcuni moduli testati (`pitch_shifter.rs`, `dsp_graph.rs`, `spatial_3d.rs`, `loudness_metering.rs`) eseguono allocazioni heap nel path di elaborazione audio: in configurazione debug/test con `assert_process_allocs` attivo nei plugin `nih_plug`, tali chiamate provocano un panic immediato.
+
+---
+
+## Sintesi Esecutiva
+
+| Gruppo | Stato Complessivo | Criticità P0 (Bloccanti) | Criticità P1 (Funzionali / Standard) | Opportunità P2 (CPU / SIMD) |
+| :--- | :--- | :---: | :---: | :---: |
+| **1. Filtri & Dinamica** | Parzialmente critico | 2 | 4 | 3 |
+| **2. Modellazione Analogica & Non-Linearità** | Critico su ADAA / Factory / Preamp | 4 | 5 | 4 |
+| **3. Resampling, Spazialità & Tempo** | Critico su Pitch / FDN / Room / Spatial | 7 | 4 | 3 |
+| **4. Metering, Psicoacustica & Grafo** | Critico su BS.1770-4 / Weighting / Graph | 5 | 4 | 3 |
+
+---
+
+## Gruppo 1: Filtri & Dinamica
+Moduli analizzati: `zdf_filters.rs`, `opto_compressor.rs`, `vari_mu.rs`, `sidechain_processor.rs` (con verifica incrociata su `filters.rs`).
+
+### 1.1 Correttezza Matematica & Stabilità Numerica
+- **`zdf_filters.rs` — Regressione TPT/ZDF in `ZdfSvf::process` (P0):**
+  - A differenza di `SvfFilter::process` in `filters.rs:163-165` (che implementa correttamente Simper TPT: `v3 = input - ic2eq`, `v2 = ic2eq + a2 * ic1eq + a3 * v3`), `ZdfSvf::process` (`zdf_filters.rs:170, 187`) calcola `v3 = input - self.ic2eq - self.k * self.ic1eq` e `v2 = ic2eq + self.a3 * self.ic1eq + self.a3 * v3`. Sottraendo `k * ic1eq` da `v3` quando `a1` già include `k` e usando `a3` invece di `a2` su `ic1eq`, si alterano Q, pendenza e risposta in fase/ampiezza.
+  - **Newton-Raphson errato (`zdf_filters.rs:172-184`):** Il loop risolve `(v3 * nl).tanh() / nl = input - ic2eq - k * ic1eq` invece dell'equazione implicita TPT con saturazione nello stato integratore/feedback (es. `v1` o `v2`). Di fatto cerca di invertire `tanh` (`atanh`), divergendone la derivata `d_sat -> 0` non appena `|input - ic2eq - k*ic1eq| >= 1/nl`. Inoltre, in modalità `Bell` (`zdf_filters.rs:128`), `update_coefficients` usa `k_bell = 1 / (q * bell_a)` per `a1..a3` ma `process` continua a usare `self.k` sulla riga 170.
+- **`zdf_filters.rs` — `CombFilter::process` non usa il ritardo configurato (P0):**
+  - `CombFilter::configure` (`zdf_filters.rs:390-393`) calcola `delay_samples` e lo valida, ma **non lo salva** nella struct. `CombFilter::process` (`zdf_filters.rs:421-427`) calcola `read_idx = DELAY - self.write_idx`, leggendo il buffer circolarmente **all'indietro** invece che a `write_idx - delay_samples`.
+- **`zdf_filters.rs` — `IirCascade` & `NaturalPhaseEq` (P1):**
+  - `IirCascade::configure_butterworth_low_pass` (`zdf_filters.rs:308`) imposta `q = 0.51 + (i * 0.02).min(0.95)`, che non corrisponde ai poli di Butterworth ($Q_i = 1 / (2 \cos(\frac{(2i+1)\pi}{4N}))$), e `process` itera su tutti gli `STAGES` anche se `stages < STAGES`, lasciando attivi stadi non configurati.
+  - `NaturalPhaseEq::configure` (`zdf_filters.rs:460-489`) ignora `_shelf_freq`, `_shelf_gain_db`, `pivot_hz` e configura `ZdfSvf` a `sample_rate` (1x) pur eseguendolo dentro `Oversampler` a 2x (`zdf_filters.rs:503`), dimezzando la frequenza centrale effettiva del filtro Bell.
+- **`opto_compressor.rs` — Transizione Attack -> Release su `OptoCell` (P1):**
+  - Durante la fase di attacco (`opto_compressor.rs:146`), `self.release_start_db = target`. Se un transiente breve porta `target = 20 dB` mentre `reduction_db` sale solo a `2 dB` e poi `target` scende a `0 dB`, la condizione `self.reduction_db <= self.release_start_db * 0.5` (`opto_compressor.rs:186`) è già vera (`2 <= 10`), saltando completamente lo stadio di `fast_release`. `release_start_db` va catturato come `self.reduction_db` all'ingresso della fase di rilascio.
+  - Assenza di `flush_denormal` su `reduction_db` e `program_memory` (con code di rilascio fino a 5 s, l'inviluppo decade inevitabilmente in area subnormale).
+- **`vari_mu.rs` — Rilevamento inviluppo e soft-knee (P1):**
+  - `VariMuCell::process` (`vari_mu.rs:143-151`) applica un attacco a 0.2 ms su `self.envelope` ma rilascio istantaneo (`self.envelope = detector_level`), per poi applicare un secondo polo di attacco a 0.2 ms su `gain_reduction_db` (`vari_mu.rs:163-165`). Su segnale audio grezzo rettificato `|x|`, ogni zero-crossing azzera `self.envelope`.
+  - In `vari_mu_target_reduction_db` (`vari_mu.rs:221-233`), `over = over_threshold.max(0.0)` azzera `reduction` in tutto l'intervallo `[-knee, 0.0]`: la metà inferiore del ginocchio (`[-2, 0] dB`) risulta sempre `0.0`, generando una discontinuità di pendenza a `0 dB` invece di un raccordo parabolico su `[-knee, +knee]`.
+  - Assenza di `flush_denormal` su `envelope` e `gain_reduction_db`.
+- **`sidechain_processor.rs`:**
+  - `SidechainProcessor::process_key` (`sidechain_processor.rs:140-164`) sanitizza `external` se `use_external`, ma non verifica `internal.is_finite()` quando `filter_enabled == false`, rischiando di propagare `NaN`/`Inf` dal canale interno.
+
+### 1.2 Sicurezza Real-Time & Performance CPU
+- Zero allocazioni heap in tutti e 4 i moduli del Gruppo 1.
+- **Hotspot trascendentali per-sample (`P1`/`P2`):**
+  - `OptoCell::process_with_character` (`opto_compressor.rs:139, 159, 215`) calcola `(-1.0 / (t * sr)).exp()` fino a **2 volte per campione** per parametri costanti (`memory_seconds`, `OPTO_*_FAST_RELEASE_SECONDS`).
+  - `VariMuCell::process` (`vari_mu.rs:146, 155, 164, 187, 225`) esegue fino a **3 `exp()` + 1 `log10()` per campione**, nonostante `attack` e le 6 costanti `TimeConstant` dipendano solo da `sample_rate` e dalla posizione del selettore.
+  - `ZdfSvf::process` (`zdf_filters.rs:175, 177`) calcola `(v3 * nl).tanh()` due volte per iterazione Newton (4 `tanh` per campione).
+- **SIMD (`f64x4`) & Cache:** In `IirCascade<STAGES>`, la processazione per-sample seriale limita il parallelismo intra-canale, ma su bus multicanale (4/8 canali indipendenti) `SvfFilter`, `ZdfSvf`, `OptoCell` e `VariMuCell` possono essere raggruppati in SoA (`[f64; 4]`) per eseguire 4 canali in parallelo tramite SIMD `f64x4` senza dipendenze tra stati.
+
+### 1.3 Aderenza agli Standard Industriali Audio
+- `SvfFilter` (`filters.rs`) segue fedelmente la topologia TPT/ZDF di Zavalishin / Simper; `ZdfSvf` (`zdf_filters.rs`) invece se ne discosta per i bug citati su `v3`, `v2` e Newton-Raphson (per non-linearità TPT standard è necessario risolvere $f(v_1) = 0$ o $f(v_2) = 0$ con singolo `tanh` per iterazione).
+- `SidechainProcessor` usa `Biquad` Direct Form II Transposed (`filters.rs:325-334`), adeguato per filtri statici, ma meno resiliente di `SvfFilter` TPT in caso di modulazione rapida della frequenza di sidechain.
+
+---
+
+## Gruppo 2: Modellazione Analogica & Non-Linearità
+Moduli analizzati: `nonlinear_stages.rs`, `transformer_hysteresis.rs`, `component_models.rs`, `psu_sag.rs`, `cabinet_speaker.rs`.
+
+### 2.1 Correttezza Matematica & Stabilità Numerica
+- **`nonlinear_stages.rs` — Antiderivate ADAA1/ADAA2 matematicamente errate (P0):**
+  - `adaa_antiderivative` (`nonlinear_stages.rs:362-404`):
+    1. Per `SoftClip` e varianti `tanh`, implementa `x.abs().cosh().ln_1p() * x.signum()`. L'integrale esatto di $\tanh(x)$ è $\ln(\cosh(x))$ (funzione **pari**, mai moltiplicata per `signum(x)`!) e **non** $\ln(1 + \cosh(x))$ (`ln_1p`). Con `ln_1p * signum`, a $x=0$ la primitiva salta da $-\ln 2$ a $+\ln 2$ introducendo impulsi spuri ad ogni passaggio per lo zero, dimezza il guadagno per piccoli segnali ($\ln(1+\cosh x) \approx \ln 2 + x^2/4$) e inverte il segno sui campioni negativi. Inoltre `cosh(x)` va in overflow (`inf - inf = NaN`) per $|x| > 710$ (forma numericamente stabile: $|x| + \ln(1 + e^{-2|x|}) - \ln 2$).
+    2. `Asymmetric`, `TubeTriode` e `TubePentode` integrano $\tanh(x+\text{bias})$ e il termine polinomiale separatamente anziché $\tanh(x+\text{bias}+c x^k)$, ignorando anche `- bias_tanh` e `norm` usati in `process_nonlinear`.
+    3. `WaveFold` (`nonlinear_stages.rs:381-385`) restituisce lo waveshaper diretto anziché la sua antiderivata.
+  - `adaa_antiderivative2` & `process_adaa2` (`nonlinear_stages.rs:409-453`):
+    1. `0.5 * x * adaa_antiderivative(x, mode)` non è la seconda antiderivata $G(x) = \int_0^x F(u)\,du$.
+    2. `(g_n - 2.0 * g_prev + g_prev2) / (d1 * d2 * drive)` usa la differenza finita a passo uniforme su nodi non uniformi $x_n, x_{n-1}, x_{n-2}$, violando la formula di Parker et al. (DAFx 2016): $\frac{2}{x_n - x_{n-2}}\left(\frac{G(x_n)-G(x_{n-1})}{x_n-x_{n-1}} - \frac{G(x_{n-1})-G(x_{n-2})}{x_{n-1}-x_{n-2}}\right)$.
+- **`nonlinear_stages.rs` — `DynamicMirrorPreEmphasis` & `drive_with_unity_compensation` (P1):**
+  - `de_emphasis` (`nonlinear_stages.rs:273-279`) applica un filtro FIR `x - (x - z1) * 0.5 * e` invece del polo IIR inverso $1 / ((1 + 0.5e) - 0.5e z^{-1})$: a `emphasis = 1.0` la cascata `pre -> de` azzera completamente Nyquist ($2 \cdot 0 = 0$).
+  - `drive_with_unity_compensation` (`nonlinear_stages.rs:41-42`) divide per `drive.ln_1p()` quando `process_nonlinear` ha già diviso per `drive`, amplificando enormemente i piccoli drive (es. a `drive = 0.01`, guadagno $\approx 100\times$).
+- **`transformer_hysteresis.rs` — Annullamento del feedback di isteresi (P1):**
+  - Alle righe `99-103`: `self.flux = low * bass_drive + self.flux * hysteresis; core = ...; self.flux = core * (1.0 - hysteresis);`. Il guadagno di feedback effettivo tra un campione e il successivo è $h(1-h) \le 0.25$: per `hysteresis -> 0.985` il contributo di memoria magnetica collassa a `~0.0147` anziché aumentare. Inoltre manca `flush_denormal` su `flux`, `low_state` e `dc_state`.
+- **`component_models.rs` — Bug su filtro Miller, Slew Rate e `DualStageProgramDependentRelease` (P0/P1):**
+  - **Bug Miller in `TubeStage` e `SolidStateStage` (`component_models.rs:155-162, 279-292`) (P0):** Il filtro passa-basso `m_alpha` (8.5–20 kHz, pensato per l'effetto Miller sulle alte frequenze) viene applicato a `low` (la banda `< 200 Hz` uscita dal crossover `c_alpha`), mentre `high` (`sat - low`) viene sommato **senza alcun roll-off**!
+  - **Slew limiting inattivo (`component_models.rs:201-216, 284-286`) (P1):** `slew_per_sec` è espresso in $V/s$ reali ($2\cdot 10^6 \dots 2.5\cdot 10^7$), producendo `max_delta = 41..520` per campione a 48 kHz su segnali normalizzati in `[-1, 1]`: il limiter non interviene mai.
+  - **`DualStageProgramDependentRelease` non implementato (`component_models.rs:496-576`) (P0):** `state_fast`, `state_slow`, `c_fast`, `c_slow` e `sample_rate` sono campi morti; `process` non integra nel tempo ma restituisce `envelope / (1 + tc * over)`.
+- **`psu_sag.rs` — Ripple non scalato per sample rate (P1):**
+  - `self.ripple_phase += 0.01` (`psu_sag.rs:127`) è un incremento fisso in rad/campione (76.4 Hz a 48 kHz, 305.6 Hz a 192 kHz invece di 100 Hz); `pseudo_noise` (`psu_sag.rs:137`) è deterministico sull'inviluppo (diventa offset DC su toni stazionari). Manca `flush_denormal` su `envelope`.
+- **`cabinet_speaker.rs` — Risonanza/HeadBump errati e `mic_preamp` stateless (P0/P1):**
+  - **`CabinetSpeaker::mic_preamp` (`cabinet_speaker.rs:347-367`) (P0):** Istanzia `TubeStage::new(...)` e `create_transformer(...)` **ad ogni singolo campione**, azzerando ad ogni campione tutti gli stati di filtro/isteresi/DC e ricalcolando `.tan()` e `.exp()`.
+  - **`CabinetResonance` (`cabinet_speaker.rs:72-109`) (P1):** Implementa un passa-basso a 1 polo con taglio `freq_hz / q` (`120 / 2.5 = 48 Hz`), non un risonatore passa-banda/Helmholtz a 2 poli.
+  - **`HeadBumpShelf` (`cabinet_speaker.rs:131-145`) (P1):** Moltiplica `alpha` per `g` (instabile per `gain_db < 0` perché `alpha < 0`) e somma `self.alpha * hp` (boost sulle **alte frequenze**, non un low-shelf a 90 Hz!).
+
+### 2.2 Sicurezza Real-Time & Performance CPU
+- Zero allocazioni heap nel path audio (eccetto `render_impulse_response` offline in `cabinet_speaker.rs:309`).
+- **Calcoli pesanti per campione:** `10.0_f64.powf(drive_db / 20.0)` è ricalcolato per campione in `TubeStage`, `SolidStateStage`, `NonlinearElementStage` e `SpeakerDriver`; `NonlinearElementStage` esegue due `.powf()` aggiuntivi; `TubeStage` esegue `abs().powf(p.p - 1.0)`; `MillerRollOff` esegue `.tan()` per campione.
+- **Opportunità SIMD:** Le non-linearità polinomiali/razionali e i banchi di filtraggio per-canale in `MillerRollOff`/`AcCoupling` (già dimensionati a `[f64; 8]`) sono candidati diretti a due registri `f64x4`.
+
+### 2.3 Aderenza agli Standard Industriali Audio
+- Le saturazioni in `TransformerHysteresis`, `TubeStage`, `SolidStateStage` e `cone_breakup_soft_clip` sono prive di oversampling o ADAA funzionante, generando aliasing sulle armoniche alte per drive elevati.
+- L'isteresi in `TransformerHysteresis` è una rete a singolo stato non lineare e non un modello Jiles-Atherton o Preisach dipendente dalla derivata del flusso $dH/dt$.
+
+---
+
+## Gruppo 3: Resampling, Spazialità & Tempo
+Moduli analizzati: `resampler_bitdepth.rs`, `pitch_shifter.rs`, `fdn_reverb.rs`, `acoustic_room.rs`, `spatial_3d.rs` (con verifica di `delay_lines.rs`).
+
+### 3.1 Correttezza Matematica & Stabilità Numerica
+- **`pitch_shifter.rs` — Phase Vocoder non funzionante e Formant NaN (P0):**
+  - `spectral_modify` (`pitch_shifter.rs:225-256`) modifica solo la fase scrivendo nello **stesso bin `i`**, senza effettuare né spostamento/interpolazione dei bin a `i * speed_ratio` né resampling temporale: non realizza pitch shifting reale.
+  - `new_phase = prev + dphase * speed_ratio` usa la fase di analisi precedente `prev` invece della fase di sintesi accumulata `synth_phase[i]`, e ignora `_expected` (`pitch_shifter.rs:236`).
+  - **Bug Formant (`pitch_shifter.rs:249-251`):** `envelope[i]` è calcolato sul log-spettro `ln(mags[i] + 1e-12)` (valori negativi quando `mag < 1`). Elevare `env < 0` a `formant_ratio` (`env.powf(blend)`) produce **`NaN`**, silenziando l'uscita (`L324`) ogni volta che `formant_ratio < 0.999`.
+  - **Violazione COLA (`pitch_shifter.rs:28, 319`):** Finestra di analisi Hann + finestra di sintesi Hann con overlap al 50% (`DEFAULT_HOP = 1024`, `DEFAULT_WINDOW = 2048`): $\sin^4 + \cos^4$ oscilla tra `0.5` e `1.0` causando tremolo periodico di 6 dB (Hann² richiede 75% overlap, oppure analisi Hann + sintesi rettangolare al 50%).
+  - `PolyphonicStudio` (`pitch_shifter.rs:259-271`) è di fatto un'identità che non implementa peak-picking né phase-locking verticale di Laroche-Dolson.
+- **`fdn_reverb.rs` — Instabilità esponenziale della matrice Hadamard e taglio coda (P0):**
+  - **Instabilità critica (`fdn_reverb.rs:106, 113-124`):** Il butterfly di Hadamard calcola $H_N x$ non normalizzato (guadagno in ampiezza $\sqrt{N}$, cioè `2.83x` per 8 canali e `4x` per 16 canali) e lo salva in `mix_buffer`. Al campione successivo, `feedback_gain * damped` (default `0.8`) viene reiniettato **senza divisione per $\sqrt{N}$**: guadagno d'anello = `0.8 * sqrt(8) = 2.263 > 1.0`, portando a **divergenza esponenziale** non appena trascorre la latenza delle linee di ritardo (~50 ms; i test passano solo perché si fermano a `2048` campioni = 42.6 ms).
+  - **Taglio coda su silenzio (`fdn_reverb.rs:77-79`):** Se dopo un impulso `input == 0.0`, `mix_buffer` e `damping_states` sono ancora `< 1e-20` prima che il suono esca dalle delay line (50 ms), il fast-path restituisce `(0.0, 0.0)` troncando l'intera coda.
+  - **LFO e Sample Rate (`fdn_reverb.rs:61-70, 87, 219-221`):** `AsymmetricLfo::advance` hardcoda `48.0 kHz`, moltiplica per `TAU` sia in `advance` che in `process_sample` (frequenza $2\pi\times$ più alta del nominale), e `set_sample_rate` non ricalcola `damping_coeff`. Inoltre i tempi di ritardo (`L104`) non sono coprimi in campioni (rischio risonanze metalliche).
+- **`acoustic_room.rs` — Corruzione buffer `DelayLine`, troncamento coda e All-Pass errati (P0/P1):**
+  - `process_mono` (`L304-305`) e `process_stereo` (`L336-337`) chiamano `self.early_delay_lines[i].process_sample(...)` **due volte per campione** sulla stessa `DelayLine`, avanzando il puntatore di scrittura 2 volte per campione (dimezzando i ritardi e sovrascrivendo L su R).
+  - `if x == 0.0 { return (0.0, 0.0); }` (`L294, L326`) tronca istantaneamente tutte le riflessioni e la coda quando l'ingresso torna a zero.
+  - `DiffusionAllPass::process` (`L71`) calcola `-coeff * x + delayed + coeff * delayed` (filtro comb feedforward con picco `1 + 2*coeff` invece di all-pass IIR); analogamente `DiffusionNetwork::process` (`L121-122`) usa `fb_delay` in feedforward senza feedback, risultando privo di coda riverberante tardiva.
+  - `build_image_sources` (`L247-260`) include auto-riflessioni doppie sullo stesso piano (es. `x=0` poi `x=0`) e `images_l == images_r` (nessun ITD/ILD binaurale).
+- **`spatial_3d.rs` — Distorsione ad onda quadra da auto-normalizzazione e bug HRTF/VBAP (P0):**
+  - `Spatial3d::process_sample` (`L165`), `process_stereo` (`L174`), `process_ambisonic` (`L182, L185`) e `AmbisonicCoefficients::to_stereo` (`L68-69`) normalizzano ogni campione per `max(|L|, |R|)`. Questo trasforma qualsiasi segnale mono/binaurale in ampiezza piena `±1.0` (distorsione rettangolare estrema / +∞ dB su segnali deboli). Lo stesso difetto colpisce `AudioObjectPanner::process` (`L283-292`) quando `|inp| * sum_g > 1.0`.
+  - `hrtf_for_direction` (`L37-45`): `az = azimuth.rem_euclid(2*PI)` è sempre $\ge 0$, quindi `if az < 0.0` (`L44`) è sempre falso; `itd_sec` è calcolato ma mai applicato (nessuna delay line); `ild` azzera il canale destro per `az >= 90°`.
+  - `VbapState` usa una funzione peso `cos(az_diff).max(0.0)` con somma L1 anziché l'inversione matriciale VBAP per coppia/tripletta adiacente con legge a potenza costante ($\sqrt{g_1^2 + g_2^2} = 1$).
+- **`resampler_bitdepth.rs`:**
+  - La risposta in ampiezza del filtro half-band Blackman a 31 tap (~74 dB di attenuazione in banda oscura) è adeguata per 16-bit ma inferiore ai >96 dB richiesti in ambito mastering 24-bit. `TpdfDither` non supporta noise shaping.
+
+### 3.2 Sicurezza Real-Time & Performance CPU
+- **Violazioni Real-Time critiche (allocazioni heap in audio thread) (`P0`):**
+  - `pitch_shifter.rs:195, 202, 210`: alloca `mags`, `logmag`, `envelope` (`Vec<f64>`) ad ogni frame FFT dentro `process_sample`.
+  - `spatial_3d.rs:105-119, 163`: `VbapState::compute_weights` e `process_sample` allocano `Vec` ad ogni campione quando `binaural == false`.
+- **Inefficienza CPU (`P2`):**
+  - `FirResampler` (`resampler_bitdepth.rs:206-230`) esegue convoluzione piena a 31 tap anche sugli zeri di zero-stuffing e sui coefficienti pari nulli del filtro half-band, computando ~4× MAC superflui rispetto a una decomposizione polifase vera.
+  - `AcousticRoom` alloca 30 `DelayLine` distinte anziché una singola linea di ritardo multi-tap (30× spreco di memoria e cache miss).
+
+### 3.3 Aderenza agli Standard Industriali Audio
+- `Oversampler` implementa correttamente il ritardo di gruppo dichiarato (15, 22, 25 campioni) verificato dai test, ma richiede upgrade a polifase SIMD e filtro Kaiser/Parks-McClellan per mastering.
+- `PitchShifter`, `FdnReverb`, `AcousticRoom` e `Spatial3d` richiedono correzioni strutturali per aderire rispettivamente a Phase Vocoder Laroche-Dolson, FDN ortogonali normalizzate (Jot/Puckette), ISM 2° ordine con all-pass Schroeder reali e VBAP/HRTF con ITD frazionario.
+
+---
+
+## Gruppo 4: Metering, Psicoacustica & Grafo
+Moduli analizzati: `loudness_metering.rs`, `psychoacoustics.rs`, `dsp_graph.rs`, `routing_matrix.rs`.
+
+### 4.1 Correttezza Matematica & Stabilità Numerica
+- **`loudness_metering.rs` — Non conformità ITU-R BS.1770-4 / EBU R128 (P0):**
+  1. **Stato K-Weighting condiviso tra L e R (`L212, L273-274`):** `LoudnessEngine` possiede una sola istanza `k_weight: KWeightFilter` e la invoca alternativamente su `l` e `r`, corrompendo i registri `x1, x2, y1, y2` tra i due canali.
+  2. **Somma canali errata (`L275-276`):** Calcola `((kl + kr) * 0.5)^2` invece di `kl^2 + kr^2`. Segnali stereo in controfase (`L = -R`) si annullano (`-70 LUFS`), il mono coerente (`L = R`) risulta `-3 dB` sotto specifica e lo stereo incorrelato `-6 dB` sotto specifica.
+  3. **Finestre Momentary (400 ms) e Short-Term (3 s) non scorrevoli (`L280-281, L299-308`):** `ms_sum_sq` e `st_sum_sq` accumulano indefinitamente senza buffer ad anello/sottoblocchi da 100 ms, e `add_block` non viene mai invocato da `process_sample`.
+  4. **True-Peak fittizio (`L198-202`):** Non esegue oversampling 4× (BS.1770-4 Annex 2) ma moltiplica semplicemente il picco campione per `1.25` (+1.94 dB fisso, errato sia su DC/quadre che su picchi inter-sample > +2 dBTP).
+  5. **Integrated & LRA (`L241, L310-368`):** `int_blocks` è limitato a 120 blocchi (48 s, sovrascrive la storia invece di usare istogramma o capacità configurabile) e `lra()` ordina blocchi da 400 ms senza il gate relativo a `-20 LU` (EBU Tech 3342 richiede blocchi da 3 s e gate `-70 LUFS` / `-20 LU`).
+- **`psychoacoustics.rs` — Normalizzazione `WeightingFilter` errata e curve non standard (P0/P1):**
+  - **Bug normalizzazione & risposta in frequenza (`L233-245, L257-266`) (P0):** Sia `magnitude_db` che `compute_coefficients` valutano $H(e^{j\omega})$ sostituendo $z^{-1} \to \cos(\omega)$ anziché $e^{-j\omega}$ (perdendo tutta la componente immaginaria $\sin(\omega)$), e poi applicano `inv = 1 / gain1k` a **entrambi** gli stadi `stage1` e `stage2`, applicando una correzione doppia (`1 / gain1k^2`).
+  - **Curve A/B/C/D/ITU-R 468 non conformi (`L273-277`) (P1):** Non implementano i poli/zeri IEC 61672-1 o ITU-R BS.468-4 (es. la curva A usa un singolo HPF 20 Hz + peak +1.3 dB @ 2.5 kHz, dando ~`-0.3 dB` a 100 Hz invece dei `-19.1 dB` normativi).
+  - **ISO 226:2003 (`L96-102, L133`) (P1):** `sound_pressure_level_db` omette il termine `+ 94.0` della norma (innocuo in `gain_db` differenziale, errato se usato come SPL assoluto) e `interpolate_iso226` interpola linearmente in Hz invece che su scala logaritmica $\log(f)$.
+- **`dsp_graph.rs` — Routing archi scollegato, cicli e smoothing errati (P0):**
+  - **Archi mai scritti (`L370-399`):** `CompiledAudioGraph::process` non scrive mai nei `self.edge_buffers`: ogni nodo scrive direttamente su `outputs` e legge da `in_staging` popolato solo sul canale 0 (`L384`) da `edge_buffers` sempre nulli; inoltre `_inputs` della funzione `process` è ignorato.
+  - **Cicli con `FeedbackDelayZ1Node` rifiutati (`L314-318`):** L'ordinamento topologico di Kahn non esclude gli archi uscenti da `FeedbackDelayZ1Node`, rigettando qualsiasi feedback loop con `CycleDetected`.
+  - **PDC incompleto (`L325`):** `graph_latency` considera solo i nodi terminali senza propagare le latenze lungo i rami e senza compensazione sui rami paralleli.
+  - **Overshoot dello smoothing (`L75-85, L161-172`):** `GainPanNode` e `ParallelDryWetNode` incrementano `cur_gain`/`cur_mix` all'interno del loop sui canali (raddoppiando la rampa in stereo) senza clamp/target-stop al termine di `smooth_samples`, provocando overshoot lineare quando `num_samples > smooth_samples`.
+- **`routing_matrix.rs`:**
+  - Matrice M/S ortonormale (`1/sqrt(2)`) corretta (`L291-310`) e topologia LFE-isolata ben testata (`L95-111`). Unica limitazione minore (`P2`): `RoutingMatrix::encode_input`/`decode_output` gestiscono `MidSide` solo per esattamente 2 canali (a differenza di `route_channels` che usa `as_chunks_mut::<2>()`).
+
+### 4.2 Sicurezza Real-Time & Performance CPU
+- **Violazioni Real-Time (`P0`):**
+  - `dsp_graph.rs:391`: `Vec::with_capacity` allocato dentro `CompiledAudioGraph::process()` per ogni nodo eseguito.
+  - `loudness_metering.rs:260, 263, 314, 355`: `reset()`, `integrated_lufs()` e `lra()` allocano `Vec`; `GoniometerRing::snapshot` alloca 2 `Vec` (accettabile solo se chiamato da UI thread).
+- **Denormali & SIMD (`P2`):** `KWeightHighShelf`, `KWeightHighPass` (`loudness_metering.rs`) e `BiquadState` (`psychoacoustics.rs`) non eseguono `flush_denormal`. Le operazioni per-blocco su `AudioEdgeBuffer` e `GainPanNode`/`SummerMixerNode` in `dsp_graph.rs` sono ottimi candidati per vettorizzazione SIMD `f64x4` su frame allineati.
+
+---
+
+## Piano di Miglioramento Prioritizzato
+
+### Priorità P0 — Critico (Bug Matematici Bloccanti & Violazioni Real-Time)
+
+1. **Eliminare tutte le allocazioni heap nei path audio (`assert_process_allocs`):**
+   - `pitch_shifter.rs`: pre-allocare `mags`, `logmag`, `envelope` (e `synth_phase`) dentro `PitchShifter` in `new()`/`initialize()`.
+   - `spatial_3d.rs`: sostituire `Vec` temporanei in `VbapState::compute_weights`/`process_sample` con buffer pre-allocati (`self.weights`, `self.accumulated`) e API a slice (`&[f64]`).
+   - `dsp_graph.rs`: pre-allocare `in_slices` (o usare array/buffer di indici pre-allocato `Vec<usize>` fuori dal thread audio) in `CompiledAudioGraph`.
+   - `loudness_metering.rs`: sostituire `int_blocks` dinamico/allocazioni in `integrated_lufs()`/`lra()`/`reset()` con ring buffer/istogramma pre-allocato (risoluzione 0.1 LU per BS.1770-4 senza `Vec::sort` in audio thread).
+2. **Riparare i core matematici di filtraggio e saturazione:**
+   - `zdf_filters.rs`: allineare `ZdfSvf::process` alle equazioni TPT esatte di `SvfFilter` (`v3 = input - ic2eq`, `v2 = ic2eq + a2 * ic1eq + a3 * v3`) e riformulare Newton-Raphson sull'equazione implicita di feedback (`v1` o `v2` saturato), usando `k_bell` in modalità Bell; memorizzare `delay_samples` in `CombFilter` e leggere `(write_idx + DELAY - delay_samples) % DELAY`.
+   - `nonlinear_stages.rs`: correggere `adaa_antiderivative` ($\ln(\cosh x) = |x| + \ln(1 + e^{-2|x|}) - \ln 2$, senza `* signum` e senza `ln_1p`), implementare $G(x)$ analitica o per-tratti e la differenza divisa non-uniforme di Parker et al. in `process_adaa2`.
+   - `component_models.rs`: applicare `m_alpha` (Miller) ad `high` (o all'uscita totale `sat`) in `TubeStage` e `SolidStateStage`; completare `DualStageProgramDependentRelease` con reale integrazione RC dual-stage su `state_fast`/`state_slow` (o deprecarlo).
+   - `cabinet_speaker.rs`: rendere persistenti `TubeStage` e `TransformerHysteresis` come campi di `CabinetSpeaker` anziché ricrearli per campione in `mic_preamp`.
+3. **Riparare motori temporali/spaziali, metering e grafo:**
+   - `fdn_reverb.rs`: normalizzare il feedback Hadamard per `1.0 / (mix_n as f64).sqrt()`, rimuovere il fast-path di silenzio che taglia le code in transito nelle delay line, correggere la scala tempo/LFO su `self.sample_rate`.
+   - `acoustic_room.rs`: condividere una singola `DelayLine` multi-tap tramite `read_sample` per i riflessi precoci, rimuovere il taglio `if x == 0.0`, correggere `DiffusionAllPass` in vero all-pass IIR (`y[n] = -g*x[n] + x[n-d] + g*y[n-d]`) e chiudere il feedback di `DiffusionNetwork`.
+   - `pitch_shifter.rs`: implementare reale traslazione/interpolazione spettrale (o resampling + phase vocoder con `synth_phase` accumulato), sostituire `env.powf(blend)` su log-magnitudini negative con differenza/esponenziale lineare in dB (`exp(log_env)`), passare a overlap 75% (`hop = window / 4`) per finestre Hann².
+   - `spatial_3d.rs`: rimuovere la normalizzazione per-sample `left / max_out` (che genera onda quadra), sistemare il segno `az` in `hrtf_for_direction` (`[-PI, PI]`), applicare davvero `itd_sec` tramite delay frazionario.
+   - `loudness_metering.rs`: usare due istanze indipendenti di `KWeightFilter` (`k_weight_l`, `k_weight_r`), sommare le potenze `kl*kl + kr*kr`, implementare finestre scorrevoli a sottoblocchi da 100 ms (400 ms / 3 s) e vero True-Peak 4× FIR BS.1770-4.
+   - `psychoacoustics.rs`: valutare $|H(e^{j\omega})|$ complesso completo in `compute_coefficients` e `magnitude_db`, e scalare solo `stage1` (non entrambi gli stadi) per `1 / gain1k`.
+   - `dsp_graph.rs`: collegare scrittura/lettura multi-canale su `edge_buffers` e `_inputs`, escludere gli archi da `FeedbackDelayZ1Node` dal rilevamento cicli in `compile()`, sistemare la rampa `GainPanNode`/`ParallelDryWetNode` fuori dal loop canali con clamp a fine rampa.
+
+### Priorità P1 — Funzionale & Aderenza agli Standard
+
+1. **Precisione filtri e curve standard:**
+   - `zdf_filters.rs`: implementare i veri fattori Q di Butterworth in `IirCascade` ed eseguire solo `stages` attivi; configurare `NaturalPhaseEq` a `sample_rate * 2.0`.
+   - `psychoacoustics.rs`: sostituire le approssimazioni a 2 biquad delle curve `A`, `B`, `C`, `D`, `ItuR468` con cascate conformi a IEC 61672-1 / ITU-R BS.468-4; usare interpolazione log-frequenza in `interpolate_iso226` e aggiungere `+ 94.0` in `sound_pressure_level_db`.
+   - `loudness_metering.rs`: implementare LRA secondo EBU Tech 3342 su blocchi da 3 s con doppio gate (`-70 LUFS` assoluto, `-20 LU` relativo).
+2. **Modelli fisici e dinamica:**
+   - `opto_compressor.rs`: catturare `release_start_db = self.reduction_db` alla transizione Attack->Release e aggiungere `flush_denormal`.
+   - `vari_mu.rs`: correggere il soft-knee su `[-knee, +knee]` (`(over_threshold + knee)^2 / (4 * knee)`), separare o chiarire il detector RMS/peak rispetto al polo di griglia da 0.2 ms, aggiungere `flush_denormal`.
+   - `transformer_hysteresis.rs` & `psu_sag.rs`: correggere il feedback dell'isteresi (`1 - h` annulla il feedback ad alto `h`), scalare `ripple_phase` per `sample_rate` (100 Hz costanti), aggiungere `flush_denormal`.
+   - `cabinet_speaker.rs`: sostituire `CabinetResonance` e `HeadBumpShelf` con un vero filtro passa-banda 2-poli e un low-shelf TPT/biquad corretto.
+   - `nonlinear_stages.rs`: correggere `DynamicMirrorPreEmphasis::de_emphasis` con il polo IIR inverso e sistemare la compensazione di guadagno in `drive_with_unity_compensation`.
+   - `dsp_graph.rs`: implementare calcolo PDC su cammino critico + linee di ritardo di compensazione sui rami paralleli.
+
+### Priorità P2 — Ottimizzazione CPU, Cache-Locality & SIMD (`f64x4`)
+
+1. **Precalcolo coefficienti fuori dal loop per-sample:**
+   - `OptoCell` e `VariMuCell`: precalcolare `attack_coeff`, `memory_coeff` e i coefficienti delle `TimeConstant` statiche in `initialize()` (eliminando fino a 4 chiamate `exp()`/`log10()` per campione).
+   - `TubeStage`, `SolidStateStage`, `NonlinearElementStage`, `SpeakerDriver`: passare `drive_lin` pre-convertito (o aggiornare solo al cambio di `drive_db` con smoothing) evitando `10.0_f64.powf(drive_db / 20.0)` ad ogni campione.
+2. **Decomposizione polifase & SIMD `f64x4` su `Oversampler` (`resampler_bitdepth.rs`):**
+   - Sostituire la convoluzione diretta a 31 tap (`FirResampler::push` su zeri) con filtro polifase half-band a soli tap dispari + ramo passa-tutto centrale (`0.5 * z^{-7}`): riduzione teorica ~4× delle operazioni MAC, vettorizzabile su 4/8 canali in parallelo (`f64x4`).
+   - Valutare coefficienti Kaiser/Equiripple ($\ge 96$ dB stopband) per il profilo mastering 24-bit.
+3. **Vettorizzazione SoA e cache-locality:**
+   - Riorganizzare i banchi multi-canale (`SvfFilter`, `ZdfSvf`, `MillerRollOff`, `AcCoupling`, `WeightingFilter`) in layout SoA (`[f64; 4]` / `[f64; 8]`) per consentire auto-vettorizzazione AVX2/NEON o SIMD esplicito su tracce stereo/surround/7.1.
+   - In `acoustic_room.rs`, sostituire `Vec<DelayLine>` (30 buffer separati) con un unico ring buffer contiguo + array fisso `[f64; 30]` di offset per massimizzare la località in L1 cache.
+   - In `pitch_shifter.rs`, sostituire il boxcar $O(N^2)$ dell'inviluppo con media mobile a prefix-sum $O(N)$ (o FFT/IFFT cepstrale reale sfruttando i piani `realfft` già allocati).
+
+================================================================================
+## FILE: TODO.md
+================================================================================
+
+# TODO — Analog-Vibe (Suite Plugin & Release — Collegato a `ROADMAP.md`)
+Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
+
+- [ ] **v1.0:** Completare test reali d'ascolto in REAPER sui 20 plugin attuali
+- [ ] **v1.0:** Eseguire packaging multi-formato (`scripts/package_all_formats.sh` → CLAP, VST3, LV2, AUv2)
+- [ ] **Infrastruttura Agenti (Docker Pool):**
+  - [ ] Creare `infra/agents/docker-compose.yml` con i 3 agenti + sandbox (limiti risorse).
+  - [ ] Creare Dockerfiles per web-research, rust-review, dsp-architect.
+  - [ ] Avviare e testare singolo agente (es. docker compose run ...).
+  - [ ] Documentare procedure operative di sicurezza per agenti ad alto rischio.
+
+- [x] **v1.1:** Implementati `greg_space` e `greg_tape` (20/20 PASS)
+- [ ] **v1.1:** Implementare i restanti 4 plugin di copertura core (`greg_tube_drive`, `greg_resonance_killer_eq`, `greg_1073_1081_eq`, `greg_550_560_eq` → 24/24 PASS)
+- [ ] **v1.1:** Revisione finale nomi commerciali pubblici mantenendo invariati gli ID CLAP/VST3
+- [ ] **v1.1:** Implementare **`greg_remic`** (Virtual Multi-Mic 3D Close/OH/Room + Auto-Phase Sync All-Pass per batterie, chitarre, voci e bassi)
+
+- [ ] **Audit & Fix Numerici/FFI (`clap-signal-host` & `clap-validator-host`):**
+  - Null-check FFI (`clap_plugin_entry`, `plugin->init()`, `plugin->process()`, `audio_input`/`audio_output`) + commenti `// SAFETY:` sui blocchi C-ABI dei due tool host (mantenendo `#![forbid(unsafe_code)]` su `core-dsp`, `greg_gui_core` e su tutti i plugin).
+  - [x] Fix numerico `gain_db`: `20.0 * (out_rms / in_rms).max(1e-10).log10()` (clamp sull'argomento del log invece che sul risultato).
+  - [x] Rilevamento reale `nan_detected` (`f64::is_nan()` / `is_infinite()`) sull'output in `clap-validator-host`.
+  - [ ] Cross-correlazione FFT con `realfft` per la misura di latenza (riduzione tempi ~90%), finestra Hann + noise floor in `thd_percent_full` e compensazione `latency_samples` in `bode_from_fft`. **DA COMPLETARE**
+- [x] **P1-1 (f64 interno):** `greg_bay`, `greg_nl_ch`, `greg_surgical_eq` convertiti a `f64` interno; `.unwrap()` numerici sostituiti con `.unwrap_or(...)` in `vari_mu.rs` / `filters.rs`.
+- [x] **P1-2 (multicanalità 1–8):** `greg_bay` e `greg_nl_ch` iterano su tutti i canali del frame; 1–8 canali verificati.
+- [x] **P1-4 (latenza):** `set_latency_samples` spostato fuori da `process()` (chiamato in `initialize()`).
+- [ ] **P1-5+ (estensioni pianificate):** port plugin a `f64` per Audio Ports, estendere canali 1..=16, wave parsing, query parametri, audio ports access — da pianificare.
+
+================================================================================
+## FILE: core-dsp/TODO.md
+================================================================================
+
+# TODO — Rust_Dsp_Core (`core-dsp` — Collegato a `ROADMAP.md`)
+Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
+
+- [ ] **v0.9:** Bonifica P0/P1 Parte B (`PitchShifter` COLA zero-alloc, `FdnReverb` Hadamard $1/\sqrt{8}$, `AcousticRoom`, `Spatial3d` ITD, `LoudnessEngine` ITU-1770-4, `WeightingFilter` IEC/ITU-468, `CompiledAudioGraph`, `Oversampler` polifase)
+- [ ] **v0.9:** Re-export completo dei 46 moduli in `core-dsp/src/lib.rs` + Wavetable band-limited, YIN/pYIN Pitch Tracker e `AutoPhaseAligner`
+- [ ] **v2.0:** Ottimizzazione SIMD (`f64x4`) ed offload GPU opzionale (`wgpu` / Vulkan Compute)
+
+- [ ] **Modulo `feedback_matrix.rs` (`MultiResonatorBank`):** fino a 10 bande aggiungibili `[ResonatorBand; 10]` zero-alloc; per banda: **Pitch per Tonalità / Nota Musicale** (`C2..C6`, agganciabile a scale `music_theory.rs`) + **Shift in Centesimi di Tono (`±100 cents`, ore 12)** o `Tempo (0.05–50 ms)` con `Match/Link` tra bande, `Stereo Pan`, **3 Saturazioni** (`Clean f64` / `Warm Triode` / `Iron-Tape`) ed **EQ a 3 bande** (`HPF` + `Mid Bell [Hz + Gain]` + `LPF`); condivisi: `Feedback Volume` `-100%..+100%`, `Gate con isteresi`, **Banco Comune EQ 3 bande** e **LFO unico** (`Sine/Tri/Saw/Square/S&H/Random`, sync BPM/Hz).
+
+================================================================================
+## FILE: crates/greg_gui_core/TODO.md
+================================================================================
+
+# TODO — clap-gui-designer (`greg_gui_core` — Collegato a `ROADMAP.md`)
+Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
+
+- [ ] **v1.0:** Sostituire `Box::leak` con slice statiche / `OnceLock` e completare tacca verticale a ore 12 sui parametri bipolari
+- [ ] **v1.0:** Implementare layout `EqBandSpec` a colonne verticali e barra superiore universale (`A/B` Compare, `Copy/Paste` parametri JSON, `Save Default` utente, Preset Browser a file singolo condivisibile)
+- [ ] **v1.1:** Analizzatore spettrale 60 FPS e curva di trasferimento dinamica per compressori/EQ
+
+- [ ] **Widget `DualKnob` concentrico:** Doppio anello concentrico (esterno primario, interno Shift+drag secondario, doppio-click reset, schema JSON `dual_knob` in `gui_layout.json`).
+- [ ] **Accessibilità & Live Regions GUI:** Etichette descrittive e notifiche stato parametri su `greg_gui_core`.
+
+================================================================================
+## FILE: tools/clap-validator-host/TODO.md
+================================================================================
+
+# TODO — clap-validator-host (Collegato a `ROADMAP.md`)
+Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
+
+- [ ] **v1.0:** Integrare "Orecchio Percettivo" (`core_dsp::psychoacoustics`: ITU-R 468, ATH, Mascheramento Bark, Sone, ITD/ILD) su Square Wave, Pink Noise e Program Material
+- [ ] **v1.0:** Implementare `--match-reference` e `--auto-calibrate` con profili fisici di laboratorio (DAFx / Audio Precision)
+- [ ] **v1.1:** Pubblicare binari CLI standalone per la validazione open-source CLAP
+
+- [ ] **Audit & Fix Numerici/FFI (`clap-signal-host` & `clap-validator-host`):**
+  - Null-check FFI (`clap_plugin_entry`, `plugin->init()`, `plugin->process()`, `audio_input`/`audio_output`) + commenti `// SAFETY:` sui blocchi C-ABI dei due tool host (mantenendo `#![forbid(unsafe_code)]` su `core-dsp`, `greg_gui_core` e su tutti i plugin).
+  - Fix numerico `gain_db`: `20.0 * (out_rms / in_rms).max(1e-10).log10()` (clamp sull'argomento del log invece che sul risultato).
+  - Rilevamento reale `nan_detected` (`f64::is_nan()` / `is_infinite()`) sull'output in `clap-validator-host`.
+  - Cross-correlazione FFT con `realfft` per la misura di latenza (riduzione tempi ~90%), finestra Hann + noise floor in `thd_percent_full` e compensazione `latency_samples` in `bode_from_fft`.
+
+================================================================================
+## FILE: /home/greg/Documenti/digital-vibes/ARCHITECTURE.md
+================================================================================
+
+# Digital-Vibe — Suite Audio Digitale, Chirurgica, Spaziale, Pitch & Sound Design f64
+Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
+Dual Licensing: GNU GPLv3+ / Licenza Commerciale Proprietaria.
+
+## Catalogo Completo Digital-Vibe (31 Plugin)
+### A. EQ, Dinamica Chirurgica & Controllo Spettrale (11)
+1. `greg_surgical_eq` — EQ parametrico ZDF trasparente
+2. `greg_lin_eq` — EQ a fase lineare (`linear_phase_fir`)
+3. `greg_resonance_killer_eq` — EQ dinamico automatico anti-risonanze 1..15 bande con Band Solo
+4. `greg_deharsh` — Suppressore dinamico spettrale asprezze (2–8 kHz) per-bin FFT
+5. `greg_de_esser` — De-Esser chirurgico split-band/broadband con Listen Sibilance
+6. `greg_limiter` — Brickwall Limiter digitale trasparente con lookahead
+7. `greg_lin_comp` — Compressore trasparente di precisione
+8. `greg_multiband_comp` — Compressore & Expander multibanda a 4 bande Linkwitz-Riley
+9. `greg_gate` — Noise Gate & Expander digitale
+10. `greg_split_dyn` — Dinamica & saturazione separata Transiente/Sustain
+11. `greg_trans_mono` & `greg_trans_multi` — Transient Designer mono/multibanda (`transient_designer.rs`)
+
+### B. Pitch, Voce & Drum Trigger (4)
+12. `greg_harmonizer` — Harmonizer Polifonico & Micro-Pitch Studio Suite a 4 voci indipendenti con Phase-Locking verticale COLA, Formant Preservation separata, protezione transienti anti-distorsione, scale `music_theory.rs` / MIDI e Ducking
+13. `greg_pitch_clean` & `greg_pitch_formant` — Intonazione automatica real-time & Formant Shifter (`polyphonic_pitch.rs`)
+14. `greg_trigger` — Drum Replacer & Sample Trigger multi-layer con velocity/round-robin e mini-editor layer
+
+### C. Spazio, Riverberi & Multi-Delay (4)
+15. `greg_space` — Riverbero acustico 3D & FDN Studio Suite
+16. `greg_ir_reverb` — Convolutore IR partizionato zero-latency (`partitioned_convolver`)
+17. `greg_delay_studio` — Multi-Engine Delay Suite a 8 motori (Pure Digital, Dual/Ping-Pong, 8-Tap Pattern, BBD, Multi-Head Tape Echo, Diffusion Cloud, Shimmer Pitch-Delay, Reverse/Freeze) con filtri ZDF nel feedback e Ducking
+18. `greg_pingpong` — Delay Ping-Pong stereo leggero
+
+### D. Modulazioni Studio & Sound Design (6)
+19. `greg_mod_studio` — Suite Modulazioni (Through-Zero Flanger, Tri-Chorus 3–6 voci, Multi-Stage Phaser 2–24 poli, Rotary Doppler, Rhythmic Tremolo & Auto-Panner)
+20. `greg_bitcrusher` (`greg_destroyer`) — Bit-depth reducer (`1..24 bit`), Sample-rate reducer (`100 Hz..48 kHz`), Jitter, filtri ZDF e TPDF/Noise-Shaped Dither
+21. `greg_freq_shifter` — Frequency Shifter (Hilbert) & Ring Modulator
+22. `greg_granular` — Granular Cloud & Spectral Freeze real-time
+23. `greg_vocoder` — Vocoder multi-banda (16–32 bande) con synth carrier integrato
+24. `greg_filter_motion` — Envelope Filter (Auto-Wah), LFO Filter & Morphing Formant Filter
+
+### E. Immagine Stereo, Fase & Utility f64 (5)
+25. `greg_phase` — Allineamento di fase continuo e Auto-Phase
+26. `greg_remic` — Allineamento di Fase & Tempo Multi-Microfono automatico (`AutoPhaseAligner`)
+27. `greg_ms_encoder` & `greg_ms_decoder` — Matrice Mid/Side pura f64
+28. `greg_stereo_imager` — Stereo Imager multibanda con Mono-Maker e micro-ritardo Haas
+
+================================================================================
+## FILE: /home/greg/Documenti/digital-vibes/TODO.md
+================================================================================
+
+# TODO — Digital-Vibe (Alberto Gregorio Ferraris)
+
+- [ ] **Estrazione Plugin Digitali da `Analog-Vibe`:** Spostare/collegare `greg_surgical_eq`, `greg_limiter`, `greg_gate`, `greg_phase`, `greg_ms_encoder`, `greg_ms_decoder` (e i futuri `greg_space`, `greg_resonance_killer_eq`, `greg_remic`) nella suite `Digital-Vibe` condividendo i 3 subtree (`core-dsp`, `greg_gui_core`, `clap-validator-host`).
+- [ ] **Nuovo Plugin `greg_bitcrusher`:** Riduzione bit-depth (`1..24 bit`), sample-rate reducer (`100 Hz..48 kHz`), clock jitter, filtri pre/post anti-aliasing ZDF e dithering TPDF / Noise-Shaping (`resampler_bitdepth.rs`).
+- [ ] **Nuovo Plugin `greg_delay_studio`:** Delay multi-motore ad 8 algoritmi (Digital, Dual/Ping-Pong, 8-Tap Pattern, BBD, Multi-Head Tape, Diffusion Cloud, Shimmer, Reverse/Freeze) con ritardi frazionari Lagrange/Thiran, filtri ZDF nel loop di feedback e Ducking integrato.
+- [ ] **Nuovo Plugin `greg_harmonizer`:** Harmonizer polifonico a 4 voci + Micro-Pitch Doubler basato su `polyphonic_pitch.rs` con Phase-Locking verticale COLA (zero distorsione/artefatti metallici), Formant Preservation indipendente, protezione transienti e aggancio armonico a scale (`music_theory.rs`) o MIDI.
+
+================================================================================
+## FILE: /home/greg/Documenti/mastering-vibes/ARCHITECTURE.md
+================================================================================
+
+# Mastering-Vibe — Suite Completa di Mastering, Restauro Audio & Metering
+Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
+Dual Licensing: GNU GPLv3+ / Licenza Commerciale Proprietaria.
+
+## Catalogo Completo Mastering-Vibe (15 Plugin)
+### A. Restauro Audio & Riparazione (5)
+1. `greg_de_intersample_clipper` — Rimozione e ricostruzione picchi tosati (clipped), picchi inter-campione (`True Peak ISP > 0 dBFS`) e click/pop tramite interpolazione band-limited 4x/8x con `Delta / Listen Diff`
+2. `greg_denoiser` — Riduzione rumore spettrale adattiva (`spectral_restoration`)
+3. `greg_declipper` — Ricostruzione picchi saturati
+4. `greg_dehummer` — Filtro notch armonico anti-ronzio 50/60 Hz
+5. `greg_declicker` — Rimozione click e impulsi vinile/digitali
+
+### B. Enhancer Spettrali & Mastering Tone (6)
+6. `greg_sub_synth` — Sintetizzatore sub-armonico -1/-2 ottave con uscita LFE
+7. `greg_harmonic_bass` — Enhancer psicoacustico basse frequenze
+8. `greg_low_enhancer` — Controllo peso e risonanza basse
+9. `greg_air_exciter` — Enhancer dinamico alte frequenze + de-harsh
+10. `greg_exciter` — Sintesi armonica banda alta
+11. `greg_dynamic_tilt` — Bilanciamento spettrale & contour dinamico
+
+### C. Metering Broadcast & Simulazione Ascolti (4)
+12. `greg_master_meter` — LUFS (Momentary/Short-Term/Integrated ITU-R BS.1770-4), True Peak dBTP, LRA, Crest Factor
+13. `greg_scope_analyzer` — RTA spettrale, Oscilloscopio sincronizzato ai transienti, Goniometro Lissajous & correlazione di fase multibanda
+14. `greg_tonal_balance` — Controllo curva spettrale per genere & confronto A/B con tracce reference
+15. `greg_speaker_sim` — Simulatore 32 Diffusori x 10 Ambienti Acustici + SPL/Codec/Noise Check + Auto Loudness Match
+
+================================================================================
+## FILE: /home/greg/Documenti/mastering-vibes/TODO.md
+================================================================================
+
+# TODO — Mastering-Vibe (Collegato a `ROADMAP.md`)
+Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
+
+## Fase 0 — Prerequisiti Core & Subtree (`ROADMAP.md` -> Milestone 0)
+- [ ] Aggiornare subtree `core-dsp` (`git subtree pull --prefix=core-dsp dsp main --squash`) dopo chiusura bonifica P0/P1 su `Analog-Vibe`
+- [ ] Collegare subtree `crates/greg_gui_core` (`clap-gui-designer`) e `tools/clap-validator-host`
+
+## Fase 1 — Prime Implementazioni (`ROADMAP.md` -> Milestone 1)
+- [ ] Inizializzare `Cargo.toml` workspace (`f64`, `#![forbid(unsafe_code)]`)
+- [ ] Implementare i primi 3 plugin/strumenti core seguendo `ARCHITECTURE.md` e `vcinst.md`
+
+## Fase 2 — Suite Completa, Preset Condivisibili & Validazione (`ROADMAP.md` -> Milestone 2)
+- [ ] Completare tutti i restanti plugin di `ARCHITECTURE.md`
+- [ ] Integrare barra superiore universale `greg_gui_core` (`A/B`, `Copy/Paste`, `Save Default`, Preset a file singolo `.json`)
+- [ ] Validare tutta la suite con `clap-signal-host` e `clap-validator-host` (Orecchio Percettivo ISO 226 / ITU-468)
+
+## Fase 3 — Packaging & Release (`ROADMAP.md` -> Milestone 3)
+- [ ] Compilare bundle CLAP / VST3 / LV2 / AUv2 e completare manuali utente/sviluppatore
+
+## Plugin: `greg_speaker_sim` (Studio Monitor, Consumer Playback & Acoustic Environment Simulator)
+- **32 Profili Diffusori (zero marchi registrati):**
+  - *Studio & Broadcast:* Mono Cube 4.5" Sealed, White Cone 7" Sealed 2-Way, Waveguide Active 2-Way (5"/8"), Ribbon/AMT Tweeter 2-Way, Coaxial 3-Way Mastering, Main Soffit 3-Way, Vintage 10" Paper-Cone 2-Way, Micro Nearfield 3" Desk, Broadcast Reference 5" BBC-Style, Tower 3-Way Mastering Floorstanding, Subwoofer 12" Bass-Managed + Satellites.
+  - *Cuffie & Auricolari (+ Crossfeed):* Open-Back Planar Mastering, Closed-Back Studio Tracking, Consumer Wireless Earbuds.
+  - *Consumer, Mobile & Casa:* Smartphone Mono, Smartphone Landscape Mini-Stereo, Laptop Speakers, Tablet Speakers, TV Down-Firing, Smart Speaker 360° Mono, Portable Bluetooth Boombox, Hi-Fi Bookshelf 2-Way, Vintage Wooden Cabinet 8" Alnico, Kitchen Clock Radio Mono, Soundbar + Wireless Sub, Home Cinema 5.1 Downmix.
+  - *Auto & Impianti Pubblici:* Car Audio Standard Sedan (con ITD posto guida), Car Audio Tuned + Sub, Club/Festival Line-Array PA, Retail/Bar Ceiling Mono (70V), Stage Wedge Floor Monitor 12", Outdoor Festival Dual-18" Sub + Array.
+- **10 Ambienti Acustici Combinabili (`AcousticRoom` + `Spatial3d`):** Anechoic/Direct, Treated Mastering Room, Mid-Size Control Room (desk reflection), Untreated Bedroom/Home Studio, Living Room, Kitchen/Bathroom Hard Tile, Car Cabin Driver Seat, Club/Dancefloor, Bar/Restaurant Lounge, Open Air/Outdoor.
+- **5 Moduli da Studio:**
+  1. Listening Position & Off-Axis (`Sweet Spot 0°`, `Midfield 2.5m`, `Off-Axis 45°`, `Out-of-Room / Porta Socchiusa`).
+  2. Equal-Loudness SPL Check (`65 dB SPL` notte, `82 dB SPL` calibrato, `95 dB SPL` alto).
+  3. Codec / Format Preview (`Lossless`, `AAC 256k`, `MP3 128k`, `Bluetooth SBC`, `Vinyl Groove`).
+  4. Ambient Noise Floor (default `0.0%` — silenzio assoluto `0.0 in -> 0.0 out` se off: `Highway/Car`, `Café/Bar`, `Office/Fan`).
+  5. Instant `A/B` Studio Flat Reference + `Auto-Gain Match` (`ITU-R BS.1770-4` LUFS) + `Mono/Mid/Side Check` + `Band Focus`.
+
+- [ ] **Nuovo Plugin Restauro & Mastering `greg_de_intersample_clipper`:** Rilevamento e ricostruzione dei picchi tosati (clipped), dei picchi inter-campione (`True Peak ISP > 0 dBFS`) e dei micro-impulsi (`De-Click` / `De-Pop`) tramite interpolazione band-limited oversampled 4x/8x, funzione `Delta / Listen Diff` e protezione transienti.
+
+================================================================================
+## FILE: /home/greg/Documenti/progettazione futuri audio pro.txt
+================================================================================
+
+progettazione futuri audio pro sw
+
+ 1. Calibrazione Acustica Ambientale & Correzione Cuffie (tipo Sonarworks SoundID Reference)
+ 
+ 2. Allineamento di Fase & Tempo Multi-Microfono (tipo Sound Radix Auto-Align)
+ 
+ 3. Gestore Sessioni Live, Rack VST/CLAP & Cambio Patch Istantaneo (tipo Apple MainStage / Gig Performer)
+ 
+ 4. pannello di controllo pipewire che permetta di creare schede audio virtuali aggregate di altre schede audio, aggregando io, samplerate, bit dept e clock con una gui intuitiva
+ 
+ 5. Re-Amping & Virtual Rig Completo Chitarra/Basso con Stanza 3D
+ 
+ 6. mastering vibe: suitte completa di mastering e di restaruo audio basata sempre sulla libreria analog vibes
+ ______________________________________________________________________
+ 
+ 6.creative vibes: suitte simile alla native instrument :campionatore di strumenti (che possibilmente carichi anche librerie native inst.) vaari sint tra cui un simil massive, un clone mpc, roland 303 e 808 e vari synt vintage stile moog. etc
+ _____________________________________________
+ 
+ 7. Accelerazione Hardware Distribuito (CLAP Offload + PipeWire + GPU/NPU)
+
+• Il concetto: Un'architettura stile UAD Apollo / Pro Tools HDX, ma completamente aperta e nativa su Linux.
+• Come funziona:
+	• Estensione CLAP (clap.analog-vibe.hw-offload): Raccoglie i campioni in pacchetti fissi di N campioni (64 / 128 / 256), li mette in memoria condivisa zero-copy (memfd / DMA-BUF) insieme ai parametri e dichiara alla DAW l'esatta latenza N tramite clap.latency.
+	• Demone PipeWire + Vulkan Compute (wgpu): Un singolo servizio di sistema riceve i pacchetti di tutti i plugin attivi, li elabora in parallelo sulla GPU/NPU senza context-switch continui e li restituisce alla DAW (o li manda direttamente alla scheda audio via PipeWire).
+	• Fallback automatico: Se il demone GPU non è attivo o si fa un export offline veloce, il plugin commuta istantaneamente sulla CPU (f64 + SIMD f64x4).
+	_____________________________________________________________________
+	
+AI-Native DAW
+- **Natura del Progetto:** Applicazione DAW standalone completa (non un plugin), costruita sopra gli SDK `core-dsp`, `greg_plugin_host` e `greg_gui_core`.
+- **Flusso Ibrido AI + Controllo Umano:** Prende input **testuali**, **sonori** (canto/strumento reale → `audio_to_midi` + stima BPM/Key) e **MIDI**, generando partiture modificabili (**ABC Notation / MusicXML / MIDI**) e tracce multi-canale suonate da `synth_engine`, `sampler_engine` e plugin esterni dentro `console_mixer` + `transport_timeline`.
+_________________________________________________________________
+
+## Progetto Futuro: `usb-ai-bridge` — AI-Assisted Hardware Protocol Reverse Engineering & Driver Generator (CLI Rust)
+- **Obiettivo:** Creare uno strumento da terminale (CLI) in Rust per decifrare protocolli hardware proprietari (schede audio USB/Thunderbolt con mixer interno, controller MIDI/HID avanzati, fader motorizzati, synth hardware) e generare automaticamente driver/pannelli di controllo nativi Linux senza codice kernel rischioso.
+- **Architettura Proxy MITM (`QEMU/KVM` + `USB/IP` + `rusb`):**
+  - Intercetta in user-space il traffico USB/HID tra una micro-VM headless (con il driver originale Windows/macOS) e la periferica fisica collegata al PC Linux.
+  - **Filtro Anti-Rumore & Keep-Alive:** Sopprime automaticamente i pacchetti ciclici di polling/heartbeat a riposo per isolare solo i comandi reali.
+  - **Semantic Diff & Logging JSONL per Agenti AI:** Consente di etichettare le azioni da terminale (`--mark "phantom_48v_on"`, `--mark "preamp_gain_+12db"`) producendo tracce `protocol_trace.jsonl` pulite con offset dei byte modificati, checksum individuati e direzione (`Host->Device` / `Device->Host`), ottimizzate per essere lette e analizzate da Cline / LLM.
+  - **Packet Rewriter & Live Injector (`--rewrite` / `--inject`):** Permette all'AI di inviare o modificare pacchetti al volo via CLI per validare le ipotesi sul protocollo direttamente sull'hardware reale.
+  - **Generazione Driver Nativo (`--export-rust`):** Esporta il protocollo decifrato in una crate Rust standalone (`rusb` / `hidapi`) integrabile con `greg_gui_core` per controllare l'hardware su Linux in modo nativo, eliminando definitivamente la VM.
+- **Licenza & Proprietà:** Copyright (c) 2026 Alberto Gregorio Ferraris — Dual Licensing (GNU GPLv3 + Licenza Commerciale).
+__________________________________________________
+
+---
+NUOVO PLUGIN MASTERING-VIBES: greg_speaker_sim (Monitor & Consumer Playback Simulator)
+- Simula profili di ascolto da studio (Mono Cube 5", White Cone 7", Coaxial 3-Way, Ribbon Nearfield) e ascolti reali (Laptop/Phone Micro-Speaker, Hi-Fi Bookshelf, Car Audio Cabin, Club PA).
+- Include: Auto Loudness Match (compensazione livello percettivo al cambio cassa), Room/Cabin Ambience (prime riflessioni), Mono/Mid/Side Check, Band Focus (Sub/LowMid/Presence/Air) e Driver Excursion/Saturation.
+- Zero marchi registrati in nomi, UI e documentazione; real-time safe f64.
+
+---
+AGGIORNAMENTO greg_speaker_sim (22 Profili Completi):
+1. Studio Monitors (7): Mono Cube 4.5" Sealed, White Cone 7" Sealed 2-Way, Waveguide Active 2-Way, Ribbon/AMT 2-Way, Coaxial 3-Way Mastering, Main Soffit 3-Way, Vintage 10" Paper-Cone 2-Way.
+2. Headphones/IEM + Crossfeed (3): Open-Back Planar Mastering, Closed-Back Studio Tracking, Consumer Wireless Earbuds.
+3. Consumer & Home (8): Smartphone Mono, Smartphone Landscape, Laptop Speakers, Tablet Speakers, TV Down-Firing, Smart Speaker 360° Mono, Portable Bluetooth Boombox, Hi-Fi Bookshelf.
+4. Automotive & Public PA (4): Car Audio Standard Sedan (con ITD posto guida), Car Audio Tuned + Sub, Club/Festival Line-Array PA, Retail/Bar Ceiling Mono 70V.
+- Controlli: Auto Loudness Match (ITU-R BS.1770-4), Room/Cabin Ambience, Mono/Mid/Side Check, Band Focus (Sub/LowMid/Presence/Air), Driver Excursion/Saturation.
+
+---
+ESPANSIONE greg_speaker_sim (32 Diffusori x 10 Ambienti Combinabili):
+- Nuovi 10 Diffusori: Micro Nearfield 3" Desk, Broadcast Reference 5" BBC-Style, Tower 3-Way Mastering Floorstanding, Subwoofer 12" Bass-Managed + Satellites, Vintage Wooden Cabinet 8" Alnico, Kitchen Clock Radio Mono, Soundbar + Wireless Sub, Home Cinema 5.1 Downmix, Stage Wedge Floor Monitor 12", Outdoor Festival Dual-18" Sub + Array.
+- 10 Ambienti Acustici (matrice combinabile con qualsiasi diffusore): Anechoic Direct, Treated Mastering Room, Mid-Size Control Room (con desk reflection), Untreated Bedroom/Home Studio, Living Room, Kitchen/Bathroom Hard Tile, Car Cabin Driver Seat, Club/Dancefloor, Bar/Restaurant Lounge (con background noise opzionale), Open Air/Outdoor.
+
+---
+COMPLETAMENTO FINALE greg_speaker_sim (5 Moduli Extra da Studio):
+1. Listening Position & Off-Axis: Sweet Spot 0° (1m), Midfield (2.5m), Off-Axis 45°, Out-of-Room / Porta Socchiusa.
+2. Equal-Loudness SPL Check: Low Night Volume (65 dB SPL), Calibrated Mix (82 dB SPL), High SPL (95 dB SPL).
+3. Codec / Format Preview: Lossless, Streaming AAC 256k, MP3 128k, Bluetooth SBC, Vinyl Groove.
+4. Ambient Noise Floor (default 0.0% — silenzio assoluto se off): Highway/Car Cabin, Café/Bar Crowd, Office/Laptop Fan.
+5. Instant A/B Studio Flat Reference + Auto-Gain Match (ITU-R BS.1770-4 LUFS).
+
+__________________________________________________
+AGGIORNAMENTO ARCHITETTURA SUITE (Analog-Vibe vs Digital-Vibe vs Mastering-Vibe):
+- `Analog-Vibe` (`~/analog-vibes`): 16 plugin con emulazione fisica/circuitale analogica (compressori FET/Opto/VCA/Vari-Mu, EQ induttori/valvolari, Console, Tape, Tube Drive).
+- `Digital-Vibe` (`~/Documenti/digital-vibes`): 10 plugin puramente digitali f64 senza emulazione analogica (`greg_surgical_eq`, `greg_resonance_killer_eq`, `greg_limiter`, `greg_gate`, `greg_phase`, `greg_remic`, `greg_ms_encoder`, `greg_ms_decoder`, `greg_space`, più il nuovo `greg_bitcrusher`).
+- `Mastering-Vibe` (`~/Documenti/mastering-vibes`, già esistente): aggiunta del nuovo plugin `greg_de_intersample_clipper` (rimozione clip, click, pop e picchi intersample True-Peak ISP) accanto a `greg_speaker_sim` (32 diffusori x 10 ambienti).

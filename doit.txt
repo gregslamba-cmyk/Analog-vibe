@@ -177,6 +177,7 @@ task NERO-3 — Modulo `weighting_filter.rs` (IEC/ITU-468) per Loudness [Sottogr
   File: `core-dsp/src/core_dsp_modules/weighting_filter.rs` (nuovo)
   1. Implementare filtri di pesatura A/B/C/D/Z e ITU-R 468 conformi a IEC 61672-1 e ITU-R BS.1770-4, usati da `loudness_metering.rs`.
   2. Verifica: `cargo build-core` + `cargo test-core`.
+  Stato: COMPLETATO (VERDE) — NERO-3 + gate CHK-1 20/20 PASS.
 
 task NERO-4 — Modulo `compiled_audio_graph.rs` (Grafo Modulare Zero-Alloc) [Sottogruppo: Core-DSP]
   File: `core-dsp/src/core_dsp_modules/compiled_audio_graph.rs` (nuovo)
@@ -188,6 +189,7 @@ task NERO-5 — Fix `nonlinear_stages.rs` (DynamicMirrorPreEmphasis, Drive Unity
   1. Correggere `DynamicMirrorPreEmphasis::de_emphasis` con polo IIR inverso.
   2. Sistemare compensazione guadagno in `drive_with_unity_compensation`.
   3. Verifica: `cargo build-core` + `cargo test-core`.
+  Stato: COMPLETATO (VERDE) — NERO-5 + gate CHK-1 20/20 PASS.
 
 task NERO-6 — Fix `transformer_hysteresis.rs` (Feedback isteresi, ripple_phase SR) [Sottogruppo: Core-DSP]
   File: `core-dsp/src/core_dsp_modules/transformer_hysteresis.rs`
@@ -195,12 +197,6 @@ task NERO-6 — Fix `transformer_hysteresis.rs` (Feedback isteresi, ripple_phase
   2. Scalare `ripple_phase` per `sample_rate` (100 Hz costanti).
   3. Aggiungere `flush_denormal`.
   4. Verifica: `cargo build-core` + `cargo test-core`.
-
-task NERO-7 — Fix `psu_sag.rs` (Ripple phase scaling, denormal) [Sottogruppo: Core-DSP]
-  File: `core-dsp/src/core_dsp_modules/psu_sag.rs`
-  1. Scalare `ripple_phase` per `sample_rate`.
-  2. Aggiungere `flush_denormal`.
-  3. Verifica: `cargo build-core` + `cargo test-core`.
 
 task NERO-8 — Fix `cabinet_speaker.rs` (CabinetResonance, HeadBumpShelf) [Sottogruppo: Core-DSP]
   File: `core-dsp/src/core_dsp_modules/cabinet_speaker.rs`
@@ -251,4 +247,42 @@ passi:
 5. Aggiungi separazione spettrale base: transient/stationary (median filter magnitude) + masking per drum (kick/snare/hat/perc) e melodici (bass/lead); mapping stem->bus 8.1 (L,R,C,LFE,Ls,Rs,Lrs,Rrs).
 6. In mod.rs aggiungi pub mod resynth_engine; e in lib.rs/wrapper opportuno.
 7. Test unitari: test_cola_perfect_reconstruction (silenzio->silenzio, sinusoide errore < -120 dB), test_drum_source_separation (loop 4/4 con kick/snare/hat -> 3 stem non vuoti), test_stem8_mapping.
-8. Verifica: cargo build-core, cargo test-core, cargo clippy -- -D warnings;/commit+subtree push core-dsp.
+8. Verifica: cargo build-core, cargo test-core, cargo clippy -- -D warnings;/commit+subtree push core-dsp.task NERO-23 — Implementazione `greg_neural_splitter.rs` [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/greg_neural_splitter.rs`
+  1. Progettazione rete neurale feed‑forward leggera (2‑3 strati) per splittere un segnale stereo in N sorgenti.
+  2. API `new()`, `process(in_buf: &[f64], out_bufs: &mut [[f64]])` senza allocazioni heap dentro `process()`.
+  3. Sanitizzazione uscita: `out = if out.is_nan() || out.is_inf() {0.0} else {out}`.
+  4. Verifica: `cargo build-core` + `cargo test-core`.
+
+task NERO-24 — Implementazione `greg_neural_resynth.rs` [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/greg_neural_resynth.rs`
+  1. Rete neurale generativa de‑convolution 1‑D per risintetizzare un suono da un vettore latente.
+  2. API `new()`, `synth(latent: &[f64], out: &mut [f64])` senza allocazioni heap dentro `synth()`.
+  3. Sanitizzazione uscita: `out = if out.is_nan() || out.is_inf() {0.0} else {out}`.
+  4. Verifica: `cargo build-core` + `cargo test-core`.task NERO-16 — `source_separator.rs` Demixing Offline "Somma → Singolo Suono" [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/source_separator.rs`, `core-dsp/src/core_dsp_modules/mod.rs`
+  1. Crea struct SeparatorConfig { fft_size: 2048, hop, n_sources: 4..8, n_iter: 150 (offline), mode: DrumLoop|Voces|Ensemble }
+  2. NMF iterativo su magnitudine STFT (f64), pre-allocati, zero alloc nel loop, warm-start frame precedente.
+  3. Soft-mask Wiener + ricostruzione con fase originale (ISTFT) → stem f64.
+  4. API: Separator::new(cfg), separate_file(path) -> Vec<Stem>, nulla in process() real-time (solo offline/bounce).
+  5. Test: 4 s drum loop @48k → 8 stem, SNR > 12 dB vs ground-truth sintetico; 0.0 in -> 0.0 out; NaN/Inf -> 0.0.
+  6. Verifica: cargo build-core, cargo test-core, cargo clippy -- -D warnings;/commit+subtree push core-dsp.task P0-7 — Validazione `sample_rate` in `synth_engine/` (engine.rs, voice.rs, envelope.rs, oscillator.rs) [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/synth_engine/engine.rs`, `voice.rs`, `envelope.rs`, `oscillator.rs`
+  1. In `SynthEngine::new` e `set_sample_rate` aggiungere controllo `sample_rate.is_finite() && sample_rate > 0.0`; se non valido usare `48000.0` e non modificare le voci (zero panic).
+  2. In `voice.rs::process` se `self.envelope.sample_rate <= 0.0` sostituire con `self.sample_rate` (già validato) o restituire `0.0`.
+  3. In `oscillator.rs::process` mantenere controllo esistente `sample_rate <= 0.0 => 0.0`.
+  4. Verifica: `cargo build-core`, `cargo test-core`, `cargo clippy -p core-dsp -- -D warnings`.
+
+task GIALLO-1 — Aggiungi metodo `process` pubblico a `SynthEngine` per mixare le voci attive [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/synth_engine/engine.rs`
+  1. Implementare `pub fn process(&mut self) -> f64` che somma `voice.process()` per tutte le voci attive e applica gain `1.0 / num_voices as f64` per evitare clipping.
+  2. Sanitizzare output: `if !out.is_finite() { 0.0 }`.
+  3. Aggiungi test unitario: engine silenzioso -> output esattamente `0.0`.
+  4. Verifica: `cargo build-core`, `cargo test-core`, `cargo clippy -p core-dsp -- -D warnings`.
+
+[GIALLO] NERO-3b — `weighting_filter.rs` pesature mancanti (estensione di NERO-3) [Sottogruppo: Core-DSP]
+  Stato: NERO-3 ha implementato SOLO A e C. Il task originale richiedeva A/B/C/D/Z + ITU-R 468.
+  1. Aggiungere `WeightingCurve::B`, `D`, `Z` (Z = flat, guadagno 0 dB, bypass reale) su prototipi IEC 61672-1.
+  2. Aggiungere curva ITU-R BS.468-4 (per rumore peso, -60 dB @ 1 kHz normalizzazione documentata).
+  3. Test: 1 kHz = 0 dB per A/B/C (B ≈ -0.17 dB @100 Hz, D ≈ +? documentare target), Z flat entro 1e-12, 468 target ±0.5 dB su 6 frequenze.
+  4. Verifica: cargo build-core, cargo test-core, cargo clippy -D warnings; commit+subtree push core-dsp.

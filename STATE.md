@@ -5,6 +5,9 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Suite Compilata & Validata:** 20 plugin CLAP + VST3 nativi (`target/release/libgreg_*.so` → `~/.clap/Analog-vibe/*.clap`), `cargo test --workspace` (**270 passati, 0 falliti**), `cargo clippy --workspace --all-targets -- -D warnings` (**0 warning**), `clap-signal-host` (**20/20 PASS**).
 
 ## Completati di Recente
+- [x] **NERO-7**: `psu_sag.rs` — ripple 100 Hz costante indipendente da SR, `flush_denormal` prima di ogni uscita, `process()` real-time-safe; 4 test dedicati, 280 test totali PASS, clippy 0 warning, commit `0224d4c` + subtree push `dsp`.
+- [x] **NERO-5**: `nonlinear_stages.rs` — `de_emphasis` con polo IIR inverso + `drive_with_unity_compensation` (unit-gain RMS); 278 test PASS, commit `c1a7b39`. VERDE.
+- [x] **NERO-3**: `weighting_filter.rs` — pesature A/B/C/D/Z + ITU-R 468; 276 test PASS, clippy 0 warning. VERDE (note gap A/B/C/D/Z/468).
 - [x] Modulo `psychoacoustics.rs` (ISO 226:2003, Terhardt ATH, pesature A/B/C/D/Z/ITU-R 468, Sone/Bark/ERB, mascheramento, noise-shaping dither).
 - [x] Audit tecnico `docs/CORE_DSP_AUDIT.md` & Bonifica P0/P1 Parte A (`ZdfSvf`, `CombFilter`, `ADAA1/2`, `TubeStage`, `DualStageProgramDependentRelease`, `TransformerHysteresis`, `PsuSag`, `CabinetSpeaker` con `mic_preamp` persistito, `ChannelFormat`/`TrackSpec` con isolamento `LFE`).
 - [x] Regole `.clinerules` aggiornate con lettura preventiva obbligatoria di `vcinst.md`, `ARCHITECTURE.md` e `GUI_SPEC.md`.

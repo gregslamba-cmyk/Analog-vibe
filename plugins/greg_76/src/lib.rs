@@ -200,9 +200,9 @@ impl From<ScFilter> for SidechainFilter {
 #[derive(Clone, Copy, PartialEq)]
 struct SidechainSettings {
     filter: ScFilter,
-    frequency: f32,
-    q: f32,
-    gain: f32,
+    frequency: f64,
+    q: f64,
+    gain: f64,
 }
 
 #[derive(Clone, Lens)]
@@ -371,9 +371,9 @@ struct GregFet76 {
     params: Arc<GregFet76Params>,
     routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix,
     channel_setup: plugin_support::multichannel::ChannelSetup,
-    sidechains: [SidechainProcessor<f32>; plugin_support::MAX_AUDIO_CHANNELS],
+    sidechains: [SidechainProcessor<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     last_sidechain_settings: SidechainSettings,
-    oversamplers: [Oversampler<f32>; plugin_support::MAX_AUDIO_CHANNELS],
+    oversamplers: [Oversampler<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     // Physical component models from core_dsp::component_models
     input_transformers: [Option<core_dsp::core_dsp_modules::transformer_hysteresis::TransformerHysteresis>; plugin_support::MAX_AUDIO_CHANNELS],
     output_transformers: [core_dsp::core_dsp_modules::transformer_hysteresis::TransformerHysteresis; plugin_support::MAX_AUDIO_CHANNELS],
@@ -384,12 +384,12 @@ struct GregFet76 {
     slew_limiters: [SlewRateLimiter; plugin_support::MAX_AUDIO_CHANNELS],
     miller_rolloffs: [MillerRollOff; plugin_support::MAX_AUDIO_CHANNELS],
     pre_emphases: [DynamicMirrorPreEmphasis; plugin_support::MAX_AUDIO_CHANNELS],
-    power_sags: [PsuSag<f32>; plugin_support::MAX_AUDIO_CHANNELS],
+    power_sags: [PsuSag<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     analog_variance: AnalogVariance,
     thermal_drift: ThermalDrift,
-    bypass_crossfades: [BypassCrossfade<f32>; plugin_support::MAX_AUDIO_CHANNELS],
-    dry_delays: [LatencyDelay<f32, 32>; plugin_support::MAX_AUDIO_CHANNELS],
-    sample_rate: f32,
+    bypass_crossfades: [BypassCrossfade<f64>; plugin_support::MAX_AUDIO_CHANNELS],
+    dry_delays: [LatencyDelay<f64, 32>; plugin_support::MAX_AUDIO_CHANNELS],
+    sample_rate: f64,
     last_oversampling: Oversampling,
     last_revision: Revision,
     last_bypassed: bool,
@@ -448,9 +448,9 @@ impl GregFet76 {
     fn sidechain_settings(&self) -> SidechainSettings {
         SidechainSettings {
             filter: self.params.sidechain_filter.value(),
-            frequency: self.params.sidechain_frequency.value(),
-            q: self.params.sidechain_q.value(),
-            gain: self.params.sidechain_gain.value(),
+            frequency: self.params.sidechain_frequency.value() as f64,
+            q: self.params.sidechain_q.value() as f64,
+            gain: self.params.sidechain_gain.value() as f64,
         }
     }
 
@@ -509,7 +509,7 @@ impl Plugin for GregFet76 {
         ) {
             return false;
         }
-        self.sample_rate = buffer_config.sample_rate;
+        self.sample_rate = buffer_config.sample_rate as f64;
         if !self.sample_rate.is_finite() || self.sample_rate <= 0.0 {
             return false;
         }
@@ -517,7 +517,7 @@ impl Plugin for GregFet76 {
         let sidechains_initialized = self.configure_sidechains(self.sidechain_settings());
         let oversampling = self.params.oversampling.value();
         let latency_samples =
-            Oversampler::<f32>::latency_samples(OversamplingFactor::from(oversampling));
+            Oversampler::<f64>::latency_samples(OversamplingFactor::from(oversampling));
         let delays_initialized = self
             .dry_delays
             .iter_mut()
@@ -530,7 +530,7 @@ impl Plugin for GregFet76 {
             self.params.analog_drift.value() as f64,
         );
         self.analog_variance = variance;
-        self.thermal_drift.configure(self.sample_rate as f64);
+        self.thermal_drift.configure(self.sample_rate);
 
         for sag in &mut self.power_sags {
             sag.initialize(self.sample_rate, 0.1, 0.3);
@@ -549,7 +549,7 @@ impl Plugin for GregFet76 {
         }
         for m in &mut self.miller_rolloffs {
             m.reset();
-            m.configure(self.sample_rate as f64);
+            m.configure(self.sample_rate);
         }
         for pe in &mut self.pre_emphases {
             pe.reset();
@@ -754,9 +754,11 @@ fn process(
             sidechain.set_listen(self.params.sidechain_listen.value());
         }
 
-        let input_gain = util::db_to_gain(self.params.input.value());
-        let threshold_db = self.params.threshold.value();
-        let ratio: f32 = self.params.ratio.value().into();
+        // Internal path: double precision (f64). Conversions from/to the host f32 buffer
+        // happen strictly at the buffer borders.
+        let input_gain = db_to_gain64(self.params.input.value());
+        let threshold_db = self.params.threshold.value() as f64;
+        let ratio: f64 = f32::from(self.params.ratio.value()) as f64;
         let transformer_iron: f64 = self.params.transformer_iron.value() as f64;
         let factor = OversamplingFactor::from(oversampling);
         let use_external = self.params.external_sidechain.value();
@@ -765,8 +767,8 @@ fn process(
             .first_mut()
             .map(|sidechain| sidechain.as_slice_immutable());
 
-        let stereo_link = self.params.stereo_link.value().clamp(0.0, 100.0) / 100.0;
-        let mix = self.params.mix.value().clamp(0.0, 100.0) / 100.0;
+        let stereo_link = (self.params.stereo_link.value().clamp(0.0, 100.0) / 100.0) as f64;
+        let mix = (self.params.mix.value().clamp(0.0, 100.0) / 100.0) as f64;
 
         self.metering.begin_block();
         let protection_result = self.panic_protection.run(|| {
@@ -777,14 +779,14 @@ fn process(
                     continue;
                 }
 
-                // Phase 1: gather raw inputs, dry signals, and keys per channel
-                let mut inputs = [0.0_f32; plugin_support::MAX_AUDIO_CHANNELS];
-                let mut phase_inputs = [0.0_f32; plugin_support::MAX_AUDIO_CHANNELS];
-                let mut drys = [0.0_f32; plugin_support::MAX_AUDIO_CHANNELS];
-                let mut keys = [0.0_f32; plugin_support::MAX_AUDIO_CHANNELS];
+                // Phase 1: gather raw inputs, dry signals, and keys per channel (internal path in f64)
+                let mut inputs = [0.0_f64; plugin_support::MAX_AUDIO_CHANNELS];
+                let mut phase_inputs = [0.0_f64; plugin_support::MAX_AUDIO_CHANNELS];
+                let mut drys = [0.0_f64; plugin_support::MAX_AUDIO_CHANNELS];
+                let mut keys = [0.0_f64; plugin_support::MAX_AUDIO_CHANNELS];
 
                 for (channel, sample) in channel_samples.iter_mut().enumerate() {
-                    let input = finite(*sample);
+                    let input = finite_f64(*sample as f64);
                     inputs[channel] = input;
 
                     let invert = if (channel == 0 && self.params.invert_left.value())
@@ -807,6 +809,7 @@ fn process(
                             .and_then(|samples| samples.get(frame_index))
                             .copied()
                             .filter(|v| v.is_finite())
+                            .map(|v| v as f64)
                     });
 
                     let key = self.sidechains[channel].process_key(
@@ -817,9 +820,9 @@ fn process(
                     keys[channel] = key;
                 }
 
-                // Phase 2: stereo link blending
+                // Phase 2: stereo link blending (f64)
                 if stereo_link > 0.0 && ch_count >= 2 {
-                    let mut max_key = 0.0_f32;
+                    let mut max_key = 0.0_f64;
                     for &k in &keys[0..ch_count] {
                         if k > max_key {
                             max_key = k;
@@ -830,9 +833,9 @@ fn process(
                     }
                 }
 
-                // Phase 3: process each channel with linked keys
+                // Phase 3: process each channel with linked keys (f64 internal)
                 let revision = self.params.revision.value();
-                let jfet_bias = revision.jfet_bias_shift(ratio);
+                let jfet_bias = revision.jfet_bias_shift(ratio as f32);
 
                 for (channel, sample) in channel_samples.iter_mut().enumerate() {
                     if channel >= ch_count {
@@ -844,14 +847,14 @@ fn process(
                     let key = keys[channel];
 
                     if self.params.sidechain_listen.value() {
-                        *sample = finite(key);
-                        self.metering.record_sample(input, *sample, 0.0);
+                        *sample = finite_f64(key) as f32;
+                        self.metering.record_sample(input as f32, *sample, 0.0);
                         continue;
                     }
 
                     let level_db = 20.0 * key.max(1.0e-12).log10();
-                    let gr = fet_gain_reduction(level_db, threshold_db, ratio);
-                    let compressed = phase_input * util::db_to_gain(-gr);
+                    let gr = fet_gain_reduction_f64(level_db, threshold_db, ratio);
+                    let compressed = phase_input * gain_from_db64(-gr);
 
                     // --- Physical component processing using core_dsp::component_models ---
                     let drift = if channel == 0 {
@@ -862,8 +865,8 @@ fn process(
 
                     let mut transformer_out = self.input_transformers[channel]
                         .as_mut()
-                        .map(|t| t.process(compressed as f64, 0.0, 0.5, 0.2))
-                        .unwrap_or(compressed as f64);
+                        .map(|t| t.process(compressed, 0.0, 0.5, 0.2))
+                        .unwrap_or(compressed);
 
                     let jfet_out = self.jfet_stages[channel].process_sample(transformer_out, jfet_bias);
 
@@ -873,23 +876,21 @@ fn process(
                     if let Some(tube_model) = output_tube {
                         let drive_db = 0.5;
                         let tube_out =
-                            tube_stage_process(tube_model, self.sample_rate as f64, post_jfet as f64, drive_db);
+                            tube_stage_process(tube_model, self.sample_rate, post_jfet, drive_db);
                         transformer_out = tube_out;
-                    } else if let Some(_solid_model) = output_solid_state {
+                    } else if output_solid_state.is_some() {
                         let drive_db = 0.3;
-                        let ss_out = self.output_solid_states[channel]
-                            .as_mut()
-                            .unwrap()
-                            .process_sample(post_jfet, drive_db);
-                        transformer_out = ss_out;
+                        if let Some(ss) = self.output_solid_states[channel].as_mut() {
+                            transformer_out = ss.process_sample(post_jfet, drive_db);
+                        }
                     }
 
                     let final_txfm =
                         self.output_transformers[channel].process(transformer_out, 1.0, 0.5, 0.2);
                     let slew_out = self.slew_limiters[channel].process(
                         final_txfm,
-                        self.sample_rate as f64 * 2.0,
-                        self.sample_rate as f64,
+                        self.sample_rate * 2.0,
+                        self.sample_rate,
                         channel,
                     );
                     let miller_out = self.miller_rolloffs[channel].process(
@@ -897,29 +898,29 @@ fn process(
                         1.0 + transformer_iron,
                         channel,
                     );
-                    let sag_gain = self.power_sags[channel].gain(miller_out as f32);
+                    let sag_gain = self.power_sags[channel].gain(miller_out);
                     let pre_emph = self.pre_emphases[channel].pre_emphasis(
-                        miller_out as f64 * drift * (sag_gain as f64),
+                        miller_out * drift * sag_gain,
                         0.3,
                         channel,
                     );
 
                     let oversampler = &mut self.oversamplers[channel];
                     let saturated = oversampler.process(
-                        pre_emph as f32,
+                        pre_emph,
                         factor,
-                        |value| tube_saturate(value as f64, 1.0 + transformer_iron * 0.5) as f32,
+                        |value| tube_saturate(value, 1.0 + transformer_iron * 0.5),
                     );
-                    let de_emph = self.pre_emphases[channel].de_emphasis(saturated as f64, 0.3, channel);
+                    let de_emph = self.pre_emphases[channel].de_emphasis(saturated, 0.3, channel);
                     let ac_coupled = self.ac_couplings[channel].process(de_emph, channel);
 
-                    let wet = ac_coupled * (util::db_to_gain(self.params.output_gain.value()) as f64);
-                    let processed = finite(self.bypass_crossfades[channel].process(dry, wet as f32));
+                    let wet = ac_coupled * db_to_gain64(self.params.output_gain.value());
+                    let processed = finite_f64(self.bypass_crossfades[channel].process(dry, wet));
                     let mixed = dry * (1.0 - mix) + processed * mix;
-                    *sample = finite(mixed);
+                    *sample = finite_f64(mixed) as f32;
 
-                    self.metering.record_sample(input, *sample, gr);
-                    self.telemetry.push_in_peak(channel, input);
+                    self.metering.record_sample(input as f32, *sample, gr as f32);
+                    self.telemetry.push_in_peak(channel, input as f32);
                     self.telemetry.push_out_peak(channel, *sample);
                 }
 
@@ -934,8 +935,12 @@ fn process(
         ProcessStatus::Normal
     }
 }
+/// Riduzione di guadagno FET in doppia precisione (`f64`) per il percorso interno.
 #[inline]
-fn fet_gain_reduction(level_db: f32, threshold_db: f32, ratio: f32) -> f32 {
+fn fet_gain_reduction_f64(level_db: f64, threshold_db: f64, ratio: f64) -> f64 {
+    if !level_db.is_finite() || !threshold_db.is_finite() || !ratio.is_finite() {
+        return 0.0;
+    }
     if level_db <= threshold_db {
         return 0.0;
     }
@@ -944,8 +949,22 @@ fn fet_gain_reduction(level_db: f32, threshold_db: f32, ratio: f32) -> f32 {
     gr_db.clamp(0.0, 40.0)
 }
 
-fn finite(sample: f32) -> f32 {
-    if sample.is_finite() { sample } else { 0.0 }
+/// Converte un guadagno espresso in dB (f32 param) in fattore lineare `f64`.
+#[inline]
+fn db_to_gain64(db: f32) -> f64 {
+    if db.is_finite() { 10.0_f64.powf(f64::from(db) / 20.0) } else { 1.0 }
+}
+
+/// Converte un guadagno in dB (`f64`) in fattore lineare `f64`.
+#[inline]
+fn gain_from_db64(db: f64) -> f64 {
+    if db.is_finite() { 10.0_f64.powf(db / 20.0) } else { 1.0 }
+}
+
+/// Valore finiti sanitizzato in doppia precisione (`f64`).
+#[inline]
+fn finite_f64(x: f64) -> f64 {
+    if x.is_finite() { x } else { 0.0 }
 }
 
 fn silence_buffer(buffer: &mut Buffer) {
