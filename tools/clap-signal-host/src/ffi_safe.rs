@@ -17,7 +17,6 @@ use std::ffi::{CStr, CString, c_char, c_void};
 use std::path::Path;
 use std::ptr;
 
-use libc;
 
 use clap_sys::{
     entry::clap_plugin_entry,
@@ -25,7 +24,7 @@ use clap_sys::{
         audio_ports::{CLAP_EXT_AUDIO_PORTS, clap_audio_port_info, clap_plugin_audio_ports},
         params::{CLAP_EXT_PARAMS, clap_plugin_params},
     },
-    factory::plugin_factory::{CLAP_PLUGIN_FACTORY_ID, clap_plugin_factory},
+    factory::plugin_factory::clap_plugin_factory,
     host::clap_host,
     plugin::clap_plugin,
     process::clap_process,
@@ -308,5 +307,8 @@ pub unsafe fn cstr_to_string(ptr: *const c_char) -> Option<String> {
     if ptr.is_null() {
         return None;
     }
-    CStr::from_ptr(ptr).to_str().ok().map(|s| s.to_string())
+    unsafe { CStr::from_ptr(ptr) }
+        .to_str()
+        .ok()
+        .map(|s| s.to_string())
 }

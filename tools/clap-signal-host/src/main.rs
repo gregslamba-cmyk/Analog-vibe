@@ -1908,6 +1908,7 @@ unsafe extern "C" fn host_get_extension(
     }
 }
 
+#[allow(dead_code)]
 unsafe extern "C" fn host_is_thread(_host: *const clap_host) -> bool {
     true
 }

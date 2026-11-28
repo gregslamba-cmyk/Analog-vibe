@@ -90,6 +90,28 @@ task P2-11 — Aggiornamento `ARCHITECTURE.md` e `GUI_SPEC.md` [Sottogruppo: Doc
 task P2-12 — Aggiornamento `docs/INVENTARIO.txt`, `STATE.md` [Sottogruppo: Doc]
   1. Allinea con task completati e nuove milestone.
 
+task P2-13 — Complete GUI 2D Redesign (knobs, dropdowns, pills, cards, meters) [Sottogruppo: GUI]
+  File: `crates/greg_gui_core/src/lib.rs`, `crates/greg_gui_core/src/gui_tokens.rs`, `plugins/greg_gate/src/lib.rs`, `plugins/greg_dbx_160/src/lib.rs`, `GUI_SPEC.md`
+  1. Refactor `RotaryKnob` drawing (FemtoVG): 270° bg arc, luminous active arc, 12-o’clock tick for bipolar, thin border, crisp pointer; add `KnobStyle::Unipolar` / `KnobStyle::Bipolar`.
+  2. Replace `EnumSwitch` with true `DropdownSelect` widget: clickable button with `▾`, popup list, keyboard navigation, ARIA roles.
+  3. Implement `PillButton` widget (rounded rect, LED dot) for all toggles and top-bar actions.
+  4. Wrap every knob/slider in a `VStack` (label → control → formatted value) to eliminate text overlap; keep button labels centred.
+  5. Redesign `ChannelMeterView`: dB tick marks, clip LED, gain-reduction bar with live `GR -X.Y dB` text.
+  6. Fix `greg_gate` and `greg_dbx_160` layouts: ensure IN/OUT meters, GR meter, knobs follow new card grid; use `build_custom_layout` with absolute coordinates from `gui_layout.json`.
+  7. Update `GUI_SPEC.md` with the new rules (already done in step 2).
+  Verifica: `cargo test-gui` && `cargo clippy -p greg_gui_core -- -D warnings` (must pass with 0 warnings).
+
+task P2-14 — Implementare micro-finite "dettagli gradevoli" e superficie "Hybrid Bench" [Sottogruppo: GUI]
+  File: `crates/greg_gui_core/src/gui_tokens.rs`, `crates/greg_gui_core/src/lib.rs` (PanelChrome, RotaryKnob, PillButton, DropdownSelect, OledReadout, VuMeter), `plugins/*/src/lib.rs` (adozione via `build_custom_layout`), `GUI_SPEC.md`
+  1. Aggiungere token colore/spessore/tacca in `gui_tokens.rs` (viti `#3A3D42`, tacca ambra `#E5A93B`, texture 1%, riflesso ghiera, knurling, LED glow, footer branding).
+  2. Implementare `PanelChrome` (telaio alluminio spazzolato, bordi 8 px, viti angoli percettive, texture sottile).
+  3. Implementare `RotaryKnob` (anello metallico spazzolato, bakelite nero, knurling 12 righe, riflesso ghiera, tacca ore 12 ambra, pointer nitido, LED sotto-manopola).
+  4. Implementare `PillButton` (rounded rect + LED dot + glow) per toggles/top-bar; `DropdownSelect` popup con `▾` già completato in P2-13.
+  5. Implementare `OledReadout` (OLED dark `#0D0F14`, font mono tech) e `VuMeter` (VU analogico sovrapposto digitale, tick dB, clip LED, GR reale).
+  6. Far adottare `build_custom_layout(spec)` ai 20 plugin tramite `gui_layout.json` (nessuna replica a mano).
+  7. Escludere di proposito fisica meccanica vera, texture animate, ingranaggi (regola costo/beneficio).
+  Verifica: `cargo test-gui` && `cargo clippy -p greg_gui_core -- -D warnings` (0 warnings).
+
 ===============================================================================
 P3 — BASSA PRIORITÀ (Nuovi moduli & plugin futuri)
 ===============================================================================
@@ -136,4 +158,97 @@ NEXT STEPS (priority order — dispatch Cline in lotti)
 8. Eseguire `cargo build-analog` su lotti di 2-3 plugin, pulire `target/release/incremental` se libero < 2 GB.
 9. Continuare sweep trademark su eventuali remainder dei 20 plugin e documentazione.
 10. Ripristinare audit `core-dsp` su eventuali moduli non ancora verificati (es. `console_mixer.rs`, `component_models.rs`, `modulation_engine.rs`).
-Task P0-7: Fix Hadamard normalization factor in fdn_reverb.rs (1/sqrt(N) instead of 1/sqrt(8)) and re-run cargo build-core and cargo test-core.\n
+task P1-1 — Audit real-time safety in all core-dsp `process()` functions: zero heap allocations (no Vec/String/Box), NaN/Inf sanitization (0.0 output), crossfade bypass click-free, no unsafe code, no locks/mutex/I/O, f64 only. [Sottogruppo: Core-DSP] [Priorità: Alta]===============================================================================
+NERO — MODULI CORE MANCANTI / DA ESTENDERE (Bloccanti Assoluti)
+===============================================================================
+
+task NERO-1 — Modulo `feedback_matrix.rs` (`MultiResonatorBank`) [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/feedback_matrix.rs` (nuovo)
+  1. Implementare `MultiResonatorBank` fino a 10 bande: Pitch per nota (C2..C6 agganciabile a scale `music_theory.rs`), Shift ±100 cents / Tempo 0.05–50 ms con Match/Link, Stereo Pan, 3 Saturazioni (Clean f64 / Warm Triode / Iron-Tape), EQ 3 bande per banda (HPF + Mid Bell + LPF), condivisi: Feedback Volume ±100%, Gate con isteresi, Banco EQ 3 bande comune, LFO unico (Sine/Tri/Saw/Square/S&H/Random, sync BPM/Hz).
+  2. Verifica: `cargo build-core` + `cargo test-core` + `cargo clippy -p core-dsp -- -D warnings`.
+
+task NERO-2 — Conversione `resampler_bitdepth.rs` a Oversampler Polifase Half-Band [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/resampler_bitdepth.rs`
+  1. Sostituire la convoluzione diretta 31-tap con filtro polifase half-band (soli tap dispari + ramo passa-tutto centrale 0.5·z^{-7}) per ridurre ~4× MAC, vettorizzabile `f64x4`.
+  2. Coefficienti Kaiser/Equiripple ≥96 dB stopband per profilo mastering 24-bit.
+  3. Verifica: `cargo build-core` + test unitari oversampling + `cargo clippy -p core-dsp -- -D warnings`.
+
+task NERO-3 — Modulo `weighting_filter.rs` (IEC/ITU-468) per Loudness [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/weighting_filter.rs` (nuovo)
+  1. Implementare filtri di pesatura A/B/C/D/Z e ITU-R 468 conformi a IEC 61672-1 e ITU-R BS.1770-4, usati da `loudness_metering.rs`.
+  2. Verifica: `cargo build-core` + `cargo test-core`.
+
+task NERO-4 — Modulo `compiled_audio_graph.rs` (Grafo Modulare Zero-Alloc) [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/compiled_audio_graph.rs` (nuovo)
+  1. Motore di routing modulare zero-alloc con calcolo PDC su cammino critico e linee di ritardo di compensazione sui rami paralleli.
+  2. Verifica: `cargo build-core` + `cargo test-core`.
+
+task NERO-5 — Fix `nonlinear_stages.rs` (DynamicMirrorPreEmphasis, Drive Unity Comp) [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/nonlinear_stages.rs`
+  1. Correggere `DynamicMirrorPreEmphasis::de_emphasis` con polo IIR inverso.
+  2. Sistemare compensazione guadagno in `drive_with_unity_compensation`.
+  3. Verifica: `cargo build-core` + `cargo test-core`.
+
+task NERO-6 — Fix `transformer_hysteresis.rs` (Feedback isteresi, ripple_phase SR) [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/transformer_hysteresis.rs`
+  1. Correggere feedback isteresi: fattore `(1 - h)` annulla feedback ad alto `h`; usare `h` diretto.
+  2. Scalare `ripple_phase` per `sample_rate` (100 Hz costanti).
+  3. Aggiungere `flush_denormal`.
+  4. Verifica: `cargo build-core` + `cargo test-core`.
+
+task NERO-7 — Fix `psu_sag.rs` (Ripple phase scaling, denormal) [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/psu_sag.rs`
+  1. Scalare `ripple_phase` per `sample_rate`.
+  2. Aggiungere `flush_denormal`.
+  3. Verifica: `cargo build-core` + `cargo test-core`.
+
+task NERO-8 — Fix `cabinet_speaker.rs` (CabinetResonance, HeadBumpShelf) [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/cabinet_speaker.rs`
+  1. Sostituire `CabinetResonance` con vero filtro passa-banda 2-poli TPT.
+  2. Sostituire `HeadBumpShelf` con low-shelf TPT/biquad corretto.
+  3. Verifica: `cargo build-core` + `cargo test-core`.
+
+task NERO-9 — `dsp_graph.rs` PDC + Delay Compensation [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/dsp_graph.rs`
+  1. Implementare calcolo PDC su cammino critico + linee di ritardo compensazione sui rami paralleli.
+  2. Verifica: `cargo build-core` + `cargo test-core`.
+
+task NERO-10 — `pitch_shifter.rs` COLA Phase-Locking & Formant Preservation [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/pitch_shifter.rs`
+  1. Completare `PitchShifter` COLA zero-alloc con phase-locking e formant preservation.
+  2. Verifica: `cargo test-core` + `cargo clippy -p core-dsp -- -D warnings`.
+
+task NERO-11 — `spatial_3d.rs` ITD/ILD Binaurale [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/spatial_3d.rs`
+  1. Implementare ITD/ILD biaurali, crossfeed e posizionamento 3D.
+  2. Verifica: `cargo build-core` + `cargo test-core`.
+
+task NERO-12 — `acoustic_room.rs` Refactor ITD/Room Modes [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/acoustic_room.rs`
+  1. Refactor prime riflessioni geometriche, ITD/ILD, modalità stanza.
+  2. Verifica: `cargo build-core` + `cargo test-core`.
+
+task NERO-13 — `loudness_metering.rs` True-Peak 4x & LUFS ITU-R BS.1770-4 [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/loudness_metering.rs`
+  1. Completare True-Peak 4x oversampling e LUFS Momentary/Short-Term/Integrated conforme BS.1770-4.
+  2. Verifica: `cargo build-core` + `cargo test-core`.
+
+task NERO-14 — `partitioned_convolver.rs` Convoluzione Partizionata per IR Lunghe [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/partitioned_convolver.rs`
+  1. Implementare convoluzione partizionata (uniform/non-uniform) per IR lunghe con latenza costante.
+  2. Verifica: `cargo build-core` + `cargo test-core`.
+
+task NERO-15 — `spectral_restoration.rs` Restauro Spettrale (De-clip, De-noise) [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/spectral_restoration.rs`
+  1. Implementare de-intersample clipper, de-noise spettrale, riparazione transitori.
+  2. Verifica: `cargo build-core` + `cargo test-core`.task NERO - core-dsp: resynth_engine.rs (scheletro + COLA + separazione drum/melodici)
+file: core-dsp/src/core_dsp_modules/resynth_engine.rs + mod.rs
+passi:
+1. Crea struct ResynthConfig { fft_size: usize (1024|2048|4096), hop_size, mode: enum Mono|Poly|Stem8, channel_count: 1..=8, n_sources: usize (default 8) }
+2. Implementa ResynthEngine::new(cfg) -> Self con buffer circolari pre-allocati f64 (no Vec/Box in process), finestra Hann simmetrica + dual-window COLA.
+3. Implementa get_latency_samples() -> usize (ritorna fft_size), reset(), set_mode().
+4. process(in: &[&[f64]], out: &mut [&mut [f64]]) con STFT+ISTFT overlap-add; NaN/Inf->0.0; 0.0 in -> 0.0 out.
+5. Aggiungi separazione spettrale base: transient/stationary (median filter magnitude) + masking per drum (kick/snare/hat/perc) e melodici (bass/lead); mapping stem->bus 8.1 (L,R,C,LFE,Ls,Rs,Lrs,Rrs).
+6. In mod.rs aggiungi pub mod resynth_engine; e in lib.rs/wrapper opportuno.
+7. Test unitari: test_cola_perfect_reconstruction (silenzio->silenzio, sinusoide errore < -120 dB), test_drum_source_separation (loop 4/4 con kick/snare/hat -> 3 stem non vuoti), test_stem8_mapping.
+8. Verifica: cargo build-core, cargo test-core, cargo clippy -- -D warnings;/commit+subtree push core-dsp.

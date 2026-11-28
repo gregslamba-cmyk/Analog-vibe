@@ -51,3 +51,58 @@
      - `DropdownSelect` / `ToggleSwitch`: `Room Algorithm / Topology`, `Stereo / Binaural Mode`, `Channel Setup`.
   7. **Layout EQ a Colonne Verticali (`EqBandSpec` — `greg_surgical_eq`, `greg_resonance_killer_eq`, `greg_1073_1081_eq`, `greg_550_560_eq`):**
      - Ogni banda EQ è renderizzata come una **striscia verticale affiancata da sinistra (`Low`) a destra (`High`)** con `Gain` (`Large`/`Medium` con tacca bipolare a ore 12), `Frequency` (`Medium`), `Q` (`Medium`), selettore tipo filtro (`DropdownSelect`) e pulsanti `Band Enable` + `Band Solo / Resonance Hunt` (`ToggleSwitch`).
+
+## 4. GUI 2D Redesign v3 — Studio Hardware Flat / FabFilter / TDR Style
+
+- **Obiettivo:** zero sovrapposizioni testo, manopole 2D pro, dropdown reali, pillole LED, card pannelli, meter dB, fix `greg_gate` / `greg_dbx_160`.
+
+### 4.1 Zero Text Overlap (VStack)
+- Per ogni knob/slider usare un layout `VStack` a 3 fasce: label in alto, controllo centrato, valore formattato in basso (max 1–2 decimali, mai `1.0000001 ms`).
+- Pulsanti/toggle mantengono il valore centrato nel riquadro.
+
+### 4.2 Professional 2D Rotary Knobs
+- Background arc 270°, active arc luminosa.
+- Unipolar: arc da minimo verso massimo; bipolar: arc da centro (ore 12) verso destra/sinistra con tick a ore 12.
+- Bordo sottile, pointer nitido.
+
+### 4.3 True Dropdown & Pill Buttons
+- `DropdownSelect` cliccabile con icona `▾` e popup lista.
+- `PillButton`: rounded rect con LED dot per toggles/top-bar (`A/B`, `Copy/Paste`, `Save Default`, `Preset < >`, `+ ADV`).
+
+### 4.4 Card Panels, dB Meters & Telemetry
+- Pannelli card con bordi arrotondati.
+- Meter IN/OUT con tick dB (`0, -6, -12, -24, -48`).
+- GR meter con valore reale (`GR -3.2 dB`).
+- Correggere layout `greg_gate` e `greg_dbx_160` con `gui_layout.json` e `build_custom_layout`.
+
+---
+
+### 4.5 Micro-finiture Hardware (Dettagli Gradevoli — Zero Costo Runtime)
+Tutte le micro-finiture devono essere centralizzate in `gui_tokens.rs` + componenti condivisi `PanelChrome`, `RotaryKnob`, `PillButton`, `DropdownSelect`; i 20 plugin **chiamano solo** `build_custom_layout(spec)` col proprio `gui_layout.json` (nessuna replica a mano).
+
+| Dettaglio | Specifica Tecnica | Colore / Valore |
+|-----------|-------------------|-----------------|
+| Viti angoli pannello | 4 px, croce, 4 angoli card | `#3A3D42` |
+| Smusso interno catch-light | 1 px bordo interno card/knob | `rgba(255,255,255,0.06)` |
+| Texture pannello | rumore 1% opacity, 1 texture GPU riutilizzata | overlay `rgba(0,0,0,0.01)` |
+| Knurling manopole | 12 righe radiali sottili incise | `rgba(0,0,0,0.30)` su bakelite |
+| Riflesso ghiera | arco 10° a ore 10, 1 px | `#FFFFFF1A` |
+| Tacca ore 12 allungata | +2 px rispetto ai tick standard | Ambra `#E5A93B` (solo parametri bipolari) |
+| Pointer manopola | cuneo nitido, base 2 px | `#FFFFFFAA` |
+| LED pill | dot 3 px + glow radiale 4 px | Verde `#00D94A` / Rosso `#FF3B3B` / Ambra `#E5A93B` |
+| Serigrafia parametro | label + unità, `IBM Plex Mono` 10 pt | label `#E0E0E0`, valore ambra |
+| Footer branding | "GREG AUDIO" + seriale, 6 pt, basso dx | `#555555` |
+
+### 4.6 Estetica "Hybrid Bench" (Analogico + Digitale — Forma Gradevole)
+**Telaio analogico + superfici digitali pulite.** Regole ferree per coerenza di famiglia.
+
+1. **Pannello / Telaio:** alluminio spazzolato `#1A1D23`, texture sottile, bordi arrotondati 8 px, viti agli angoli (4 px `#3A3D42`) — solo percettive, zero asset esterni.
+2. **Superfici digitali (display/readout):** OLED dark `#0D0F14`, font mono tech (`IBM Plex Mono`) per i readout numerici, accento ambra `#E5A93B`.
+3. **Manopole:** bakelite nero opaco `#141414` + anello metallico spazzolato `#2A2D32`, tacca ore 12 ambra `#E5A93B`, pointer nitido, LED sotto-manopola per stato attivo/automazione.
+4. **Interruttori:** levetta metallica discreta ON/OFF per i toggle hardware, `PillButton` LED con glow per top-bar e modalità.
+5. **Fader:** guida scanalata alluminio `#2A2D32`, impugnatura gommata nera `#141414`, cursore ambra.
+6. **Meter:** VU analogico (anello + ago) sovrapposto a digitale (tick dB `0/-6/-12/-24/-48`, clip LED rosso, GR reale `GR -X.Y dB`).
+7. **Top Bar universale:** `A/B` · `Copy` · `Paste` · `Save Default` · `Preset < >` · `+ ADV` · metering numerico (LUFS / True-Peak / GR).
+8. **Zero gradienti, neon o glassmorphism pesante. Zero asset esterni a runtime** (tutto Vizia 2D / FemtoVG vettoriale).
+9. **Coerenza:** colori, raggi, spessori e font definiti una sola volta in `gui_tokens.rs`; componenti `PanelChrome`, `RotaryKnob`, `PillButton`, `DropdownSelect`, `OledReadout`, `VuMeter` condivisi da tutta la famiglia.
+10. **Escluso di proposito** (costo/beneficio non giustificato): fisica meccanica vera (rotazione viti), texture animate, ingranaggi o animazioni cinematiche.
