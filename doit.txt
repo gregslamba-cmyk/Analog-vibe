@@ -167,11 +167,12 @@ task NERO-1 — Modulo `feedback_matrix.rs` (`MultiResonatorBank`) [Sottogruppo:
   1. Implementare `MultiResonatorBank` fino a 10 bande: Pitch per nota (C2..C6 agganciabile a scale `music_theory.rs`), Shift ±100 cents / Tempo 0.05–50 ms con Match/Link, Stereo Pan, 3 Saturazioni (Clean f64 / Warm Triode / Iron-Tape), EQ 3 bande per banda (HPF + Mid Bell + LPF), condivisi: Feedback Volume ±100%, Gate con isteresi, Banco EQ 3 bande comune, LFO unico (Sine/Tri/Saw/Square/S&H/Random, sync BPM/Hz).
   2. Verifica: `cargo build-core` + `cargo test-core` + `cargo clippy -p core-dsp -- -D warnings`.
 
-task NERO-2 — Conversione `resampler_bitdepth.rs` a Oversampler Polifase Half-Band [Sottogruppo: Core-DSP]
+task NERO-2 — Conversione `resampler_bitdepth.rs` a Oversampler Polifase Half-Band [Sottogruppo: Core-DSP] — COMPLETATO (VERDE)
   File: `core-dsp/src/core_dsp_modules/resampler_bitdepth.rs`
   1. Sostituire la convoluzione diretta 31-tap con filtro polifase half-band (soli tap dispari + ramo passa-tutto centrale 0.5·z^{-7}) per ridurre ~4× MAC, vettorizzabile `f64x4`.
   2. Coefficienti Kaiser/Equiripple ≥96 dB stopband per profilo mastering 24-bit.
   3. Verifica: `cargo build-core` + test unitari oversampling + `cargo clippy -p core-dsp -- -D warnings`.
+  ✓ Completato: build PASS, test 287 PASS, clippy 0 warning.
 
 task NERO-3 — Modulo `weighting_filter.rs` (IEC/ITU-468) per Loudness [Sottogruppo: Core-DSP]
   File: `core-dsp/src/core_dsp_modules/weighting_filter.rs` (nuovo)
@@ -190,21 +191,6 @@ task NERO-5 — Fix `nonlinear_stages.rs` (DynamicMirrorPreEmphasis, Drive Unity
   2. Sistemare compensazione guadagno in `drive_with_unity_compensation`.
   3. Verifica: `cargo build-core` + `cargo test-core`.
   Stato: COMPLETATO (VERDE) — NERO-5 + gate CHK-1 20/20 PASS.
-
-task NERO-6 — Fix `transformer_hysteresis.rs` (Feedback isteresi, ripple_phase SR) [Sottogruppo: Core-DSP]
-  File: `core-dsp/src/core_dsp_modules/transformer_hysteresis.rs`
-  1. Correggere feedback isteresi: fattore `(1 - h)` annulla feedback ad alto `h`; usare `h` diretto.
-  2. Scalare `ripple_phase` per `sample_rate` (100 Hz costanti).
-  3. Aggiungere `flush_denormal`.
-  4. Verifica: `cargo build-core` + `cargo test-core`.
-  Stato: COMPLETATO (VERDE) — NERO-6: feedback usa `h` diretto (no `h*(1-h)`), `flush_denormal` su flux/low_state/dc_state, 6/6 test PASS, core-dsp 281 PASS, clippy 0 warning.
-
-task NERO-8 — Fix `cabinet_speaker.rs` (CabinetResonance, HeadBumpShelf) [Sottogruppo: Core-DSP]
-  File: `core-dsp/src/core_dsp_modules/cabinet_speaker.rs`
-  1. Sostituire `CabinetResonance` con vero filtro passa-banda 2-poli TPT.
-  2. Sostituire `HeadBumpShelf` con low-shelf TPT/biquad corretto.
-  3. Verifica: `cargo build-core` + `cargo test-core`.
-  Stato: COMPLETATO (VERDE) — NERO-8: CabinetResonance → ZdfSvf BandPass TPT; HeadBumpShelf → SvfFilter LowShelf; 7/7 test PASS, core-dsp 280 PASS, clippy 0 warning.
 
 task NERO-9 — `dsp_graph.rs` PDC + Delay Compensation [Sottogruppo: Core-DSP]
   File: `core-dsp/src/core_dsp_modules/dsp_graph.rs`
@@ -325,4 +311,117 @@ task P2-5 — Apply fixes to `fdn_reverb.rs` and `fft_convolution.rs`:
 - STFT COLA sqrt-Hann.
 
 ## TRIMMARCHI PLUGIN CATALOG
-task P2-6 — Rename trademark references in `docs/PLUGIN_CATALOG.md`, `plugins/greg_*/src/lib.rs`, presets, comments (Neve, SSL, Pultec, Fairchild, DBX, Teletronix, LA-2A, etc.) → `Greg_...`.
+task P2-6 — Rename trademark references in `docs/PLUGIN_CATALOG.md`, `plugins/greg_*/src/lib.rs`, presets, comments (Neve, SSL, Pultec, Fairchild, DBX, Teletronix, LA-2A, etc.) → `Greg_...`.task P2-10 — Implement `core-dsp/src/core_dsp_modules/ir_reverb.rs` (Greg_IRReverb):
+- Uses `PartitionedConvolution` for convolution with IR (IR loaded via `set_ir(&[f64])`).
+- Early reflections via `FdnReverb` (8 lines, Hadamard normalized 1/√N, damping_coeff default 1.0, allpass cascada).
+- Parameters: wet_level, dry_level, pre_delay_ms, ir_gain_db, ir_loaded.
+- `process_sample(input: f64) -> (f64, f64)` zero alloc, f64, silence 0.0→0.0, NaN/Inf→0.0.
+- `latency_samples() -> usize` = block_size - 1.
+- `set_ir(&[f64])` outside audio thread; IR stored in `PartitionedConvolution::load_ir(&[f64])` (calls `load_ir` method).
+
+task P2-11 — Implement `core-dsp/src/core_dsp_modules/plate_reverb.rs` (Greg_PlateReverb):
+- 12 modal resonators using `biquad_zdf` (2-poli Peak) with frequencies spaced 200 Hz–2 kHz, Q=2.0, gain=1.0.
+- Each resonator processed by `zdf_filters::ZdfSvf` with damping_coeff=1.0.
+- Pre-delay via `DelayLine` (delay_sec = pre_delay_ms / 1000.0).
+- Post-processing: `LinearPhaseFIR` (bandwidth limited) for HF roll-off, then `GainPanNode` for stereo.
+- Parameters: decay, size, diffusion, modulation(lfo), tone, damping_coeff=1.0.
+- Zero alloc, f64, sanitization.
+
+task P2-12 — Implement `core-dsp/src/core_dsp_modules/algorithm_plate.rs` (Greg_AlgorithmPlate):
+- Extends `FdnReverb`: 8 lines Hadamard normalized 1/√N, per-line allpass cascade (DelayLine + ZdfSvf), LFO dt = 1/sample_rate, damping default 1.0.
+- API: `new(max_delay_sec, sample_rate)`, `process_sample(input: f64) -> (f64, f64)`, `set_param(...)`.
+- No trademark names; all parameters named generically.
+
+task P2-13 — Implement `core-dsp/src/core_dsp_modules/spring_reverb.rs` (Greg_SpringReverb):
+- Dispersive delay line (`DelayLine` with LFO-modulated delay_sec) + allpass chain (3 allpass stages) for tank dispersion.
+- Tank feedback via `ZdfSvf` LowPass with time-varying cutoff (dwell).
+- Saturation via `nonlinear_stages::flush_denormal` + `nonlinear_stages::saturate_h2`.
+- Optional `tape_physics` wow/flutter (off by default).
+- Parameters: decay, tone, dwell, mix.
+- Zero alloc, f64, silence 0.0→0.0, NaN/Inf→0.0.
+
+task P2-14 — Fix `fdn_reverb.rs` (P2-5):
+- Normalize Hadamard: `mix_buffer *= 1.0 / (N as f64).sqrt()`.
+- Set damping_coeff default = 1.0 (instead of 0).
+- Allpass in cascada: connect each delay line output to next allpass input (not parallel).
+- LFO modulation: `lfo_dt = 1.0 / sample_rate` (not hardcoded 48k).
+- `set_damping_freq(freq_hz)` if needed (but default 1.0 suffices).
+
+task P2-15 — Fix `fft_convolution.rs` (P2-5):
+- Latency = block_size - 1 (not block_size).
+- STFT COLA: use sqrt-Hann window, normalize by 1/√N.
+- Ensure no NaN/Inf propagation; sanitize before FFT.
+- Update `process_sample` signature to accept block_size and delay_sec for partitioned convolution (if needed).
+
+task P2-16 — Rename trademark references in `docs/PLUGIN_CATALOG.md`, `plugins/greg_*/src/lib.rs`, presets, comments (Neve, SSL, Pultec, Fairchild, DBX, Teletronix, LA-2A, etc.) → `Greg_...`.===============================================================================
+P2 — NUOVI PLUGIN RIVERBERO (Digital-Vibe) — IN CODA
+===============================================================================
+
+task P2-17 — Implement `greg_ir_reverb` crate + core module `ir_reverb.rs` [Sottogruppo: Digital-Vibe]
+  File: `core-dsp/src/core_dsp_modules/ir_reverb.rs`, `plugins/greg_ir_reverb/`
+  1. Core: `Greg_IRReverb` usa `PartitionedConvolution` per IR caricabile (`set_ir(&[f64])`), early reflections via `FdnReverb` (8 linee, Hadamard 1/√N, damping_coeff=1.0, allpass cascata).
+  2. Parametri: wet_level, dry_level, pre_delay_ms, ir_gain_db, ir_loaded.
+  3. `process_sample(input: f64) -> (f64, f64)` zero alloc, f64, silenzio 0.0→0.0, NaN/Inf→0.0, `latency_samples() = block_size - 1`.
+  4. Plugin CLAP/VST3 con GUI Vizia 2D hardware-style, manopole ore 12, barra top universale.
+  5. Verifica: `cargo build-digital` + `cargo test-core` + `clap-signal-host` PASS + `cargo clippy --all-targets -D warnings`.
+
+task P2-18 — Implement `greg_plate_reverb` crate + core module `plate_reverb.rs` [Sottogruppo: Analog]
+  File: `core-dsp/src/core_dsp_modules/plate_reverb.rs`, `plugins/greg_plate_reverb/`
+  1. Core: `Greg_PlateReverb` — 12 risonatori modali (`biquad_zdf` 2-poli Peak) 200 Hz–2 kHz, Q=2.0, gain=1.0, ognuno processato da `ZdfSvf` con damping_coeff=1.0.
+  2. Pre-delay via `DelayLine`, post-processing: `LinearPhaseFIR` (HF roll-off) + `GainPanNode` stereo.
+  3. Parametri: decay, size, diffusion, modulation(lfo), tone, damping_coeff=1.0.
+  4. Zero alloc, f64, sanitization, silenzio 0.0→0.0.
+  5. Verifica: `cargo build-digital` + `cargo test-core` + `clap-signal-host` PASS + clippy 0 warning.
+
+task P2-19 — Implement `greg_algorithm_plate` crate + core module `algorithm_plate.rs` [Sottogruppo: Digital-Vibe]
+  File: `core-dsp/src/core_dsp_modules/algorithm_plate.rs`, `plugins/greg_algorithm_plate/`
+  1. Core: `Greg_AlgorithmPlate` estende `FdnReverb` — 8 linee Hadamard normalizzato 1/√N, per-line allpass cascade (DelayLine + ZdfSvf), LFO dt = 1/sample_rate, damping default 1.0.
+  2. API: `new(max_delay_sec, sample_rate)`, `process_sample(input: f64) -> (f64, f64)`, `set_param(...)`.
+  3. Nomi parametri generici, zero marchi registrati.
+  4. Verifica: `cargo build-digital` + `cargo test-core` + `clap-signal-host` PASS + clippy 0 warning.
+
+task P2-20 — Implement `greg_spring_reverb` crate + core module `spring_reverb.rs` [Sottogruppo: Analog]
+  File: `core-dsp/src/core_dsp_modules/spring_reverb.rs`, `plugins/greg_spring_reverb/`
+  1. Core: `Greg_SpringReverb` — delay dispersivo (`DelayLine` con LFO-modulated delay_sec) + catena allpass (3 stadi) per tank dispersion, tank feedback via `ZdfSvf` LowPass cutoff tempo-variante (dwell), saturazione H2 via `nonlinear_stages`, wow/flutter opzionale `tape_physics` (off default).
+  2. Parametri: decay, tone, dwell, mix.
+  3. Zero alloc, f64, silenzio 0.0→0.0, NaN/Inf→0.0.
+  4. Verifica: `cargo build-digital` + `cargo test-core` + `clap-signal-host` PASS + clippy 0 warning.
+task P2-21 — Implement `greg_chamber_reverb` crate + core module `chamber_reverb.rs` [Sottogruppo: Analog]
+  File: `core-dsp/src/core_dsp_modules/chamber_reverb.rs`, `plugins/greg_chamber_reverb/`
+  1. Core: `Greg_ChamberReverb` — composito di `AcousticRoom` (image-source early reflections 2nd order + DiffusionNetwork) + `FdnReverb` (late field tail). Pre-delay via `DelayLine`. Post: `ZdfSvf` per damping per canale, `LinearPhaseFIR` per HF roll-off, saturazione soft via `nonlinear_stages` (H2/H3), stereo out via `dsp_graph`.
+  2. Moduli libreria core da riusare: `acoustic_room.rs`, `fdn_reverb.rs`, `delay_lines.rs`, `zdf_filters.rs`, `linear_phase_fir.rs`, `modulation_engine.rs`, `nonlinear_stages.rs`, `spatial_3d.rs`, `dsp_graph.rs`.
+  3. Parametri: decay, pre_delay_ms, room_size(geometry->absorption), damping, diffusion, early_late_mix, modulation_depth, low_cut_hz, high_cut_hz, width, mix. Nomi parametri generici, zero marchi registrati.
+  4. Invarianti RT-safety: `#![forbid(unsafe_code)]`, f64 interno, zero alloc in process, silenzio 0.0->0.0, NaN/Inf->0.0, crossfade dry/wet senza click.
+  5. Verifica: `cargo build-digital` + `cargo test-core` + `clap-signal-host` PASS + `cargo clippy -D warnings`.
+
+task P2-22 — Implement `greg_tape_echo_verb` crate + core module `tape_echo_verb.rs` [Sottogruppo: Analog]
+  File: `core-dsp/src/core_dsp_modules/tape_echo_verb.rs`, `plugins/greg_tape_echo_verb/`
+  1. Core: `Greg_TapeEchoVerb` — echo train su `DelayLine` + feedback via `ZdfSvf` LowPass + saturazione via `tape_physics::JilesAtherton` (H2), wow/flutter via `TapePhysics` LFO (off default), head bump via `TapeSpeed` (Hz/Q/Gain), pre/de-emphasis NAB/CCIR via `TapePhysics` ZdfSvf shelves, tail reverb via `FdnReverb`.
+  2. Moduli libreria core da riusare: `tape_physics.rs`, `delay_lines.rs`, `fdn_reverb.rs`, `zdf_filters.rs`, `modulation_engine.rs`, `nonlinear_stages.rs`.
+  3. Parametri: tape_speed (7.5/15/30 ips), delay_time_ms, feedback, wow_flutter, head_bump_gain_db, saturation, reverb_mix, tone, low_cut_hz, high_cut_hz, mix. Nomi parametri generici, zero marchi registrati.
+  4. Invarianti RT-safety: `#![forbid(unsafe_code)]`, f64 interno, zero alloc in process, silenzio 0.0->0.0, NaN/Inf->0.0, crossfade dry/wet senza click.
+  5. Verifica: `cargo build-digital` + `cargo test-core` + `clap-signal-host` PASS + `cargo clippy -D warnings`.
+
+task P2-23 — Implement `greg_algorithmic_hall` crate + core module `algorithmic_hall.rs` [Sottogruppo: Digital-Vibe]
+  File: `core-dsp/src/core_dsp_modules/algorithmic_hall.rs`, `plugins/greg_algorithmic_hall/`
+  1. Core: `Greg_AlgorithmicHall` — FDN 16 linee con matrice Hadamard normalizzata `1/√N`, per-line allpass diffusi, LFO sample-rate aware, damping coeff default 1.0, diffusion VelvetNoise.
+  2. Moduli libreria core da riusare: `fdn_reverb.rs`, `delay_lines.rs`, `zdf_filters.rs`, `modulation_engine.rs`, `spatial_3d.rs`, `dsp_graph.rs`.
+  3. Parametri: decay, size, pre_delay_ms, damping, diffusion, modulation, early_late_mix, low_cut_hz, high_cut_hz, width, position_3d, mix. Nomi parametri generici, zero marchi registrati.
+  4. Invarianti RT-safety: `#![forbid(unsafe_code)]`, f64 interno, zero alloc in process, silenzio 0.0->0.0, NaN/Inf->0.0, posizionamento 3D via `spatial_3d`.
+  5. Verifica: `cargo build-digital` + `cargo test-core` + `clap-signal-host` PASS + `cargo clippy -D warnings`.
+
+task P2-24 — Implement `greg_hybrid_reverb` crate + core module `hybrid_reverb.rs` [Sottogruppo: Digital-Vibe]
+  File: `core-dsp/src/core_dsp_modules/hybrid_reverb.rs`, `plugins/greg_hybrid_reverb/`
+  1. Core: `Greg_HybridReverb` — early reflections via `PartitionedConvolution` con IR (`set_ir(&[f64])`), late tail via `FdnReverb` (8 linee Hadamard 1/√N, damping coeff 1.0, allpass cascata). Crossfade early/late via `dsp_graph` / gain automation.
+  2. Moduli libreria core da riusare: `partitioned_convolver.rs`, `fft_convolution.rs`, `fdn_reverb.rs`, `zdf_filters.rs`, `modulation_engine.rs`, `delay_lines.rs`.
+  3. Parametri: ir_gain_db, early_level, late_decay, late_size, damping, blend, pre_delay_ms, modulation, tone, mix. Nomi parametri generici, zero marchi registrati.
+  4. Invarianti RT-safety: `#![forbid(unsafe_code)]`, f64 interno, zero alloc in process, silenzio 0.0->0.0, NaN/Inf->0.0, latenza `block_size - 1`.
+  5. Verifica: `cargo build-digital` + `cargo test-core` + `clap-signal-host` PASS + `cargo clippy -D warnings`.
+
+task P2-25 — Implement `greg_creative_reverb` crate + core module `creative_reverb.rs` [Sottogruppo: Digital-Vibe]
+  File: `core-dsp/src/core_dsp_modules/creative_reverb.rs`, `plugins/greg_creative_reverb/`
+  1. Core: `Greg_CreativeReverb` — FDN base (8/16 linee, Hadamard 1/√N, allpass cascata, damping 1.0) + shimmer pitch-shift via `pitch_shifter.rs` (semitone ±), reverse via `delay_lines` pre-delay swap, spectral blur/freeze via `spectral_restoration.rs`, modulazione LFO.
+  2. Moduli libreria core da riusare: `fdn_reverb.rs`, `pitch_shifter.rs`, `spectral_restoration.rs`, `delay_lines.rs`, `modulation_engine.rs`, `zdf_filters.rs`, `linear_phase_fir.rs`.
+  3. Parametri: base_decay, shimmer_amount, shimmer_pitch_semitones, reverse_length_ms, freeze, spectral_blur, modulation_depth, diffusion, tone, mix. Nomi parametri generici, zero marchi registrati.
+  4. Invarianti RT-safety: `#![forbid(unsafe_code)]`, f64 interno, zero alloc in process, silenzio 0.0->0.0, NaN/Inf->0.0, edge-case reverse/freeze.
+  5. Verifica: `cargo build-digital` + `cargo test-core` + `clap-signal-host` PASS + `cargo clippy -D warnings`.
