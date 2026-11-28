@@ -2,9 +2,10 @@
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 ## Stato Attuale Verificato
-- **Suite Compilata & Validata:** 20 plugin CLAP + VST3 nativi (`target/release/libgreg_*.so` → `~/.clap/Analog-vibe/*.clap`), `cargo test --workspace` (**270 passati, 0 falliti**), `cargo clippy --workspace --all-targets -- -D warnings` (**0 warning**), `clap-signal-host` (**20/20 PASS**).
+- **Suite Compilata & Validata:** 20 plugin CLAP + VST3 nativi (`target/release/libgreg_*.so` → `~/.clap/Analog-vibe/*.clap`), `cargo test --workspace` (**293 passati, 0 falliti**), `cargo clippy --workspace --all-targets -- -D warnings` (**0 warning**), `clap-signal-host` (**20/20 PASS**).
 
 ## Completati di Recente
+- [x] **NERO-9**: `dsp_graph.rs` — Plugin Delay Compensation (PDC) sul cammino critico del grafo + linee di ritardo di compensazione sui rami paralleli. `CompensationDelayLine` (integer delay line) per allineamento branch paralleli; `graph_latency_samples` = max(path_latency dei terminali); compensazione per-edge e per-terminale applicata in `process()`; 6 test dedicati (serial latency, parallel alignment, impulse response, zero-delay passthrough, process finite, silence in/out). COMPLETATO (VERDE) — build-core PASS, test-core 287 + 6 integrazione, clippy 0 warning, clap-signal-host 20/20 PASS.
 - [x] **NERO-2**: `resampler_bitdepth.rs` — Oversampler Polifase Half-Band (half-band Kaiser, ~4× MAC reduction, f64x4 vectorizable). COMPLETATO (VERDE) — build PASS, test 287 pass, clippy 0 warning.
 - [x] **NERO-7**: `psu_sag.rs` ...
 - [x] **NERO-6**: `transformer_hysteresis.rs` — feedback isteresi usa `h` diretto (non `h*(1-h)`), `flush_denormal` su `flux`/`low_state`/`dc_state`; regression test per memoria magnetica ad `h=0.985`; 6 test dedicati PASS, core-dsp 281 test totali PASS, clippy 0 warning, commit `e4610f5`.
