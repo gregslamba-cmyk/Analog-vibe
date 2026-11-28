@@ -25,3 +25,9 @@ task P3-6 — Completamento Enciclopedia Musicale (`music_theory.rs` / `tempo_sy
   2. Estendere `tempo_sync.rs` con ritmi euclidei, poliritmi (`3:2`, `5:4`, `7:8`), quintine/settime e Groove/Swing engine.
   3. Implementare `studio_track.rs` (Track/Bus/Canali `Mono..7.1.2` + mandate + PDC), `automation_engine.rs` (curve campione-accurate), `midi_processor.rs` (MIDI/MPE + Arpeggiator + Chord Engine), `time_stretch.rs` (WSOLA + Phase-Vocoder) e `bounce_engine.rs` (offline render + LUFS norm + dither), tutti `#![forbid(unsafe_code)]` e zero-alloc nel thread audio.
   4. Verifica & Sync: `cargo test-core` + `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning, livello VERDE) + `./scripts/update_context.sh` + `git subtree push --prefix=core-dsp dsp main`.
+
+- [ ] **Motore Mastering-Grade `time_stretch.rs` & `polyphonic_pitch.rs` (Architettura Ibrida a 4 Stadi `f64`, zero-alloc real-time):**
+  1. *Stadio 1 — Separazione Transienti/Tonale & Transient Relocation:* Isolamento transienti (HPSS + inviluppo) che vengono riposizionati nel tempo senza alcuna deformazione spettrale (zero smearing su batterie e consonanti).
+  2. *Stadio 2 — Phase Vocoder con Vertical & Horizontal Phase-Locking (Laroche-Dolson):* Rilevamento picchi armonici, aggancio di fase verticale e orizzontale su finestra Kaiser (overlap 87.5% / 8x) per eliminare completamente l'effetto metallico/acquoso su polifonia e mix completi.
+  3. *Stadio 3 — True-Envelope Formant Preservation:* Separazione cepstrale tra pitch e inviluppo formantico con controllo indipendente `Formant Shift (±12 st)` (zero effetto chipmunk).
+  4. *Stadio 4 — Modalità Monofonica pYIN + TD-PSOLA:* Tracciamento sub-campione del periodo fondamentale per voce solista, basso e strumenti melodici con preservazione del vibrato naturale.
