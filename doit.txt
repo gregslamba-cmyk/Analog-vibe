@@ -2,3 +2,19 @@ task P2-10 — `gui_layout.json` assente [Sottogruppo: GUI]
   File: `crates/clap-gui-designer/`
   1. Creare fallback procedurale `GuiLayoutSpec` in Rust o definire `gui_layout.json` con griglia Vizia, tacche a ore 12, colori hardware.
   2. Verifica: `cargo build-gui` + `cargo test-gui`.
+task P3-4 — Motore `resynth_engine.rs` in `core-dsp` (Algoritmico `f64` Additivo/Modale + Neural/ONNX Worker) [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/resynth_engine.rs`, `core-dsp/src/lib.rs`, `core-dsp/TODO.md`
+  1. **Motore Algoritmico `f64` (`AdditiveResynthEngine` & `ModalBank` — `#![forbid(unsafe_code)]`, zero-alloc in `process()`):**
+     - Analisi spettrale/armonica con bank additivo pre-allocato fino a 128 parziali `f64`, inseguimento inviluppo parziali, morphing spettrale, stretch inarmonico e freeze timbrico.
+  2. **Motore Neurale/AI Offline (`NeuralResynthWorker`):**
+     - Astrazione thread-safe per modelli DDSP / timbre-transfer `.onnx` su thread worker offline (mai nel thread audio real-time), con passaggio lock-free di buffer pre-allocati al motore `process()`.
+  3. **Verifica & Sync:** `cargo test-core` + `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning, livello VERDE) + `./scripts/update_context.sh` + `git subtree push --prefix=core-dsp dsp main`.
+
+task P3-5 — Motore `stem_splitter.rs` De-Mix in `core-dsp` (Algoritmico HPSS/NMF `f64` + Neural/ONNX Worker) [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/stem_splitter.rs`, `core-dsp/src/lib.rs`, `core-dsp/TODO.md`
+  1. **Motore Algoritmico `f64` (`SpectralHpssSplitter` real-time + `OfflineNmfDemixer` — `#![forbid(unsafe_code)]`):**
+     - Separazione real-time zero-alloc HPSS (filtro mediano spettrale percussivo/armonico) + analisi di coerenza di fase stereo STFT per isolare `Vocals/Center`, `Bass`, `Drums/Percussive` e `Sides/Other`.
+     - Analizzatore offline NMF (Non-Negative Matrix Factorization) + maschere di Wiener in Rust puro senza dipendenze da modelli esterni.
+  2. **Motore Neurale/AI Offline (`NeuralDemixWorker`):**
+     - Interfaccia background worker per modelli `.onnx` (es. HTDemucs / MDX-Net) per estrazione 4/6 stem (`Vocals`, `Drums`, `Bass`, `Guitar`, `Piano`, `Other`) caricati in buffer pre-allocati per `Mastering-Vibe`, `Creative-Vibe` e `AI-Native DAW`.
+  3. **Verifica & Sync:** `cargo test-core` + `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning, livello VERDE) + `./scripts/update_context.sh` + `git subtree push --prefix=core-dsp dsp main`.
