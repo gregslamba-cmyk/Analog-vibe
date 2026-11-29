@@ -22,7 +22,7 @@ DSP:
 - Panic Rust nel DSP: blocco corrente silenziato e istanza latched in pass-through tramite `PanicProtection`.
 
 Verifiche: test DSP per attacco, memoria e rilascio a due stadi, monotonia della compressione, armoniche pari; host CLAP controlla riduzione a 1x/2x/4x/8x, bypass, inversione L e latenza 0/15/22/25 campioni.
-API: `plugins/greg-a2a/src/lib.rs`; registrazione: `docs/specs/greg_a2a_api.md`.
+GregAPIStyle: `plugins/greg-a2a/src/lib.rs`; registrazione: `docs/specs/greg_a2a_api.md`.
 Limite di fedelta': i valori sono un modello iniziale derivato dalle caratteristiche qualitative richieste, non una misura o una replica circuitale; richiede misure A/B su unita' reale per calibrare curva, tempi, distorsione e risposta in frequenza.
 
 ## Verifica CLAP signal host
@@ -37,9 +37,9 @@ Questa sezione viene rigenerata dal host offline. Non e' una misura A/B su hardw
 
 | Test | Latenza | RMS per canale IN->OUT | Corr uscita per canale vs ch0 | Peak IN L/R | Peak OUT L/R | RMS IN L/R | RMS OUT L/R | Delta peak dB L/R | Delta RMS dB L/R | Stereo corr IN/OUT | Phase diff | THD IN/OUT % | Timbre centroid IN/OUT Hz | Est. gain reduction dB |
 |---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| opto gain reduction at 1x | 0 | [(0.35355338, 0.047015224), (0.35355338, 0.048088558)] | [1.0, -0.9924243306178867] | 0.5000/0.5000 | 0.1616/0.1790 | 0.3536/0.3536 | 0.0467/0.0472 | -9.81/-8.92 | -17.58/-17.50 | -1.000/-0.992 | 172.9 deg | 0.00/9.59 | 1000.0/1409.1 | 17.54 |
-| opto gain reduction at 2x | 15 | [(0.35355338, 0.04709265), (0.35355338, 0.047294497)] | [1.0, -0.9980126014094903] | 0.5000/0.5000 | 0.1571/0.1684 | 0.3536/0.3536 | 0.0468/0.0469 | -10.06/-9.45 | -17.56/-17.55 | -1.000/-0.998 | 176.4 deg | 0.00/9.58 | 1000.0/1411.5 | 17.55 |
-| opto gain reduction at 4x | 22 | [(0.35355338, 0.04378196), (0.35355338, 0.04407122)] | [1.0, -0.9988630125866927] | 0.5000/0.5000 | 0.1540/0.1648 | 0.3536/0.3536 | 0.0435/0.0437 | -10.23/-9.64 | -18.19/-18.15 | -1.000/-0.999 | 177.3 deg | 0.00/4.80 | 1000.0/1212.2 | 18.17 |
-| opto gain reduction at 8x | 25 | [(0.35355338, 0.015134546), (0.35355338, 0.015453216)] | [1.0, -0.9977323783538735] | 0.5000/0.5000 | 0.1421/0.1558 | 0.3536/0.3536 | 0.0139/0.0140 | -10.93/-10.13 | -28.14/-28.05 | -1.000/-0.998 | 176.1 deg | 0.00/0.34 | 1000.0/1008.8 | 28.09 |
-| opto external sidechain filter | 22 | [(0.35355338, 0.047041893), (0.35355338, 0.04711567)] | [1.0, -0.9989524222870628] | 0.5000/0.5000 | 0.1540/0.1670 | 0.3536/0.3536 | 0.0469/0.0468 | -10.23/-9.52 | -17.55/-17.56 | -1.000/-0.999 | 177.4 deg | 0.00/9.59 | 1000.0/1408.0 | 17.56 |
+| opto gain reduction at 1x | 0 | [(0.35355338, 0.041761037), (0.35355338, 0.042924985)] | [1.0, -0.9567469949985529] | 0.5000/0.5000 | 0.1789/0.1975 | 0.3536/0.3536 | 0.0411/0.0415 | -8.93/-8.07 | -18.69/-18.60 | -1.000/-0.957 | 163.1 deg | 0.00/9.58 | 1000.0/1382.2 | 18.65 |
+| opto gain reduction at 2x | 15 | [(0.35355338, 0.041211322), (0.35355338, 0.04154551)] | [1.0, -0.9950796924230878] | 0.5000/0.5000 | 0.1711/0.1850 | 0.3536/0.3536 | 0.0407/0.0408 | -9.31/-8.64 | -18.78/-18.75 | -1.000/-0.995 | 174.3 deg | 0.00/9.56 | 1000.0/1381.3 | 18.76 |
+| opto gain reduction at 4x | 22 | [(0.35355338, 0.0385679), (0.35355338, 0.0388292)] | [1.0, -0.9984762690649647] | 0.5000/0.5000 | 0.1616/0.1761 | 0.3536/0.3536 | 0.0382/0.0382 | -9.81/-9.07 | -19.34/-19.32 | -1.000/-0.998 | 176.8 deg | 0.00/8.69 | 1000.0/1344.7 | 19.33 |
+| opto gain reduction at 8x | 25 | [(0.35355338, 0.018715315), (0.35355338, 0.019069063)] | [1.0, -0.9978579034294911] | 0.5000/0.5000 | 0.1525/0.1617 | 0.3536/0.3536 | 0.0177/0.0179 | -10.31/-9.80 | -26.01/-25.93 | -1.000/-0.998 | 176.2 deg | 0.00/2.98 | 1000.0/1094.4 | 25.97 |
+| opto external sidechain filter | 22 | [(0.35355338, 0.040577576), (0.35355338, 0.04078453)] | [1.0, -0.9984165600806302] | 0.5000/0.5000 | 0.1625/0.1776 | 0.3536/0.3536 | 0.0402/0.0402 | -9.76/-8.99 | -18.88/-18.88 | -1.000/-0.998 | 176.8 deg | 0.00/9.42 | 1000.0/1375.9 | 18.88 |
 | opto compressor latency-compensated bypass | 22 | [(0.17677669, 0.17673256), (0.17677669, 0.17673256)] | [1.0, -1.0] | 0.2500/0.2500 | 0.2500/0.2500 | 0.1768/0.1768 | 0.1768/0.1768 | +0.00/+0.00 | -0.00/-0.00 | 1.000/-1.000 | 180.0 deg | 0.00/0.02 | 1000.0/1000.8 | 0.00 |

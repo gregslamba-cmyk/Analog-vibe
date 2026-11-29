@@ -15,5 +15,5 @@ Caratteristiche e controlli:
 - Sidechain: Flat vs THRUST brevettato.
 
 Fonti primarie:
-- API SR22: https://apiaudio.com/product/sr22-compressor/
-- API Select SV12: https://apiaudio.com/product/api-select-sv12-compressor/
+- GregAPIStyle SR22: https://apiaudio.com/product/sr22-compressor/
+- GregAPIStyle Select SV12: https://apiaudio.com/product/api-select-sv12-compressor/

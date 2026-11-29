@@ -1,8 +1,8 @@
 ID: greg_api_527
 Nome plugin: Greg 527
 Categoria: compressore/limiter VCA serie 500
-Stato: pianificato; accorpa le versioni API 527 e API 527A con selettore di versione
-Riferimento hardware: API 527 e API 527A serie 500:
+Stato: pianificato; accorpa le versioni GregAPIStyle 527 e GregAPIStyle 527A con selettore di versione
+Riferimento hardware: GregAPIStyle 527 e GregAPIStyle 527A serie 500:
 - Profilo 527: modello classico VCA discreto con 2510/2520 e trasformatore, controllo continui con scatti, feed-forward o feedback ("Old" / "New"), hard o soft knee, filtro THRUST.
 - Profilo 527A: revisione aggiornata con bypass hardware/relay avanzato, ottimizzazione op-amp discreti e stadio d'uscita ad alta headroom (+30 dBu).
 
@@ -16,5 +16,5 @@ Caratteristiche e controlli:
 - Output fader da -infinito a +10 dB.
 
 Fonti primarie:
-- API 527: https://apiaudio.com/product/527-compressor-limiter/
-- API 527A: https://apiaudio.com/product/527a-compressor-limiter/
+- GregAPIStyle 527: https://apiaudio.com/product/527-compressor-limiter/
+- GregAPIStyle 527A: https://apiaudio.com/product/527a-compressor-limiter/
