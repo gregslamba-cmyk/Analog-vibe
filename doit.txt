@@ -1,3 +1,26 @@
+task P0-9 — Bonifica totale marchi registrati in `docs/plugins` [ROSSO — Copyright] [Sottogruppo: Docs/Compliance]
+  File: `docs/plugins/*.md`, `docs/plugins/*.txt`, `docs/INVENTARIO.txt`
+  1. Esegui `grep -RniE 'neve|ssl|api|fairchild|pultec|teletronix|amek|harrison|manley|mci|trident|dbx' docs/plugins` e annota ogni occorrenza.
+  2. Rinomina ogni file brandizzato in `greg_<funzione>_<modello>_style.{md,txt}`; mantieni il numero/modello solo come sigla tecnica, mai il brand (es. `greg_neve_1073_strip.txt` → `greg_console_1073_strip.txt`, `greg_pultec.txt` → `greg_passive_eq.txt`).
+  3. Sostituisci nei contenuti i nomi commerciali con descrizioni tecniche neutre (es. "British discrete console-style", "American discrete console-style", "passive valve EQ-style", "FET compressor-style", "opto leveling amplifier-style").
+  4. Aggiorna `docs/INVENTARIO.txt` e tutti i riferimenti interni ai file rinominati.
+  5. Verifica finale: il grep restituisce 0 occorrenze e nessun link interno è rotto.
+
+task P0-10 — Bonifica marchi residui negli enum `core-dsp` [ROSSO — Copyright] [Sottogruppo: Core-DSP]
+  File: moduli `core-dsp/src/core_dsp_modules/` che contengono gli enum + `tools/clap-validator-host/src/main.rs`
+  1. Rinomina `SolidStateModel::Neve2n3055Bc108` → `SolidStateModel::GregDiscrete2n3055Bc108`, `Api2520` → `GregDiscrete2520`, `Api2623` → `GregDiscrete2623`, `TransformerModel::Api2623` → `TransformerModel::GregDiscrete2623`.
+  2. Aggiorna tutti i match, import e test coinvolti.
+  3. Verifica: `grep -RniE 'neve|ssl|api|fairchild|pultec|teletronix|amek|harrison|manley|mci|trident|dbx' core-dsp/src tools/clap-validator-host/src` → 0 occorrenze.
+  4. `cargo test -p core-dsp` + `cargo clippy -p core-dsp --all-targets -- -D warnings` + `clap-signal-host` PASS.
+
+task P2-20 — `greg_space`: wiring `AcousticRoom` + FDN, parametri stanza, crossfade, `freeze_tail`, rimozione oversampling stub [ROSSO] [Sottogruppo: Core-DSP/GUI]
+  File: `crates/greg_space/src/lib.rs`, `core-dsp/src/core_dsp_modules/acoustic_room.rs`, `fdn_reverb.rs`
+  1. Collega le early reflections di `AcousticRoom` all'ingresso del FDN e somma la coda late.
+  2. Attiva `room_size`, `early_density`, `early_spread`, `tail_density`, `tail_diffusion` con smoothing e range coerenti.
+  3. Crossfade dry/wet click-free, `freeze_tail` funzionante, rimozione dello stub di oversampling.
+  4. Verifica: `0.0 in → 0.0 out`, zero alloc/lock in `process()`, NaN/Inf → 0.0.
+  5. `cargo test -p core-dsp`, build release `greg_space`, `clap-signal-host` PASS.
+
 task P2-10 — `gui_layout.json` assente [Sottogruppo: GUI]
   File: `crates/clap-gui-designer/`
   1. Creare fallback procedurale `GuiLayoutSpec` in Rust o definire `gui_layout.json` con griglia Vizia, tacche a ore 12, colori hardware.

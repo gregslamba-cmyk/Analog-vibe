@@ -2,9 +2,11 @@
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 ## Stato Attuale Verificato
-- **Suite Compilata & Validata:** 20 plugin CLAP + VST3 nativi (`target/release/libgreg_*.so` → `~/.clap/Analog-vibe/*.clap`), `cargo test --workspace` (**293 passati, 0 falliti**), `cargo clippy --workspace --all-targets -- -D warnings` (**0 warning**), `clap-signal-host` (**20/20 PASS**).
+- **Suite Compilata & Validata:** 20 plugin CLAP + VST3 nativi (`target/release/libgreg_*.so` → `~/.clap/Analog-vibe/*.clap`), `cargo test --workspace` (**305 passati, 0 falliti**), `cargo clippy --workspace --all-targets -- -D warnings` (**0 warning**), `clap-signal-host` (**20/20 PASS**).
 
 ## Completati di Recente
+- [x] **P2-14**: `fdn_reverb.rs` — LFO con `dt = block_size / sample_rate` (rimosso hardcoded 48.0), `damping_freq` persistito e `damping_coeff` rigenerato in `set_sample_rate`, velvet diffuser in cascata reale per-stage con feedback per-campione, `AsymmetricLfo` con `sample_rate` e advance corretto. Build/test core-dsp PASS.
+- [x] **P0-8**: Zero-marchi in `reference_profiles.rs` — costanti `PULTEC_*` rinominate `GREG_PULTEC_STYLE_*`, test aggiornato, import in `tools/clap-validator-host/src/main.rs` allineati. Commit `dff49b6`; push origin main + subtree dsp/gui/validator; `clap-signal-host` 18/18 PASS.
 - [x] **NERO-9**: `dsp_graph.rs` — Plugin Delay Compensation (PDC) sul cammino critico del grafo + linee di ritardo di compensazione sui rami paralleli. `CompensationDelayLine` (integer delay line) per allineamento branch paralleli; `graph_latency_samples` = max(path_latency dei terminali); compensazione per-edge e per-terminale applicata in `process()`; 6 test dedicati (serial latency, parallel alignment, impulse response, zero-delay passthrough, process finite, silence in/out). COMPLETATO (VERDE) — build-core PASS, test-core 287 + 6 integrazione, clippy 0 warning, clap-signal-host 20/20 PASS.
 - [x] **NERO-2**: `resampler_bitdepth.rs` — Oversampler Polifase Half-Band (half-band Kaiser, ~4× MAC reduction, f64x4 vectorizable). COMPLETATO (VERDE) — build PASS, test 287 pass, clippy 0 warning.
 - [x] **NERO-7**: `psu_sag.rs` ...
