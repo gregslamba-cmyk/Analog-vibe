@@ -444,7 +444,7 @@ impl Plugin for GregSpace {
                     let fdn_in = if input.is_finite() { input } else { 0.0 };
                     let (wet_l, wet_r) = self.fdns[channel].process_sample(fdn_in as f64);
                     let wet = ((wet_l + wet_r) * 0.5) as f32;
-                    let mix = (1.0 - dry_wet) * dry + dry_wet * wet;
+                    let mut mix = (1.0 - dry_wet) * dry + dry_wet * wet;
                     if self.freeze_tail {
                         mix = dry;
                     }
