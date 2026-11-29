@@ -187,6 +187,7 @@ struct GregSpace {
     last_oversampling: Oversampling,
     last_algorithm: ReverbAlgorithm,
     last_dry_wet: f32,
+    freeze_tail: bool,
     last_bypassed: bool,
     bypass_ramp_samples: u32,
     initialized: bool,
@@ -211,6 +212,7 @@ impl Default for GregSpace {
             last_oversampling: Oversampling::X2,
             last_algorithm: ReverbAlgorithm::Room,
             last_dry_wet: 0.0,
+            freeze_tail: false,
             last_bypassed: false,
             bypass_ramp_samples: 1,
             initialized: false,
@@ -417,6 +419,7 @@ impl Plugin for GregSpace {
             self.last_dry_wet = dry_wet;
         }
         let invert_left = self.params.invert_left.value();
+        self.freeze_tail = self.params.freeze_tail.value();
 
         let oversampling = self.params.oversampling.value();
         if oversampling != self.last_oversampling {
@@ -442,6 +445,9 @@ impl Plugin for GregSpace {
                     let (wet_l, wet_r) = self.fdns[channel].process_sample(fdn_in as f64);
                     let wet = ((wet_l + wet_r) * 0.5) as f32;
                     let mix = (1.0 - dry_wet) * dry + dry_wet * wet;
+                    if self.freeze_tail {
+                        mix = dry;
+                    }
                     *sample = self.bypass_crossfades[channel].process(dry, mix);
                     self.metering.record_sample(input, *sample, 0.0);
                     self.telemetry.push_in_peak(channel, input);
