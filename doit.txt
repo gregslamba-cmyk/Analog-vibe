@@ -13,6 +13,47 @@ task P0-10 — Bonifica marchi residui negli enum `core-dsp` [ROSSO — Copyrigh
   3. Verifica: `grep -RniE 'neve|ssl|api|fairchild|pultec|teletronix|amek|harrison|manley|mci|trident|dbx' core-dsp/src tools/clap-validator-host/src` → 0 occorrenze.
   4. `cargo test -p core-dsp` + `cargo clippy -p core-dsp --all-targets -- -D warnings` + `clap-signal-host` PASS.
 
+task P0-11 — Modulo centrale `dynamics.rs` (rilevatori + balistica + knee + sidechain) [GIALLO strutturale, ROSSO se le balistiche restano divergenti] [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/dynamics.rs` (nuovo), `core-dsp/src/lib.rs`, `opto_compressor.rs`, `vari_mu.rs`, `sidechain_processor.rs`
+  1. Creare `dynamics.rs` con trait `Detector` (`Peak`, `Rms`, `TruePeak` 4x) e `Ballistics` (attack/release esponenziali + doppio stadio program-dependent), coefficienti f64 precalcolati, smoothing anti-zipper.
+  2. Aggiungere `Knee` (soft/hard con spread in dB), `Ratio` continuo, `SidechainFilter` (HPF + tilt) e `GainComputer` (GR in dB, makeup, mix) tutti `f64` e zero-alloc.
+  3. Collegare `opto_compressor`, `vari_mu`, `sidechain_processor` al modulo centrale mantenendo il suono attuale (test comparativi prima/dopo identici entro 0.1 dB).
+  4. Test obbligatori: `0.0 in → 0.0 out`, `NaN`/`Inf` → `0.0`, zero allocazioni in `process()` (contatore attivo nei test), nessun click su cambi di parametro.
+  5. Verifica: `cargo test-core` + `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning) + `clap-signal-host` PASS.
+
+task P0-12 — `timestretch.rs` motore mastering-grade a 4 stadi (`f64`, zero-alloc) [GIALLO] [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/time_stretch.rs` (o `timestretch.rs`) + `polyphonic_pitch.rs`, `core-dsp/src/lib.rs`
+  Questo task UNIFICA e SOSTITUISCE i duplicati attualmente presenti in P3-6 e nel vecchio bullet "Motore Mastering-Grade time_stretch".
+  1. Stadio 1 — Separazione transienti/tonale (HPSS + inviluppo) e riposizionamento transienti senza smearing.
+  2. Stadio 2 — Phase Vocoder con phase-locking verticale e orizzontale, finestra Kaiser, overlap 87.5% (8x).
+  3. Stadio 3 — True-Envelope formant preservation (separazione cepstrale) + `Formant Shift ±12 st`.
+  4. Stadio 4 — Modalità monofonica pYIN + TD-PSOLA con tracking sub-campione del periodo.
+  5. Parametri: `rate`, `direction`, `quality`, `overlap`, `window`, `formant_shift`, `mode` (Poly/Mono). Tutto `f64`, zero-alloc in `process()`, crossfade senza click, silenzio `0.0 in → 0.0 out`.
+  6. Test: ricostruzione identità a rate 1.0 (errore < -90 dBFS), sweep rate, `NaN`/`Inf` → `0.0`.
+  7. Verifica: `cargo test-core` + `cargo clippy -p core-dsp --all-targets -- -D warnings` + `clap-signal-host` PASS.
+
+task P1-5 — `oversampler.rs` condiviso 2x/4x/8x [GIALLO → ROSSO (aliasing negli stadi non lineari)] [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/oversampler.rs` (nuovo), `core-dsp/src/lib.rs`, plugin di saturazione/nastro/compressori
+  1. Filtri half-band polifase a fase lineare e minima, up/down sampling 2x/4x/8x con latenza dichiarata e compensazione.
+  2. API unica: `Oversampler::new(factor, mode)`, `process_block` zero-alloc su buffer pre-allocati, stato `f64`.
+  3. Integrare nei plugin con stadi non lineari (`greg_tube_saturator`, `greg_transformer_iron`, `greg_tape`, `greg_console_channel`, `greg_fet_comp`).
+  4. Test: sweep 20 Hz–20 kHz con misura di aliasing (immagini < -80 dBFS), `0.0 in → 0.0 out`, zero alloc, latenza compensata al campione.
+  5. Verifica: `cargo test-core` + clippy 0 warning + `clap-signal-host` PASS.
+
+task P1-6 — `transient_designer.rs` (Attack/Sustain) [GIALLO] [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/transient_designer.rs` (nuovo), riusa `transient_splitter.rs` + `dynamics.rs`
+  1. Riusare `transient_splitter` come base e `dynamics` per l'inviluppo; parametri `attack`, `sustain`, `threshold`, `makeup`, `mix`.
+  2. Crossfade sul gain senza click, `0.0 in → 0.0 out`, `NaN`/`Inf` → `0.0`, zero-alloc.
+  3. Test: treno di impulsi (verifica incremento/decremento attacco), segnale continuo (verifica sustain), silenzio.
+  4. Verifica: `cargo test-core` + clippy 0 warning.
+
+task P1-7 — Mappa parametri dei 6 compressori + decisione `Threshold` [ROSSO — Copyright/GUI] [Sottogruppo: GUI/Docs]
+  File: `GUI_SPEC.md`, `ARCHITECTURE.md`, `docs/plugins/*.md`, sorgenti `greg_fet_comp`, `greg_opto_comp`, `greg_vca_bus_comp`, `greg_vari_mu_comp`, `greg_multiband_comp`, `greg_brickwall_limiter`
+  1. Definire per ogni compressore la mappa esatta manopole/switch/menù (nome parametro, range, default, unità, tacca ore 12 al neutro).
+  2. `Threshold` selezionabile e automabile su tutti; l'unica deroga ammessa è `greg_opto_comp` purché motivata per iscritto (comportamento storico a soglia implicita) e con compensazione via `drive`.
+  3. Aggiornare `GUI_SPEC.md`, `ARCHITECTURE.md` e le schede `docs/plugins/` con la mappa e la deroga.
+  4. Verifica: grep marchi = 0 occorrenze, controlli UI sincronizzati con `nih-plug`, `clap-signal-host` PASS.
+
 task P2-20 — `greg_space`: wiring `AcousticRoom` + FDN, parametri stanza, crossfade, `freeze_tail`, rimozione oversampling stub [ROSSO] [Sottogruppo: Core-DSP/GUI]
   File: `crates/greg_space/src/lib.rs`, `core-dsp/src/core_dsp_modules/acoustic_room.rs`, `fdn_reverb.rs`
   1. Collega le early reflections di `AcousticRoom` all'ingresso del FDN e somma la coda late.
@@ -46,14 +87,9 @@ task P3-6 — Completamento Enciclopedia Musicale (`music_theory.rs` / `tempo_sy
   File: `core-dsp/src/core_dsp_modules/music_theory.rs`, `tempo_sync.rs`, `studio_track.rs`, `automation_engine.rs`, `midi_processor.rs`, `time_stretch.rs`, `bounce_engine.rs`, `core-dsp/src/lib.rs`
   1. Estendere `music_theory.rs` con scale europee/modali/jazz, scale etniche (Maqam, Raga, Pelog/Slendro, Hirajoshi, Flamenco, Gipsy, Bizantina), import `.scl` microtonale e temperamenti storici.
   2. Estendere `tempo_sync.rs` con ritmi euclidei, poliritmi (`3:2`, `5:4`, `7:8`), quintine/settime e Groove/Swing engine.
-  3. Implementare `studio_track.rs` (Track/Bus/Canali `Mono..7.1.2` + mandate + PDC), `automation_engine.rs` (curve campione-accurate), `midi_processor.rs` (MIDI/MPE + Arpeggiator + Chord Engine), `time_stretch.rs` (WSOLA + Phase-Vocoder) e `bounce_engine.rs` (offline render + LUFS norm + dither), tutti `#![forbid(unsafe_code)]` e zero-alloc nel thread audio.
+  3. Implementare `studio_track.rs` (Track/Bus/Canali `Mono..7.1.2` + mandate + PDC), `automation_engine.rs` (curve campione-accurate), `midi_processor.rs` (MIDI/MPE + Arpeggiator + Chord Engine) e `bounce_engine.rs` (offline render + LUFS norm + dither), tutti `#![forbid(unsafe_code)]` e zero-alloc nel thread audio. Nota: `time_stretch.rs` NON si implementa qui, è gestito dal task P0-12.
   4. Verifica & Sync: `cargo test-core` + `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning, livello VERDE) + `./scripts/update_context.sh` + `git subtree push --prefix=core-dsp dsp main`.
 
-- [ ] **Motore Mastering-Grade `time_stretch.rs` & `polyphonic_pitch.rs` (Architettura Ibrida a 4 Stadi `f64`, zero-alloc real-time):**
-  1. *Stadio 1 — Separazione Transienti/Tonale & Transient Relocation:* Isolamento transienti (HPSS + inviluppo) che vengono riposizionati nel tempo senza alcuna deformazione spettrale (zero smearing su batterie e consonanti).
-  2. *Stadio 2 — Phase Vocoder con Vertical & Horizontal Phase-Locking (Laroche-Dolson):* Rilevamento picchi armonici, aggancio di fase verticale e orizzontale su finestra Kaiser (overlap 87.5% / 8x) per eliminare completamente l'effetto metallico/acquoso su polifonia e mix completi.
-  3. *Stadio 3 — True-Envelope Formant Preservation:* Separazione cepstrale tra pitch e inviluppo formantico con controllo indipendente `Formant Shift (±12 st)` (zero effetto chipmunk).
-  4. *Stadio 4 — Modalità Monofonica pYIN + TD-PSOLA:* Tracciamento sub-campione del periodo fondamentale per voce solista, basso e strumenti melodici con preservazione del vibrato naturale.
 task NERO-1 — `feedback_matrix.rs` (MultiResonatorBank) [Sottogruppo: Core-DSP] ✅ COMPLETATO (DSP reale VERDE)
   File: `core-dsp/src/core_dsp_modules/feedback_matrix.rs`
   - Implementata struttura dati zero-alloc `[ResonatorBand; 10]` con pitch/nota C2..C6, cents shift (±100), delay_ms (0.05..50 ms), `Match/Link` armonico/proporzionale tra bande; **3 Saturazioni** (`Clean`, `WarmTriode`, `IronTape`) via ADAA1, **EQ 3 bande** (`HPF` + `Mid Bell [Hz + Gain]` + `LPF`) per banda e `CommonEQ` condiviso; **Feedback** `-100%..+100%` con limiter ADAA1 morbido, **DC Blocker**, **Gate** con isteresi (`gate_threshold`, `gate_hysteresis`), **LFO** unico (`Sine/Tri/Saw/Square/S&H/Random`, sync BPM) su `Volume`, `Feedback`, `Filter Cutoff`, `Stereo Pan`. DSP completo, zero-alloc, f64-only, `0.0 in → 0.0 out` a riposo, 0 heap allocazioni in `process()`. Build-core PASS, test-core PASS, clippy 0 warning, clap-signal-host 20/20 PASS su tutti i .so di release.

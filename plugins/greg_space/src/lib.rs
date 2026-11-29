@@ -32,21 +32,7 @@ use plugin_support::CommonChannelParams;
 
 const MAX_DELAY_SEC: f64 = 5.0;
 const MAX_DRY_DELAY: usize = 256;
-#[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
-enum Oversampling {
-    #[id = "1x"]
-    #[name = "1x"]
-    X1,
-    #[id = "2x"]
-    #[name = "2x"]
-    X2,
-    #[id = "4x"]
-    #[name = "4x"]
-    X4,
-    #[id = "8x"]
-    #[name = "8x"]
-    X8,
-}
+
 
 
 #[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
@@ -122,9 +108,6 @@ struct GregSpaceParams {
     bypass: BoolParam,
     #[allow(dead_code)]
     channel_setup: CommonChannelParams,
-
-    #[id = "oversampling"]
-    oversampling: EnumParam<Oversampling>,
     #[id = "invert_left"]
     invert_left: BoolParam,
 }
@@ -161,7 +144,6 @@ impl Default for GregSpaceParams {
                 .with_unit(" dB"),
             bypass: BoolParam::new("Bypass", false),
             channel_setup: CommonChannelParams::default(),
-            oversampling: EnumParam::new("Oversampling", Oversampling::X2),
             invert_left: BoolParam::new("Invert Left Polarity", false),
         }
     }
@@ -184,7 +166,6 @@ struct GregSpace {
     bypass_crossfades: [BypassCrossfade<f32>; plugin_support::MAX_AUDIO_CHANNELS],
     dry_delays: [LatencyDelay<f32, MAX_DRY_DELAY>; plugin_support::MAX_AUDIO_CHANNELS],
     sample_rate: f32,
-    last_oversampling: Oversampling,
     last_algorithm: ReverbAlgorithm,
     last_dry_wet: f32,
     freeze_tail: bool,
@@ -209,7 +190,6 @@ impl Default for GregSpace {
             bypass_crossfades: array::from_fn(|_| BypassCrossfade::default()),
             dry_delays: array::from_fn(|_| LatencyDelay::default()),
             sample_rate: 0.0,
-            last_oversampling: Oversampling::X2,
             last_algorithm: ReverbAlgorithm::Room,
             last_dry_wet: 0.0,
             freeze_tail: false,
@@ -290,24 +270,23 @@ impl Plugin for GregSpace {
             fdn.set_damping_freq(self.params.hf_damping.value() as f64);
         }
 
-        let room_cfg = core_dsp::core_dsp_modules::acoustic_room::RoomConfig::default();
+        let room_size = self.params.room_size.value() as f64;
+        let mut room_cfg = core_dsp::core_dsp_modules::acoustic_room::RoomConfig::default();
+        let scale = 0.5 + room_size.clamp(0.05, 1.0);
+        room_cfg.width *= scale;
+        room_cfg.height *= scale;
+        room_cfg.depth *= scale;
+        let early_density = self.params.early_density.value() as f64;
+        room_cfg.absorption = (room_cfg.absorption + (1.0 - early_density) * 0.2).clamp(0.0, 1.0);
         for room in &mut self.rooms {
             room.initialize(sr, room_cfg);
         }
         self.configure_spatials(sr, self.params.spatial_width.value() as f64);
 
         let pre_delay_samples = (self.params.pre_delay_ms.value() as f64 * sr * 1e-3).round() as u32;
-        let oversampling = self.params.oversampling.value();
-        let os_latency = match oversampling {
-            Oversampling::X1 => 0,
-            Oversampling::X2 => 15,
-            Oversampling::X4 => 22,
-            Oversampling::X8 => 25,
-        };
-        if !self.set_latency(pre_delay_samples + os_latency as u32, buffer_config, context) {
+        if !self.set_latency(pre_delay_samples, buffer_config, context) {
             return false;
         }
-        self.last_oversampling = oversampling;
         for delay in &mut self.dry_delays {
             delay.reset();
         }
@@ -369,9 +348,6 @@ impl Plugin for GregSpace {
             greg_gui_core::ParamDef::toggle("Bypass", Box::new(|cx| {
                 ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
             })),
-            greg_gui_core::ParamDef::enum_switch("Oversampling", Box::new(|cx| {
-                EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling);
-            })),
             greg_gui_core::ParamDef::toggle("Invert Left Polarity", Box::new(|cx| {
                 ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left);
             })),
@@ -421,18 +397,7 @@ impl Plugin for GregSpace {
         let invert_left = self.params.invert_left.value();
         self.freeze_tail = self.params.freeze_tail.value();
 
-        let oversampling = self.params.oversampling.value();
-        if oversampling != self.last_oversampling {
-            let os_latency = match oversampling {
-                Oversampling::X1 => 0,
-                Oversampling::X2 => 15,
-                Oversampling::X4 => 22,
-                Oversampling::X8 => 25,
-            };
-            for delay in &mut self.dry_delays { delay.set_delay_samples(os_latency as usize); }
-            self.last_oversampling = oversampling;
-            _context.set_latency_samples(os_latency as u32);
-        }
+
 
         self.metering.begin_block();
         let protection_result = self.panic_protection.run(|| {
@@ -441,8 +406,11 @@ impl Plugin for GregSpace {
                     let input = if sample.is_finite() { *sample } else { 0.0 };
                     let input = if invert_left && channel == 0 { -input } else { input };
                     let dry = self.dry_delays[channel].process(input);
-                    let fdn_in = if input.is_finite() { input } else { 0.0 };
-                    let (wet_l, wet_r) = self.fdns[channel].process_sample(fdn_in as f64);
+                    // Compute early reflections from AcousticRoom and feed into FDN
+                    let early_sum = self.rooms[channel].early_reflections(input as f64);
+                    let early_late_mix = self.params.early_late_mix.value() as f64;
+                    let fdn_in = (input as f64) + early_sum * early_late_mix;
+                    let (wet_l, wet_r) = self.fdns[channel].process_sample(fdn_in);
                     let wet = ((wet_l + wet_r) * 0.5) as f32;
                     let mut mix = (1.0 - dry_wet) * dry + dry_wet * wet;
                     if self.freeze_tail {
