@@ -384,10 +384,10 @@ impl Plugin for GregA2a {
             ));
         }
         for tx in &mut self.input_transformers {
-            *tx = create_transformer(TransformerModel::UtcHa100x, self.sample_rate);
+            *tx = create_transformer(TransformerModel::GregDiscreteTfmBroadbandC, self.sample_rate);
         }
         for tx in &mut self.output_transformers {
-            *tx = create_transformer(TransformerModel::UtcA10, self.sample_rate);
+            *tx = create_transformer(TransformerModel::GregDiscreteTfmBroadbandB, self.sample_rate);
         }
         for t in &mut self.transformers {
             t.reset();

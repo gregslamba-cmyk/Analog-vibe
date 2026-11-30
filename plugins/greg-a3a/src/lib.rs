@@ -274,7 +274,7 @@ impl Default for GregA3a {
             pre_emphases: [DynamicMirrorPreEmphasis::default(); plugin_support::MAX_AUDIO_CHANNELS],
             power_sags: [PsuSag::default(); plugin_support::MAX_AUDIO_CHANNELS],
             output_stages: array::from_fn(|_| SolidStateStage::new(
-                SolidStateModel::Api2520,
+                SolidStateModel::GregDiscreteOpAmpA,
                 48_000.0,
             )),
             analog_variance: AnalogVariance::from_seed(0x41_33_41_33, 0.02, 0.001, 0.0),

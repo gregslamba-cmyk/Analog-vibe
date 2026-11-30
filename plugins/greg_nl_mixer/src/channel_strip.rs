@@ -121,9 +121,9 @@ impl ConsoleChannelStrip {
         };
         self.sample_rate = sr;
         let model = match self.console_type {
-            ConsoleType::Neve8078 => TransformerModel::MarinairLo1166,
-            ConsoleType::Ssl4000G => TransformerModel::LundahlLl1538,
-            ConsoleType::Api1608 => TransformerModel::Api2623,
+            ConsoleType::Neve8078 => TransformerModel::GregDiscreteTfmMuLow,
+            ConsoleType::Ssl4000G => TransformerModel::GregDiscreteTfmNickel,
+            ConsoleType::Api1608 => TransformerModel::GregDiscreteTfmConsole,
         };
         self.transformer = create_transformer(model, sr);
         self.hpf.configure(sr, FilterType::HighPass, 20.0, 0.707, 0.0);

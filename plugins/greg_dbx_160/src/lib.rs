@@ -390,7 +390,7 @@ impl Default for GregDbx160 {
             metering: Metering::default(),
             telemetry: GuiTelemetry::new(true),
             output_stages: array::from_fn(|_| SolidStateStage::new(
-                SolidStateModel::Dbx202GoldCan,
+                SolidStateModel::GregDiscreteVcaGold,
                 48_000.0,
             )),
             analog_variance: AnalogVariance::from_seed(0x22_44_66_88, 0.02, 0.001, 0.0),

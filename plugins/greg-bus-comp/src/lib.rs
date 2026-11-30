@@ -322,7 +322,7 @@ impl Default for GregBusComp {
             metering: Metering::default(),
             telemetry: GuiTelemetry::new(true),
             output_stages: array::from_fn(|_| SolidStateStage::new(
-                SolidStateModel::Ne5534,
+                SolidStateModel::GregDiscreteIcLowNoise,
                 48_000.0,
             )),
             analog_variance: AnalogVariance::from_seed(0x86_42_13_57, 0.02, 0.001, 0.0),

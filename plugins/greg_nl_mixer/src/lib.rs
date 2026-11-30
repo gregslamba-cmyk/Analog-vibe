@@ -213,7 +213,7 @@ impl Plugin for GregNlMixer {
             crosstalk: Some(AdjacentCrosstalkMatrix::new(self.params.crosstalk_db.value() as f64, sr)),
             summer: Some(VirtualEarthSummer::new(MAX_CHANNELS, sr)),
             comp_env: 0.0, psu_sag: self.params.psu_sag_amount.value() as f64,
-            output_transformer: Some(create_transformer(TransformerModel::MarinairLo1166, sr)),
+            output_transformer: Some(create_transformer(TransformerModel::GregDiscreteTfmMuLow, sr)),
         };
         for i in 1..MAX_BUSES { self.buses[i] = MasterBus::default(); }
         self.metering.begin_block();

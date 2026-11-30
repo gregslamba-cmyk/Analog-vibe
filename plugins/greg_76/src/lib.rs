@@ -49,35 +49,35 @@ impl Revision {
     /// Returns the input transformer for this revision.
     fn input_transformer(&self) -> Option<TransformerModel> {
         match self {
-            Revision::RevA => Some(TransformerModel::UtcO12), // Bluestripe input transformer
+            Revision::RevA => Some(TransformerModel::GregDiscreteTfmBroadbandA), // Bluestripe input transformer
             Revision::RevD | Revision::RevE | Revision::RevF => None, // No input transformer in LN/Rev F
-            Revision::AllButtons => Some(TransformerModel::UtcO12), // Same as Rev A
+            Revision::AllButtons => Some(TransformerModel::GregDiscreteTfmBroadbandA), // Same as Rev A
         }
     }
 
     /// Returns the JFET model for the gain reduction element.
     fn jfet_model(&self) -> SolidStateModel {
         match self {
-            Revision::RevA => SolidStateModel::Fet2n5457, // Warm JFET
-            Revision::RevD | Revision::RevE => SolidStateModel::Fet2n5457, // Low-noise JFET
-            Revision::RevF => SolidStateModel::Fet2n5457, // Same JFET, different circuit
-            Revision::AllButtons => SolidStateModel::Fet2n5457,
+            Revision::RevA => SolidStateModel::GregDiscreteFetWarm, // Warm JFET
+            Revision::RevD | Revision::RevE => SolidStateModel::GregDiscreteFetWarm, // Low-noise JFET
+            Revision::RevF => SolidStateModel::GregDiscreteFetWarm, // Same JFET, different circuit
+            Revision::AllButtons => SolidStateModel::GregDiscreteFetWarm,
         }
     }
 
     /// Returns the output stage tube/solid-state model.
     fn output_stage(&self) -> (Option<TubeModel>, Option<SolidStateModel>) {
         match self {
-            Revision::RevA => (Some(TubeModel::Ecc83_12ax7), Some(SolidStateModel::Neve2n3055Bc108)), // Class A output
+            Revision::RevA => (Some(TubeModel::Ecc83_12ax7), Some(SolidStateModel::GregDiscreteClassA)), // Class A output
             Revision::RevD | Revision::RevE => (Some(TubeModel::Ecc83_12ax7), None), // LN uses tube output
-            Revision::RevF => (None, Some(SolidStateModel::Api2520)), // Push-pull Class AB
-            Revision::AllButtons => (Some(TubeModel::Ecc83_12ax7), Some(SolidStateModel::Neve2n3055Bc108)), // Saturated Class A
+            Revision::RevF => (None, Some(SolidStateModel::GregDiscreteOpAmpA)), // Push-pull Class AB
+            Revision::AllButtons => (Some(TubeModel::Ecc83_12ax7), Some(SolidStateModel::GregDiscreteClassA)), // Saturated Class A
         }
     }
 
     /// Returns the output transformer model.
     fn output_transformer(&self) -> TransformerModel {
-        TransformerModel::UtcA10 // All revisions use UTC A10 output
+        TransformerModel::GregDiscreteTfmBroadbandB // All revisions use GregDiscreteTfmBroadbandB output
     }
 
     /// Returns true if this revision has the All-Buttons aggressive behavior.
@@ -419,8 +419,8 @@ impl Default for GregFet76 {
                     create_transformer(model, 48000.0)
                 })
             }),
-            output_transformers: array::from_fn(|_| create_transformer(TransformerModel::UtcA10, 48000.0)),
-            jfet_stages: array::from_fn(|_| SolidStateStage::new(SolidStateModel::Fet2n5457, 48000.0)),
+            output_transformers: array::from_fn(|_| create_transformer(TransformerModel::GregDiscreteTfmBroadbandB, 48000.0)),
+            jfet_stages: array::from_fn(|_| SolidStateStage::new(SolidStateModel::GregDiscreteFetWarm, 48000.0)),
             output_tubes: array::from_fn(|_| None),
             output_solid_states: array::from_fn(|_| None),
             ac_couplings: array::from_fn(|_| AcCoupling::default()),

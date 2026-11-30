@@ -414,7 +414,7 @@ impl Plugin for GregChild {
             // Initialize physical analog stages
             self.thermal_drift.configure(self.sample_rate as f64);
             for tx in &mut self.output_transformers {
-                *tx = create_transformer(TransformerModel::UtcA10, self.sample_rate as f64);
+                *tx = create_transformer(TransformerModel::GregDiscreteTfmBroadbandB, self.sample_rate as f64);
             }
         }
         initialized

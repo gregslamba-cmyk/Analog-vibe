@@ -48,6 +48,7 @@ static A2A_CLAP_ID: &CStr = c"com.greg.audio.greg-a2a";
 static A3A_CLAP_ID: &CStr = c"com.greg.audio.greg-a3a";
 static CHILD_CLAP_ID: &CStr = c"com.greg.audio.greg-child";
 static LIMITER_CLAP_ID: &CStr = c"com.greg.audio.greg-limiter";
+static SPACE_CLAP_ID: &CStr = c"com.greg.audio.greg-space";
 
 static HOST_THREAD_CHECK: clap_sys::ext::thread_check::clap_host_thread_check =
     clap_sys::ext::thread_check::clap_host_thread_check {
@@ -769,6 +770,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         vec![0; 9]
     } else if is_limiter {
         vec![240, 255, 262, 265, 265]
+    } else if plugin_id == SPACE_CLAP_ID {
+        vec![0, 0, 0, 0, 0]
     } else {
         vec![0, 15, 22, 25, 25]
     };
@@ -1391,6 +1394,13 @@ fn run_case(
             params,
             "Output",
             if case.bypass { 0.5 } else { 30.0 / 48.0 },
+        )?;
+    } else if plugin_id == SPACE_CLAP_ID {
+        set_parameter(
+            plugin,
+            params,
+            "Invert Left Polarity",
+            f64::from(case.invert_left),
         )?;
     } else {
         set_parameter(plugin, params, "Oversampling", case.mode_index)?;

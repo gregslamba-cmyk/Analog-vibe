@@ -363,7 +363,7 @@ impl Default for GregDbx165 {
             sample_rate: 0.0,
             telemetry: GuiTelemetry::new(true),
             output_stages: array::from_fn(|_| SolidStateStage::new(
-                SolidStateModel::Dbx202GoldCan,
+                SolidStateModel::GregDiscreteVcaGold,
                 48_000.0,
             )),
             analog_variance: AnalogVariance::from_seed(0xAA_BB_CC_DD, 0.02, 0.001, 0.0),

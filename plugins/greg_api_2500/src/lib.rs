@@ -403,7 +403,7 @@ impl Default for GregApi2500 {
             sample_rate: 0.0,
             telemetry: GuiTelemetry::new(true),
             output_stages: array::from_fn(|_| SolidStateStage::new(
-                SolidStateModel::Api2520,
+                SolidStateModel::GregDiscreteOpAmpA,
                 48_000.0,
             )),
             analog_variance: AnalogVariance::from_seed(0x24_68_02_46, 0.02, 0.001, 0.0),

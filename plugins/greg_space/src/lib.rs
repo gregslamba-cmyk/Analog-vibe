@@ -35,13 +35,14 @@ const MAX_DRY_DELAY: usize = 256;
 
 
 
-#[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
+#[derive(Enum, Debug, PartialEq, Eq, Clone, Copy, Default)]
 enum ReverbAlgorithm {
     #[id = "booth"]
     #[name = "Booth"]
     Booth,
     #[id = "room"]
     #[name = "Room"]
+    #[default]
     Room,
     #[id = "chamber"]
     #[name = "Chamber"]
@@ -57,11 +58,7 @@ enum ReverbAlgorithm {
     Cathedral,
 }
 
-impl Default for ReverbAlgorithm {
-    fn default() -> Self {
-        ReverbAlgorithm::Room
-    }
-}
+
 
 #[derive(Params)]
 struct GregSpaceParams {
@@ -140,7 +137,7 @@ impl Default for GregSpaceParams {
             high_cut: FloatParam::new("High Cut", 20000.0, FloatRange::Linear { min: 1000.0, max: 20000.0 })
                 .with_unit(" Hz"),
             freeze_tail: BoolParam::new("Freeze Tail", false),
-            output_trim: FloatParam::new("Output Trim", 0.0, FloatRange::Linear { min: -24.0, max: 24.0 })
+                        output_trim: FloatParam::new("Output Trim", 0.0, FloatRange::Linear { min: -24.0, max: 24.0 })
                 .with_unit(" dB"),
             bypass: BoolParam::new("Bypass", false),
             channel_setup: CommonChannelParams::default(),
