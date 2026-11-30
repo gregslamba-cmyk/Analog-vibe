@@ -216,3 +216,8 @@ Plugin multi-stadio all-in-one calibrati per strumento, costruiti combinando pre
 - **`greg_drums`:** Catena batteria/bus (Preamp console, Transient Punch, compressione parallela VCA/FET, EQ Sub/Crack & Tape Saturation).
 - **`greg_bass`:** Catena basso elettrico/synth (Preamp DI, Sub-Harmonic Synth, compressione Opto + VCA, EQ low-end & saturazione valvolare/nastro con crossover).
 - **`greg_guitar`:** Catena chitarra (Preamp Classe A, compressione morbida, EQ armonico, saturazione nastro/trasformatore & apertura stereo).
+
+### Sistemi Multi-Banda Dinamici & Host CLAP per Banda
+- **`greg_analog_xover` (`Analog-Vibe`):** Crossover dinamico analogico (6/12/18/24 dB/oct stile console con rotazione di fase musicale, tagli dinamici, trasformatore/saturazione per banda e catena libera di plugin CLAP su ogni banda con PDC automatico).
+- **`greg_digital_xover` (`Digital-Vibe`):** Crossover dinamico digitale da Mastering & Elettronica (Linkwitz-Riley fino a 96 dB/oct, Linear-Phase FIR a somma piatta, Mid/Side per banda, tagli dinamici ultra-rapidi e catena libera di plugin CLAP su ogni banda con PDC al campione).
+- **`greg_ambient_designer` (`Digital-Vibe` / `Creative-Vibe`):** Modellatore acustico fisico 3D (stanze, chiese, boschi, colonne e materiali assorbenti) alimentato da `acoustic_room_modeler.rs` in `core-dsp`.

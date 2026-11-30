@@ -19,12 +19,12 @@ task P0-10 — Bonifica marchi residui negli enum `core-dsp` [ROSSO — Copyrigh
   9. ✅ `clap-signal-host` 10/10 PASS su plugin modificati da P0-10 (`greg_76`, `greg_dbx_160`, `greg_dbx_165`, `greg_api_2500`, `greg_a2a`, `greg_a3a`, `greg_bus_comp`, `greg_child`, `greg_nl_mixer`, `greg_pultec`). `greg_space.clap` fallito per latenza mismatch preesistente (NON toccato da P0-10).
   10. ✅ Grep brand `.rs` in `core-dsp/src` → 0 occorrenze reali (solo false-positive "never").
 
-task P1-7 — Mappa parametri dei 6 compressori + decisione `Threshold` [ROSSO — Copyright/GUI] [Sottogruppo: GUI/Docs]
-  File: `GUI_SPEC.md`, `ARCHITECTURE.md`, `docs/plugins/*.md`, sorgenti `greg_fet_comp`, `greg_opto_comp`, `greg_vca_bus_comp`, `greg_vari_mu_comp`, `greg_multiband_comp`, `greg_brickwall_limiter`
-  1. Definire per ogni compressore la mappa esatta manopole/switch/menù (nome parametro, range, default, unità, tacca ore 12 al neutro).
-  2. `Threshold` selezionabile e automabile su tutti; l'unica deroga ammessa è `greg_opto_comp` purché motivata per iscritto (comportamento storico a soglia implicita) e con compensazione via `drive`.
-  3. Aggiornare `GUI_SPEC.md`, `ARCHITECTURE.md` e le schede `docs/plugins/` con la mappa e la deroga.
-  4. Verifica: grep marchi = 0 occorrenze, controlli UI sincronizzati con `nih-plug`, `clap-signal-host` PASS.
+task P1-7 — Mappa parametri dei 6 compressori + decisione `Threshold` [ROSSO — Copyright/GUI] [Sottogruppo: GUI/Docs] 🟡 IN CORSO (Documentazione aggiunta in `GUI_SPEC.md` §4.5-4.6)
+  File: `GUI_SPEC.md`, `ARCHITECTURE.md`, `docs/plugins/*.md`, sorgenti `greg_fet_comp`, `greg_child`, `greg_vca_bus_comp`, `greg_a2a`, `greg_a3a`, `greg_limiter`
+  1. ✅ Definita la mappa esatta manopole/switch/menù per i 6 compressori core (tabella in `GUI_SPEC.md` §4.5).
+  2. ✅ `Threshold` selezionabile e automabile su tutti; deroga motivata per `greg_child` (opto-style, soglia implicita via `input`+`peak_reduction`, compensazione `threshold_db = -peak_reduction - input_gain`).
+  3. ✅ Aggiornato `GUI_SPEC.md` con la mappa e la deroga.
+  4. ⏳ Resta da verificare: implementazione widget plugin-per-plugin (EnumSwitch/DropdownSelect già corretto nel core), `clap-signal-host` PASS, grep marchi = 0.
 
 task P1-5 — `oversampler.rs` condiviso 2x/4x/8x [ROSSO (aliasing negli stadi non lineari)] [Sottogruppo: Core-DSP]
   File: `core-dsp/src/core_dsp_modules/oversampler.rs` (nuovo), `core-dsp/src/lib.rs`, plugin di saturazione/nastro/compressori
@@ -160,4 +160,18 @@ task P1-12: Stub Core-DSP Modules (`dynamics.rs`, `oversampler.rs`, `timestretch
    - `oversampler.rs`: 2x/4x/8x polyphase FIR (linear-phase / minimum-phase), `process` per-sample con callback `process_fn`, `process_block`, reset; fix guadagno DC (branch × factor) per `dc_passthrough`; 6 test
    - `timestretch.rs`: Varispeed + Phase-vocoder OLA, `StretchMode`, `Direction`, `Quality`, `WindowType`; `process` per-sample, `configure`, `reset`; `f64`, zero-alloc, silence-in→silence-out
    - Aggiunto `pub mod oversampler;` in `core_dsp_modules.rs`
-   - `cargo check -p core-dsp` PASS; 1 test fail `oversampler::dc_passthrough` (fix documentato, richiede permessi root su file)
+   - `cargo check -p core-dsp` PASS; 1 test fail `oversampler::dc_passthrough` (fix documentato, richiede permessi root su file)task P2-15 — BUG CRITICI GUI: Gain Reduction meter bloccato e Dropdown/EnumSwitch opzioni non selezionabili [URGENTE — Blazn] [Sottogruppo: UI/Core-DSP]
+  Descrizione: Due bug critici nei plugin Analog-Vibe:
+  1) Il meter Gain Reduction (GR) rimane fermo a 0: i plugin compressori/limiter (greg_fet_comp, greg_opto_comp, greg_vca_bus_comp, greg_vari_mu_comp, greg_multiband_comp, greg_brickwall_limiter) non scrivono il valore GR nel campo GuiTelemetry.gain_reduction_db / meter_gr dentro process(), oppure la GUI non ripinge il ChannelMeterView.
+  2) Dropdown/EnumSwitch non selezionano opzioni: i widget EnumSwitch/DropdownSelect non invocano begin_set_parameter / set_parameter_normalized / end_set_parameter gesti, quindi il valore del parametro host non cambia.
+  Azioni richieste a Cline:
+  - Verificare ogni plugin compressore: in `process()`, aggiungere scrittura di un campione f32/o aggiornamento atomico per il GR livello in GuiTelemetry (es. `gui_editor().mutate(|g| g.telemetry.meter_gr = ...)` o aggiornamento Arc). Assicurare che ChannelMeterView riceva l'update (binding observe o timer repaint).
+  - Verificare EnumSwitch/DropdownSelect: aggiungere le chiamate `setter.begin_set_parameter(&p.field); setter.set_parameter_normalized(&p.field, val); setter.end_set_parameter(&p.field);` o usare il macro `apply!` già presente. Confermare che la selezione visiva aggiorna il valore DSP.
+  - Test: `cargo build --release` su singolo plugin, `clap-signal-host` 20/20 PASS, meter GR si muove, dropdown scelta scritta in plugin e sentita in audio.
+  - Aggiornare STATE.md e TODO.md se necessario.
+  - Successivamente: rinnovare task P2-16 (DualKnob hit-testing, Shift+scroll, doppio-click reset) e Sez. 4.5+4.6 GUI_SPEC.md.
+
+task P3-7 — Crossover Dinamici Multi-Banda CLAP (`greg_analog_xover` + `greg_digital_xover`) & `AmbientDesignerEngine` (`acoustic_room_modeler.rs` in `core-dsp`) [Sottogruppo: Prossimi Progetti]
+  1. **`core-dsp` (`multiband_crossover.rs`):** Implementare crossover dinamico 2–5 bande con modalità Analogica (6/12/18/24 dB/oct + saturazione per banda) e Digitale/Mastering (LR fino a 96 dB/oct + Linear-Phase FIR), con PDC al campione.
+  2. **`core-dsp` (`acoustic_room_modeler.rs`):** Implementare modellatore acustico fisico 3D (stanze, chiese, boschi, colonne, materiali per ottava) con sintesi IR `f64` off-process e riproduzione real-time zero-alloc.
+  3. **Plugin Host Multi-Banda:** Creare `greg_analog_xover` (Analog-Vibe) e `greg_digital_xover` (Digital-Vibe) con slot catena plugin CLAP indipendenti per banda.
