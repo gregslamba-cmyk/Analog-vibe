@@ -28,6 +28,7 @@ members = [
     "plugins/greg_nl_ch",
     "plugins/greg_nl_mixer",
     "plugins/greg_bay",
+    "plugins/greg-class-a-preamp",
     "plugins/greg_space",
     "plugins/greg_tape",
 ]

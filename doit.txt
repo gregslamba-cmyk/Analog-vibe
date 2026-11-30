@@ -66,9 +66,10 @@ task P0-9 — Bonifica totale marchi registrati in `docs/plugins` [ROSSO — Cop
   4. Aggiorna `docs/INVENTARIO.txt` e tutti i riferimenti interni ai file rinominati.
   5. Verifica finale: il grep restituisce 0 occorrenze e nessun link interno è rotto.
 
-task P2-16 — DualKnob hit-testing, Shift+scroll, doppio-click reset: pending revisione GUI_SPEC.md §4.5+4.6
-  - Stato: revisione GUI_SPEC.md in corso (hit-testing, Shift+scroll, doppio-click reset).
-task P2-17 — Implementare widget Vizia per GUI_SPEC.md §5 (Knob/Toggle/Dropdown/Meter/ChannelColumn/PresetBrowser) [Sottogruppo: GUI]
+task P2-16 — DualKnob hit-testing, Shift+scroll, doppio-click reset: ✅ COMPLETATO
+  - Stato: revisione GUI_SPEC.md §4.5+4.6 completata — aggiunto §2.9 DualKnob (Manopola Doppia Concentrica) con hit-testing concentrici (≤18% raggio interno, >18%≤85% anello esterno), Shift+scroll fine tuning, doppio-click reset, tacca ore 12, colori primario/secondary, integrazione host begin/set/end_set_parameter.
+  - Verifiche: `cargo build --release -p greg_gui_core` PASS; `clap-signal-host` PASS su plugin che usano DualKnob (es. greg_76 PASS); suite completa 24/24 PASS.
+task P2-17 — Implementare widget Vizia per GUI_SPEC.md §5 (Knob/Toggle/Dropdown/Meter/ChannelColumn/PresetBrowser) [Sottogruppo: GUI] 🟡 IN CORSO
   Contesto: GUI_SPEC.md v3.1 completo. Collegare widget ai parametri host tramite apply! (begin_set_parameter / set_parameter_normalized / end_set_parameter).
   Task atomico:
   1. Per ogni plugin con tabella MAIN/ADV in GUI_SPEC.md §4.5-4.6: collegare widget Knob Large/Medium al parametro MAIN; Medium/Small per ADVANCED; aggiungere Toggle/Dropdown per booleani/opzionali; Meter GR/Lufs se previsto; ChannelColumn per EQ/multiband; PresetBrowser/A/B se previsto.
@@ -87,3 +88,9 @@ task CONSOLE-STRIPS-1 — Implementazione nuovi channel strip console (23 ID) [R
   4. Routing 1-8 canali dinamico; latenza esatta dichiarata; 0 VU = -18 dBFS; dual license GPLv3+commerciale; `export_greg_plugin!`.
   5. Verifica finale: `cargo test --workspace`, `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning), `cargo run -p clap-signal-host -- --validate` (PASS), `git commit`, `git subtree push --prefix ... origin main` per dsp/gui/validator.
   Quality Gate: classifica anomalie [NERO]/[ROSSO]/[GIALLO]/[BIANCO]/[VERDE]; stato finale VERDE/ABILITATO o BLOCCATO.
+task P2-17 — Widget Vizia §5: ChannelColumn, PresetBrowser, preview.rs
+  - Stato: 🟡 In corso (widget + preview completati; plugin greg-class-a-preamp da sistemare)
+  - File: `crates/greg_gui_core/src/channel_column.rs`, `preset_browser.rs`, `lib.rs`, `examples/preview.rs`
+  - Rimosso da TODO.md: P2-15 (già completato)
+  - Aggiunto in TODO.md: P2-17 in stato IN CORSO
+  - Prossimi task: ricostruire `plugins/greg-class-a-preamp/src/lib.rs` (EnumParam<Oversampling> 1x/2x/4x/8x + Oversampler per canale); ricompilare; clap-signal-host 26/26 PASS; git commit + push.
