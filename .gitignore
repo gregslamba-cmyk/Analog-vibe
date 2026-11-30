@@ -1,5 +1,10 @@
-al/target/
-/plugins/greg-fet/.git/
-/target
-/dist
-/.cache
+# AI / documentation files - keep repo clean
+STATE.md
+ARCHITECTURE.md
+GUI_SPEC.md
+.clinerules
+**/TODO.mdtarget/
+**/target/
+*.so
+*.clap
+*.vst3
