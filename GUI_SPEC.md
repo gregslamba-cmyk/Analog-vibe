@@ -3,21 +3,16 @@
 **Stile:** Hardware Moderno Piatto 2D Ibrido (Analog Vintage Pastello + Pulizia Digitale).
 
 ## 0. FILOSOFIA & CONTESTO
-L'interfaccia deve avere un'anima **analogica vintage** (pannellli in pastello anni '70/80, manopole fisiche, meter a lancetta) ma con la **pulizia e precisione del digitale moderno** (preset browser, analyzer ad alta risoluzione, layout chirurgico). 
-Nessun effetto finto 3D, bevel esagerati o wood-panel kitsch. Tutto è piatto, pulito, con ombre soft e colori pastello desaturi che richiamano l'hardware anni '70 (Moog, Roland, Oberheim, Neve, API, Telefunken). 
-I plugin digitali ( EQ chirurgici, limiter, metering ) usano un approccio "Modern Clean" con pannellli scuri e accenti neon soft, mantenendo la coerenza con il sistema.
+L'interfaccia deve avere un'anima **analogica vintage** (pannelli in pastello anni '70/'80, manopole fisiche, meter a lancetta) ma con la **pulizia e precisione del digitale moderno** (browser preset, analyzer ad alta risoluzione, layout chirurgico). Nessun effetto finto 3D, bevel esagerati o wood-panel kitsch. Tutto è piatto, pulito, con ombre soft e colori pastello desaturi che richiamano l'hardware anni '70 (console da studio, outboard valvolare/discreto e sintetizzatori anni '70). I plugin digitali (EQ chirurgici, limiter, metering) usano un approccio "Modern Clean" con pannelli scuri e accenti neon soft, mantenendo la coerenza con il sistema.
 
 ## 1. SISTEMA DI COLORI (VINTAGE PASTEL PALETTE)
-Palette pastello desaturata che richiama l'hardware analogico vintage (Moog, Roland, Oberheim) ma con sfondo scuro per comfort visivo e contrasto.
-
 ### 1.1 Palette Base
 - **Panel Base (hardware scuro):** `#1A1D23` (grigio antracite bluastro)
 - **Panel Alto (racks):** `#20232A` (leggermente più chiaro)
-- **Panel Vintage Color (accents sezioni):** 
-  - **Crema:** `#E8DCC8` (pannellli valvolari)
-  - **Salvia:** `#A8B5A0` (sezioni EQ)
-  - **Pesca:** `#D4A373` (sezioni calde)
-  - **Lavanda:** `#B8B0C8` (sezioni modulazione)
+- **Crema (pannelli valvolari):** `#E8DCC8`
+- **Salvia (sezioni EQ):** `#A8B5A0`
+- **Pesca (sezioni calde):** `#D4A373`
+- **Lavanda (sezioni modulazione):** `#B8B0C8`
 - **Testo Primario:** `#E5E1D8` (bianco caldo)
 - **Testo Secondario:** `#8A8F98` (grigio soft)
 - **OLED / Display:** `#0D0F14` (nero bluastro)
@@ -33,149 +28,145 @@ Palette pastello desaturata che richiama l'hardware analogico vintage (Moog, Rol
 - **Meter Scale Bg:** `#141619` (nero meter)
 - **Meter Scale Line:** `#5A5E65` (linee scala)
 - **Meter Needle:** `#E5A93B` (ago ambra)
-- **Knob Indicator:** `#E5A93B` (tacca ore 12)
-- **Switch Metal:** `#8A8F98` (levetta)
-- **Switch LED On:** `#6BCF7F` (verde)
-
-### 1.3 Stati
-- **Hover:** `rgba(229, 169, 59, 0.15)` (overlay ambra soft)
-- **Disabled:** `rgba(138, 143, 152, 0.4)` (grigio traslucido)
-- **Active/Pressed:** `rgba(229, 169, 59, 0.25)` (ambra più intenso)
-- **Focus Ring:** `#3BC7E5` (ciano 2px)
+- **Knob Indicator (tacca ore 12):** `#E5A93B`
+- **Switch Metal:** `#8A8F98`
+- **Switch LED On:** `#6BCF7F`
+- **Switch LED Off:** `#4A4E55`
 
 ## 2. SISTEMA DI WIDGET (VIZIA)
 
 ### 2.1 Manopole (Knobs)
 - **Large Knob (64px):** per controlli principali (Input, Output, Mix, Threshold, Ratio)
-  - **Base:** cerchio `#2A2E35` con bordo `#3A3E45`
+  - **Base:** cerchio `#2A2E35` con bordo `#3A3E45`, border-radius 14px
   - **Indicatore:** tacca 3px `#E5A93B` centrata ore 12
-  - **Track:** arco 270° (da -135° a +135°) con highlight `#E5A93B` per valore
-  - **Stati:** hover overlay ambra, disabled grigio traslucido
-  - **Bipolare:** tacca ore 12 = default, track da centro
+  - **Track:** arco 270° (da -135° a +135°) con highlight `#E5A93B` per valore corrente
+  - **Stati:** hover overlay ambra `rgba(229,169,59,0.15)`, disabled grigio traslucido `rgba(138,143,152,0.4)`, pressed ambra `rgba(229,169,59,0.25)`
+  - **Bipolare:** valore default = centro (tacca 12); track 270° da -135° a +135°
 - **Medium Knob (48px):** per EQ freq/Q/gain, filtri, drive
-  - Stessa base Large, diametro ridotto
-  - Track 270° con highlight
-- **Small Knob (36px):** per parametri avanzati, Q, freq, pan
-  - Base `#2A2E35`, indicatore 2px
-  - Track 270° minimale
+  - Stessa base Large, diametro ridotto; track 270° con highlight
+- **Small Knob (32px):** per parametri secondari (Output trim, etc.)
+  - Base `#2A2E35`, bordo `#3A3E45`, indicatore tacca 2px `#E5A93B`
+  - Track 270° ridotto a 200° per piccoli range
 
-### 2.2 Slider (Fader)
-- **Fader Scanalato (verticale, 120px):** 
-  - **Slot:** `#141619` con scanalature `#2A2E35`
-  - **Cap:** rettangolo 24x16px `#3A3E45` con tacca `#E5A93B`
-  - **Track:** fill `#E5A93B` per valore
-  - **Stati:** hover cap `#4A4E55`, disabled grigio
+### 2.2 Fader Verticali
+- **Altezza 200px**, base `#2A2E35`, track `#3A3E45`
+- Maniglia `#E5A93B` con altezza proporzionale al valore
+- Etichette alto/basso in testo secondario `#8A8F98`
+- Stati hover/pressed con overlay ambra
 
-### 2.3 Switch (Levetta)
-- **Toggle Levetta (orizzontale, 40x20px):**
-  - **Base:** `#2A2E35` con bordo `#3A3E45`
-  - **Levetta:** metallo `#8A8F98` con ombra soft
-  - **LED On:** `#6BCF7F` (verde) a destra
-  - **LED Off:** `#141619` (spento) a sinistra
-  - **Stati:** hover base `#3A3E45`, disabled grigio
+### 2.3 Toggle Switch / Levetta
+- **Base:** rettangolo `#2A2E35` alto 32px, larghezza 80px, border-radius 16px
+- **Maniglia:** cerchio `#E5A93B` diametro 24px, traslato a sinistra/right per stato ON/OFF
+- **LED integrato:** piccolo quadrato `#6BCF7F` a destra quando ON
+- **Stati:** hover leggero, disabled traslucido
 
-### 2.4 Bottoni (Pill Button)
-- **Pill Button (80x28px):**
-  - **Base:** `#2A2E35` con bordo `#3A3E45`, border-radius 14px
-  - **Testo:** `#E5E1D8` 11px
-  - **LED:** `#6BCF7F` (on) / `#141619` (off)
-  - **Stati:** hover `#3A3E45`, pressed `#1A1D23`
+### 2.4 DropdownSelect / EnumSwitch
+- **Sfondo:** `#2A2E35`, bordo `#3A3E45`
+- **Opzioni:** testo `#E5E1D8`, altezza riga 28px
+- **Selezione:** highlight ambra `#E5A93B` su elemento scelto
+- **Comportamento:** deve invocare `begin_set_parameter / set_parameter_normalized / end_set_parameter` (o macro apply!) per sincronizzare il valore host.
 
-### 2.5 Dropdown (Pillola)
-- **Dropdown Select (100x28px):**
-  - **Base:** `#2A2E35` con bordo `#3A3E45`, border-radius 14px
-  - **Testo:** `#E5E1D8` 11px
-  - **Freccia:** `#8A8F98` a destra
-  - **Menu:** `#1A1D23` con items `#E5E1D8`, hover `#E5A93B`
+### 2.5 Meter GR (Gain Reduction)
+- **Barra piana** altezza 24px, sfondo `#141619`, linea scala `#5A5E65`
+- **Ago** colore `#E5A93B`, tipologia analogica a lancetta
+- **Aggiornamento:** in `process()` via `GuiTelemetry.meter_gr = gr_db;` (o atomico equivalente)
+- **Peak-hold:** 1 secondo, poi rientro
 
-### 2.6 Meter Analogici
-- **Meter a Lancetta (diametro 80-120px):**
-  - **Faccia:** `#141619` (nero)
-  - **Scala:** archi concentrici `#5A5E65` con tick 0/-3/-6/-12/-20 dB
-  - **Ago:** `#E5A93B` 2px, pivot `#3A3E45`
-  - **LED Over:** `#E55353` (rosso) top
-  - **Stati:** ago fluido, disabled静止
+### 2.6 Channel Meter / Vu Meter
+- **Barre multiple** (sinistra/destra) altezza variabile, colore verde `#6BCF7F` per segnale, rosso `#E55353` per clip
+- **Modalità:** bar o spettro ridotto, aggiornamento 30 fps
 
-### 2.7 Meter Digitali (Barre)
-- **Barra GR/LUFS (verticale, 200px):**
-  - **Bg:** `#141619`
-  - **Fill GR:** `#E55353` (rosso) da top
-  - **Fill LUFS:** `#6BCF7F` (verde) da bottom
-  - **Grid:** `#2A2E35` linee
-  - **Peak Hold:** `#F0C75E` (giallo) 2px
+### 2.7 Goniometro / Correlation Meter
+- **Cerchio** `#2A2E35` con linee diagonali
+- **Area centrale** verde `#6BCF7F` per correlazione positiva, rosso `#E55353` per negativa
+- **Indicatore** piccola tacca ore 12 per riferimento zero
 
-## 3. LAYOUT GENERALE (UNIVERSALE)
-Finestra 1200x800px (scalabile). 
-- **Top Bar (60px):** 
-  - SX: Logo "GREG AUDIO" (font sans-serif bold, `#E5E1D8`)
-  - Centro: Preset Browser dropdown + A/B/C/D tabs + Copy/Paste/Save Default (pill buttons)
-  - DX: Metering numerico LUFS/True-Peak/GR (font mono, `#3BC7E5`)
-- **Main Area (620px):** 
-  - Pannelllo principale `#1A1D23` con sezioni color pastello
-  - Griglia 12 colonne, gap 10px, padding 20px
-  - Knob Large/Medium allineati, meter a lancetta posti sopra sezioni
-- **Advanced Panel (scomparso, 120px):** 
-  - Toggle "+ADV" in top bar apre pannello bottom `#20232A`
-  - Controlli: Oversampling, Drift, Crosstalk, Channel Setup, Knee, Bypass, Polarity
-- **Status Bar (20px):** 
-  - Sampling rate, buffer size, latency, CPU (font mono 9px `#8A8F98`)
+### 2.8 Preset Browser & A/B Compare
+- **Lista** a scomparsa con anteprima waveform ridotta
+- **Bottone A/B** con stato evidenziato ambra
+- **Bottoni Save Default, Load** con icone semplici
 
-## 4. LAYOUT PER PLUGIN (20 IMPLEMENTATI + PIANIFICATI)
+## 3. LAYOUT WIDGET PER PLUGIN (TABLE)
+Ogni plugin espone due gruppi di parametri: **MAIN** (controlli essenziali per il fonico, manopole Large/Medium) e **ADVANCED** (tarature interne, drift, crosstalk, oversampling, Channel Setup). Di seguito la mappa completa tratta da `GUI_SPEC.md §4.5‑4.6`.
 
-### 4.1 Compressori (FET, Opto, VCA, Vari-Mu, Multiband, Brickwall)
-- **Layout:** 3 sezioni orizzontali
-  - **SX (Crema `#E8DCC8`):** Input/Output Large knob + Meter a lancetta GR/Riduzione
-  - **Centro (Salvia `#A8B5A0`):** Threshold/Ratio/Attack/Release (Large/Medium knob) + Knee pill
-  - **DX (Pesca `#D4A373`):** Mix/Preset/SC Source/Channel Mode (Medium knob + dropdown)
-- **Advanced:** Oversampling, Drift, SC Listen, SC HPF/LPF/Bell, Polarity L/R, Bypass
-- **Widget:** 4 Large knob, 2 Medium, 1 meter lancetta, 3 pill button, 2 dropdown
+| Plugin | Parametro MAIN (etichetta UI) | Widget Tipo | Parametro ADVANCED (etichetta UI) | Widget Tipo | Note di design |
+|---|---|---|---|---|---|
+| **greg_fet_comp** | Threshold, Ratio, Attack, Release, Make‑up, Input/Output knob | Large Knob / Medium Knob | Oversampling (2x/4x/8x), Knee type (soft/hard), Side‑chain HPF, Channel Setup (Stereo/L‑R) | Small Knob / DropdownSelect | Manopola Large con tacca ore 12, indicatore ambra `#E5A93B`. |
+| **greg_opto_comp** | Threshold, Ratio, Attack, Release, Make‑up | Large Knob / Medium Knob | Mode (Fast/Slow), Link (L/R), Input/Output, Drive (valvolare) | Toggle Switch / Small Knob | Switch per Mode/Link, LED verde `#6BCF7F` quando attivo. |
+| **greg_vca_bus_comp** | Threshold, Ratio, Attack, Release, Make‑up, Link | Large Knob / Fader verticale per Mix | Oversampling, Knee, Side‑chain HPF/Filters, Channel Setup (Mono/Stereo) | DropdownSelect / Small Knob | Fader verticale per Mix, bottoni pill per Bypass. |
+| **greg_vari_mu_comp** | Threshold, Ratio, Attack, Release, Make‑up | Medium Knob | Tube bias, Knee, Auto‑Gain, Channel Setup (Stereo) | Small Knob / Toggle Switch | Manopola Medium, track 270° con highlight ambra. |
+| **greg_multiband_comp** | Threshold (Banda 1‑3), Ratio (Banda 1‑3), Make‑up | Medium Knob (per ciascuna banda) | Crossover Freq (3‑band), Q per banda, Oversampling per banda, Knee, Link, Channel Setup | DropdownSelect / Small Knob per ciascuna banda | colonne verticali per banda (Freq, Gain, Q, Type, Bypass). |
+| **greg_brickwall_limiter** | Ceiling (limite massimo) | Small Knob | Look‑ahead (ms), Oversampling, True‑Peak enable, Channel Setup | DropdownSelect / Small Knob | Manopola Small, indicatore LED rosso `#E55353` per clip. |
+| **greg_passive_eq** | Low‑Freq, Low‑Gain, High‑Freq, High‑Gain | Medium Knob (ciascuna banda) | Q Low/High, Curve type (NAB/CCIR), Input/Output trim | Small Knob | Manopole Medium per ciascuna banda, tacca ore 12. |
+| **greg_console_eq** | Freq, Gain, Q per ciascuna banda (3‑band) | Medium Knob (ciascuna banda) | Type (Peak/LP/HP), M/S per banda, Auto‑Gain | DropdownSelect / Small Knob | Layout a colonne verticali, badge M/S sui controlli. |
+| **greg_surgical_eq** | Freq, Gain, Q, Type (Bell/Notch) per ciascuna banda (4‑band) | Medium Knob (ciascuna banda) | Dynamic per banda (auto‑gain), M/S per banda, Solo per banda, Auto‑Gain globale | Small Knob / Toggle Switch | colonne verticali per banda, curve interattive, focus ring `#3BC7E5`. |
+| **greg_air_eq** | Presence, Aire, Low‑Cut, High‑Cut | Small Knob | Type (Shelf/Peak), Q, Auto‑Gain | Small Knob | Manopole Small, accento lavanda `#B8B0C8`. |
+| **greg_tilt_eq** | Pivot (frequency), Gain, Type (Low‑Shelf/High‑Shelf) | Large Knob | Saturation (transformer), Input/Output trim | Small Knob | Manopola Large, track centrata a ore 12. |
+| **greg_console_channel** | Input Trim, Output Trim, Drive, Mode (Pre/Post) | Large Knob / Medium Knob | Console model (sigla tecnica), Bus crosstalk, Auto‑Gain | DropdownSelect / Small Knob | Manopole Medium, tacca ore 12, indicatori LED ambra. |
+| **greg_console_mixer** | Master Trim, Bus crosstalk, Phase invert | Large Knob / Fader verticale | Mix routing (Mono/Stereo), Oversampling, Metering | DropdownSelect / Fader orizzontale | Layout orizzontale, badge per canali, focus ring ciano `#3BC7E5`. |
+| **greg_tube_saturator** | Drive, Bias, Output trim | Large Knob / Medium Knob | Tube type (Triodo/Pentodo), Even/odd harmonics, Look‑ahead | Small Knob / Toggle Switch | Manopola Large, LED rosso per clip, tacca ore 12. |
+| **greg_transformer_iron** | Input level, Output level, Saturation knob | Medium Knob | Hysteresis curve, Weight harmonics, Frequency weight | Small Knob | track 270°, indicatore ambra `#E5A93B`. |
+| **greg_tape** | Speed (7.5/15/30 ips), Bias, Input trim, Output trim | Medium Knob / Small Knob | EQ curve (NAB/CCIR), Wow/Flutter, Crosstalk, Auto‑Gain | Small Knob / DropdownSelect | badge velocità, LED verde per bias. |
+| **greg_space** | Reverb Time, Early Reflections, Density, Width | Large Knob / Small Knob | Room size, Diffusion, LPF/HPF, M/S, Auto‑Gain | Small Knob / DropdownSelect | layout a colonne per parametri, focus ring ciano. |
+| **greg_chorus_ensemble** | Rate, Depth, Mix, Feedback | Medium Knob | Modulation type (BBD/Analog), Voices (2‑4), Stereo width, Auto‑Gain | Small Knob / Toggle Switch | LED verde per attivo. |
+| **greg_stereo_imager** | Width, Mono‑Maker freq, Phase invert | Small Knob | M/S mode (Joint/Independent), Oversampling, Look‑ahead | Small Knob / DropdownSelect | badge M/S, focus ring. |
+| **greg_meter_suite** | LUFS (Integrated, Momentary, Short‑Term), True‑Peak | Large Knob / Medium Knob (per selezione metrica) | Channel metering (GR bar), Goniometer, Correlation, Scope | Small Knob / Fader verticale | layout pulito, indicatori LED verdi/rossi, tacca ore 12 sui knob. |
 
-### 4.2 EQ (Surgical, Console, Passive, Air, Tilt)
-- **Layout:** Colonne verticali per banda (Surgical EQ)
-  - **Ogni colonna (100px):** Freq (Medium knob), Q (Small knob), Gain (Large knob), Type (dropdown), Solo/Bypass (pill)
-  - **Top:** Analyzer spectrum (200px altezza) con curve interattive
-  - **Bottom:** Output/Gain (Large knob) + M/S toggle + Dynamic EQ pill
-- **Stati:** hover colonna `#E5A93B` overlay, disabled grigio
-- **Widget:** 5 colonne x 4 knob, 5 dropdown, 10 pill, 1 analyzer
+*Nota:* tutti i widget rispettano la **tacca rotativa a ore 12** come valore di default/neutro; le manopole hanno track 270° (da -135° a +135°) eccetto i Small Knob che hanno track 200°. I DropdownSelect e EnumSwitch devono sempre invocare le chiamate `begin_set_parameter / set_parameter_normalized / end_set_parameter` (o macro `apply!`) per sincronizzare il valore host. Zero marchi registrati: usare solo sigle tecniche `greg_*`.
 
-### 4.3 Saturazione & Console (Tube, Transformer, Tape, Console Channel/Mixer)
-- **Layout:** 2 sezioni
-  - **SX (Crema):** Drive/Input (Large knob) + Bias (Medium) + Meter a lancetta THD
-  - **DX (Salvia):** Output/Comp (Large knob) + Mix (Medium) + Type dropdown (Triode/Pentodo/Iron)
-- **Advanced:** Oversampling, Hysteresis %, Analog Drift, PSU Sag, Crosstalk
-- **Widget:** 3 Large knob, 2 Medium, 1 meter, 2 dropdown, 4 pill
+## 4. REGOLA DI DESIGN & QUALITY GATE
+- **Tacca ore 12** su tutte le manopole, indicatore ambra `#E5A93B`.
+- **Palette colori** conforme sezione 1.
+- **EQ a colonne verticali** per plugin multi‑banda (`greg_surgical_eq`, `greg_console_eq`, `greg_multiband_comp`). Ogni colonna: Freq, Gain, Q, Type, Solo/Bypass.
+- **Switch e Dropdown** usano `begin_set_parameter / set_parameter_normalized / end_set_parameter`.
+- **Meter GR** visibile nella barra superiore, aggiornato in `process()` tramite `GuiTelemetry.meter_gr`.
+- **Zero marchi registrati**: grep su nomi commerciali → 0 occorrenze.
+- **Build & test**: `cargo build --release --workspace` → tutti i plugin compilano; `clap-signal-host 20/20 PASS`.
 
-### 4.4 Spazio & Modulazione (Space, Chorus, Imager, Meter Suite)
-- **Layout:** 3 sezioni
-  - **SX (Lavanda `#B8B0C8`):** Decay/Size (Large knob) + Pre-Delay (Medium)
-  - **Centro (Crema):** Modulation (Rate/Depth Medium knob) + Type dropdown
-  - **DX (Salvia):** Mix/Width (Large knob) + Mono-Maker (Small knob) + Goniometro (meter)
-- **Widget:** 4 Large knob, 4 Medium, 2 meter (lancetta + goniometro), 3 dropdown
+## 5. CHECKLIST RAPIDA (copia‑incolla)
+```
+- [ ] Parametri MAIN definiti per ogni plugin (Threshold, Ratio, Attack, Release, Make‑up, Input/Output)
+- [ ] Parametri ADVANCED definiti (Oversampling, Knee, Side‑chain, Channel Setup, ecc.)
+- [ ] Tacca ore 12 su tutte le manopole, indicatore ambra #E5A93B
+- [ ] Palette colori conforme GUI_SPEC.md §1
+- [ ] EQ a colonne verticali per plugin multi‑banda
+- [ ] EnumSwitch/DropdownSelect usano begin/ set/ end_set_parameter
+- [ ] Zero marchi registrati (grep → 0 occorrenze)
+- [ ] clap-signal-host 20/20 PASS su tutti i plugin modificati
+- [ ] STATE.md e TODO.md aggiornati con stato completamento/blocco
+```
 
-### 4.5 Dinamica & Utility (Gate, Limiter, Stereo Imager)
-- **Layout:** 2 sezioni
-  - **SX:** Threshold/Ratio (Large knob) + Meter GR/LUFS (barra verticale)
-  - **DX:** Attack/Release (Medium knob) + Mix/Channel Setup (dropdown)
-- **Widget:** 3 Large knob, 2 Medium, 1 meter bar, 2 dropdown, 3 pill
+## 6. LIBRERIA ESTESA WIDGET & DESIGN SYSTEM PRO (v4 — Multi-Style)
 
-## 5. REGOLE DI IMPLEMENTAZIONE
-- **Griglia:** 12 colonne, gap 10px, padding 20px
-- **Knob:** reattivi, drag verticale, shift per fine, tacca ore 12 default
-- **Meter:** aggiornamento 30fps, smoothing 0.3s, peak hold 1s
-- **Preset:** dropdown con search, A/B/C/D tabs, Copy/Paste, Save Default
-- **Responsive:** scala 0.8x/1.0x/1.2x, layout fluido
-- **Zero Marchi:** solo ID tecnici (es. `greg_fet_comp`), UI label allusive (es. "FET Drive", "Opto Level")
-- **Reattività:** tutti i controlli bidirezionali con host, `begin_set_parameter`/`set_parameter_normalized`/`end_set_parameter`
-- **Stati:** hover, pressed, disabled, focus ring ciano
+### 6.1 I 5 Temi Cromatici per Archetipo (`GuiTheme`)
+1. **`Theme::VintageCream` (Valvolare / Opto / Passive EQ — `greg_a2a`, `greg_a3a`, `greg_child`, `greg_eqp1a`):** Pannello `#E8DCC8`, Card `#DFD1BA`, Bordo `#B8A88E`, Testo `#1E1C1A`, Accento Rame `#D96C4A` + Ottanio `#2F6F6D`.
+2. **`Theme::ConsoleSage` (Channel Strip & Console EQ — `greg_nl_ch`, `greg_nl_mixer`, `greg_73_*`, `greg_32c_*`):** Pannello `#232926`, Card `#2B332F`, Bordo `#4A5750`, Testo `#ECEBE6`, Accento Salvia `#A8B5A0` + Ambra `#E5A93B`.
+3. **`Theme::TapePeach` (Nastro & FET/Saturatori — `greg_tape`, `greg_76`, `greg_exciter`):** Pannello `#1E1B1A`, Card `#282321`, Bordo `#463C38`, Testo `#F2ECE6`, Accento Pesca `#D4A373` + Ambra VU `#E5A93B`.
+4. **`Theme::SpatialLavender` (Riverberi 3D, Ambient Designer, Phase/Mod — `greg_space`, `greg_ambient_designer`, `greg_phase`):** Pannello `#191822`, Card `#22202E`, Bordo `#3A364D`, Testo `#ECEAF2`, Accento Lavanda `#B8B0C8` + Cielo `#7EC8E3`.
+5. **`Theme::ModernSurgical` (Mastering, Surgical EQ, Limiter, Gate, Xover — `greg_surgical_eq`, `greg_limiter`, `greg_gate`, `greg_digital_xover`):** Pannello `#121418`, Card `#181B21`, Bordo `#2A2F3A`, Testo `#F1F5F9`, Accento Ciano `#3BC7E5` + Ambra `#E5A93B`.
 
-## 6. PALETTE VINTAGE PER SEZIONE
-- **Valvolare/Opto:** Crema `#E8DCC8` + ambra `#E5A93B`
-- **EQ/Console:** Salvia `#A8B5A0` + ciano `#3BC7E5`
-- **Saturazione/Drive:** Pesca `#D4A373` + mattone `#D96C4A`
-- **Modulazione/Spazio:** Lavanda `#B8B0C8` + ciano `#3BC7E5`
-- **Metering/Limiter:** Antracite `#1A1D23` + verde `#6BCF7F` + rosso `#E55353`
-
-## 7. FIX P2-16 (TASK PER CLINE)
-- [ ] **P2-16:** Implementare gesture `begin_set_parameter`/`set_parameter_normalized`/`end_set_parameter` in `EnumSwitch` e `DropdownSelect` (plugins `greg_space`, `greg_tape`, `greg_surgical_eq`, `greg_console_eq`, `greg_chorus_ensemble`).
-- [ ] **P2-16:** Verificare scrittura `gain_reduction_db` in `process()` di tutti i compressori (es. `greg_fet_comp`, `greg_vca_bus_comp`, `greg_child`, `greg_a2a`, `greg_a3a`, `greg_bay`, `greg_nl_ch`).
-- [ ] **P2-16:** Aggiungere `schedule_repaint()` dopo `set_gr_and_phase()`.
+### 6.2 Varianti Estetiche dei Controlli (`WidgetStyle`)
+* **Manopole (`KnobStyle` × `Large 64px` / `Medium 48px` / `Small 36px`):**
+  1. `ClassicChickenHead` (puntatore sagomato vintage per selettori a scatti `Ratio`, `IPS`, `Mode`).
+  2. `FlutedConsole` (ghiera zigrinata console anni '70 con **11 tacche radiali** attorno all'arco `270°` e tacca ore 12 ambra).
+  3. `BakeliteSkirted` (corpo largo con gonnellino graduato numerico per `Input`, `Output`, `Threshold`, `Boost/Atten`).
+  4. `ModernRingArc` (corpo satinato scuro + arco luminoso `270°` ad alto contrasto + anello focus su hover).
+  5. `BipolarDetent` (zero centrale a **ore 12** con scatto magnetico morbido e arco simmetrico sinistro/destro).
+* **Bottoni (`ButtonStyle`):**
+  1. `MomentaryPill` (pillola arrotondata `h: 26px` per `Save`, `Load`, `Reset`, `Learn`).
+  2. `LatchingIlluminated` (pulsante console `34x26px` con bordo luminoso e alone LED interno per `Mute`, `Solo`, `Bypass`, `All-Buttons`).
+  3. `SegmentedGroup` (barra compatta multi-scelta `1x|2x|4x|8x`, `Stereo|M/S|Dual`, `A|B`).
+  4. `AdvExpanderButton` (pulsante `+ ADV` / `- ADV` con freccia rotante per espandere/contrarre il cassetto avanzato).
+* **Switch & Selettori (`SwitchStyle`):**
+  1. `MetalToggleBat` (levetta metallica a 2/3 posizioni con base esagonale e LED verde/ambra).
+  2. `SlideRocker` (interruttore a slitta `44x22px` fluido con LED).
+  3. `DropdownPill` (`h: 28px`, popup sopra tutti i layer, selezione diretta con gesture host).
+* **Fader (`FaderStyle`):**
+  1. `ConsoleChannelFader` (`160..220px`, binario incassato, scala dB `+12..−∞`, detent `0 dB`, cap sagomato).
+  2. `MiniHorizontalSlider` (`80..120px`, per `Mix %`, `Wow/Flutter`, `Stereo Width`).
+* **Meter & Display Interattivi (`MeterStyle`):**
+  1. `AnalogVuMeter` (`120x56px`, scala balistica `-20..+3 VU`, zona rossa oltre `0 VU`, ago ambra con inerzia `300 ms`).
+  2. `LedPeakMeter` (multicanale `1..8 ch`, LED segmentati Verde/Giallo/Rosso, Peak-Hold `1.5s`, clip reset).
+  3. `GainReductionMeter` (ago inverso `0..-20 dB` o barra ambra `0..-24 dB` + valore numerico `GR max`).
+  4. `EqSpectrumCurveView` (risposta cumulativa + curve bande colorate + nodi trascinabili + FFT pre/post).
+  5. `GoniometerAndCorrelation` (goniometro XY stereo + barra correlazione fase `-1..+1`).
