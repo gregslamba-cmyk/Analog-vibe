@@ -263,3 +263,10 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
     - **Top:** Transport Bar (`BPM`, `Time Sig`, `DSP Load`); **Left:** Track Headers (`Rec/Mute/Solo/Auto`); **Center:** Timeline Multi-Traccia Audio/MIDI; **Bottom Dock:** Switch rapido tra *Piano Roll / Editor* e *Console Mixer Completo* con fader verticali e Master Bus.
 20. **`Archetype::VocalPitchAndFormantEditor` (`greg_pitch_clean`):**
     - Griglia semitoni verticale con curva pitch continua e blob nota trascinabili per correzione intonazione, formanti e drift.
+
+### 6.3 Widget Specialistici per Strumenti, MPC & DAW (`greg_gui_core`)
+* **`MotorizedDawFader`:** Fader da mixaggio (`220..260px`) con scala logaritmica estesa intorno a `0 dB`, readout numerico dB live, stato touch-automation e meter stereo integrato.
+* **`DrumPadMatrix4x4` (MPC / Groovebox):** 16 pad quadrati retroilluminati per banco (`A/B/C/D`), simulazione velocity (`1..127`) in base alla posizione verticale del clic, nome campione e flash trigger.
+* **`WaveformAndLoopViewer` (Sampler / MPC Chop / DAW Clip):** Forma d'onda ad alta risoluzione con marker trascinabili per `Start`, `End`, `Loop` e `Slice Markers`.
+* **`AdsrEnvelopeGraph` (Synth / Sampler):** Curva interattiva *Attack / Decay / Sustain / Release* con nodi e curvatura trascinabili.
+* **`PianoKeyboardAndRoll` (DAW / Synth / Pitch):** Tastiera virtuale con keyswitch colorati + Piano Roll MIDI con note trascinabili e corsia velocity inferiore.
