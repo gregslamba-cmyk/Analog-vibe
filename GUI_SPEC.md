@@ -170,3 +170,29 @@ Ogni plugin espone due gruppi di parametri: **MAIN** (controlli essenziali per i
   3. `GainReductionMeter` (ago inverso `0..-20 dB` o barra ambra `0..-24 dB` + valore numerico `GR max`).
   4. `EqSpectrumCurveView` (risposta cumulativa + curve bande colorate + nodi trascinabili + FFT pre/post).
   5. `GoniometerAndCorrelation` (goniometro XY stereo + barra correlazione fase `-1..+1`).
+
+## 7. ARCHETIPI DI LAYOUT DEDICATI (`LayoutArchetype`)
+Ogni plugin deve dichiarare uno dei **7 Archetipi Strutturali** seguenti (vietata la griglia generica piatta senza sezioni):
+
+1. **`Archetype::RackCompressor` (`greg_76`, `greg_a2a`, `greg_a3a`, `greg_2500`, `greg_bus_comp`, `greg_child`, `greg_160`, `greg_165`, `greg_gate`, `greg_limiter`):**
+   - **Layout Orizzontale 3 Card:** `[INPUT / THRESHOLD]` (Large 64px) → `[TIMING / RATIO / CHARACTER]` (Medium 48px + Toggle/Segmented) → `[OUTPUT / METERING]` (Large 64px + `AnalogVuMeter` / `LedPeakMeter` IN/OUT + `GainReductionMeter` dedicato).
+   - Cassetto `+ ADV` in basso per *Oversampling*, *Knee*, *Sidechain Filters*, *Drift*, *Crosstalk*, *Channel Setup*.
+2. **`Archetype::ChannelStripVertical` (`greg_nl_ch`, `greg_73_*`, `greg_32c_*`):**
+   - **Striscia Verticale Console (380×720 px o 2 colonne compatte):**
+     - *Modulo 1 (Top — Preamp & Filters):* `Input Gain/Trim` (Large), `HPF / LPF` (Medium), `Console Model` (DropdownPill), tasto luminoso `PHASE`.
+     - *Modulo 2 (Mid — EQ & Dynamics):* `EQ 3-Band` impilato (`High`, `Mid`, `Low` Medium) + `Comp Threshold` + `Output Drive / Line Trim` (stadio d'uscita dedicato).
+     - *Modulo 3 (Bottom — Fader Bay):* `Pan` (`BipolarDetent` ore 12), tasti luminosi `MUTE` (rosso) e `SOLO` (ambra), **`ConsoleChannelFader` verticale (`200px`, scala dB, detent `0 dB`)** affiancato da `LedPeakMeter` stereo.
+3. **`Archetype::ConsoleMixer` (`greg_nl_mixer`):**
+   - **Banco Mixer Multi-Canale Orizzontale (Scrollabile/Paginato 8/16/24 ch + Master Bay fissa a destra):**
+     - *Channel Strips affiancate (`68px` cad.):* Numero canale, `Input Trim` (Small), `Pan` (`BipolarDetent` Small), `Bus Assign` (`SegmentedGroup`), tasti luminosi `M` (rosso) e `S` (ambra), **`ConsoleChannelFader` verticale (`180px`)** + mini `LedPeakMeter`.
+     - *Master Section (Destra, `220px`):* `Summing Topology` & `Console Model` (DropdownPill), `Output Stage Drive` (Large), `Virtual-Earth Headroom`, **`Master Fader` verticale (`200px`)** + doppio `AnalogVuMeter` L/R + `GoniometerAndCorrelation`.
+4. **`Archetype::ParametricEqRack` (`greg_surgical_eq`, `greg_console_eq`, `greg_multiband_comp`):**
+   - **Top:** `EqSpectrumCurveView` interattiva a tutta larghezza (`height: 180px`) con nodi banda trascinabili + analizzatore FFT.
+   - **Bottom:** Colonne verticali affiancate per banda (`Freq` | `Gain` | `Q` | `Filter Type` | `Enable / Solo / M-S`).
+5. **`Archetype::PassiveTubeEq` (`greg_eqp1a`, `greg_massive_eq`, `greg_air_eq`, `greg_tilt_eq`):**
+   - Pannello `Theme::VintageCream` con manopole `BakeliteSkirted` Large per `Boost` e `Attenuation` accoppiate, selettori frequenze `ClassicChickenHead` e `Tube Drive` + `AnalogVuMeter`.
+6. **`Archetype::TapeMachine` (`greg_tape`):**
+   - **Top Bridge:** Doppio `AnalogVuMeter` illuminato (`L / R`) + selettore `Tape Speed (7.5 / 15 / 30 IPS)` e `EQ Curve (NAB / CCIR)`.
+   - **Bottom Deck:** Manopole Large `Input` e `Saturation / Iron`, Medium `Bias`, `Head Bump`, `Wow / Flutter`, `Output`.
+7. **`Archetype::SpatialAndUtility` (`greg_space`, `greg_ambient_designer`, `greg_ms-encoder`, `greg_ms-decoder`, `greg_phase`, `greg_bay`):**
+   - Display centrale dedicato (Pad 2D / Stanza acustica / `GoniometerAndCorrelation` / 4 Slot Patchbay) circondato da card controlli `Theme::SpatialLavender` o `Theme::ModernSurgical`.
