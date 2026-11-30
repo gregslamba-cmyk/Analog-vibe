@@ -121,3 +121,6 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 1. **Separazione dei Ruoli:** Gli agenti su LibreChat (*Studio Director*, *Math/DSP Reviewer*, *GUI Designer*, *Bug Searcher*, *Studio Secretary*) definiscono l'architettura, classificano i bug con il Quality Gate a 5 colori e inseriscono i task in `doit.txt` e nei `TODO.md`. Cline si occupa dell'implementazione Rust, dei test e dei push Git/Subtree.
 2. **Ordine di Priorità Esecutiva:** Cline esegue i task in ordine rigoroso di gravità (`NERO` -> `ROSSO` -> `GIALLO` -> `P0..P3`), rispettando fedelmente le specifiche matematiche e UI approvate dagli agenti.
 3. **Aggiornamento Contesto per LibreChat (OBBLIGATORIO):** Al termine di ogni task, prima di rispondere all'utente, Cline deve aggiornare `doit.txt`, `TODO.md` e `STATE.md` (indicando il nuovo livello colore raggiunto) ed eseguire `./scripts/update_context.sh` affinché `FULL_CONTEXT.md` sia immediatamente leggibile dagli agenti di LibreChat nella chat successiva.
+
+## Regola Anti-Loop su File Corrotti
+- Se `replace_in_file` fallisce per graffe `{ }` sbilanciate o errori di sintassi, è **severamente vietato** usare `sed` riga per riga dal terminale: leggi il file completo e riscrivilo integralmente con `write_to_file` partendo da un modulo funzionante.
