@@ -86,6 +86,23 @@ L'interfaccia deve avere un'anima **analogica vintage** (pannelli in pastello an
 - **Bottone A/B** con stato evidenziato ambra
 - **Bottoni Save Default, Load** con icone semplici
 
+### 2.9 DualKnob (Manopola Doppia Concentrica)
+- **Due anelli concentrici** in un'unica area circolare (diametro Large 64px / Medium 48px):
+  - **Anello esterno** (`primary_param`): controlla il parametro principale (es. Input Gain). Track arco 270° (da -135° a +135°), highlight ambra `#E5A93B`.
+  - **Disco interno** (`secondary_param`): controlla il parametro secondario (es. Output Gain). Track arco 360° completo, highlight blu-acciaio `#5B7FA6`.
+- **Hit-testing preciso** basato sulla distanza dal centro:
+  - Distanza ≤ 18% del raggio → disco interno (secondary_param)
+  - 18% < distanza ≤ 85% del raggio → anello esterno (primary_param)
+  - Oltre 85% → passthrough (nessun parametro catturato)
+- **Interazioni**:
+  - **Click + drag verticale** sull'anello/disco corrispondente → modifica quel parametro
+  - **Shift + drag** → fine tuning (sensibilità 0.1x)
+  - **Scroll mouse** → modifica `primary_param`; **Shift + scroll** → modifica anche `secondary_param` con passo fine
+  - **Doppio-click** sul disco interno → reset `secondary_param` al default (tacca ore 12); doppio-click sull'anello esterno → reset `primary_param` al default
+- **Colori**: primario ambra vintage `#E5A93B`, secondario blu-acciaio `#5B7FA6` (come da codice in `crates/greg_gui_core/src/lib.rs`).
+- **Tacca ore 12** (`#E5A93B`) su entrambi gli anelli come riferimento neutro/neutro.
+- **Integrazione host**: invoca automaticamente `begin_set_parameter / set_parameter_normalized / end_set_parameter` tramite `ParamWidgetBase` per sincronizzazione bidirezionale con i parametri CLAP.
+
 ## 3. LAYOUT WIDGET PER PLUGIN (TABLE)
 Ogni plugin espone due gruppi di parametri: **MAIN** (controlli essenziali per il fonico, manopole Large/Medium) e **ADVANCED** (tarature interne, drift, crosstalk, oversampling, Channel Setup). Di seguito la mappa completa tratta da `GUI_SPEC.md §4.5‑4.6`.
 
@@ -215,3 +232,14 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
 | **`greg-surgical-eq`** | `ModernSurgical` | **Top:** `EqSpectrumCurveView` (20Hz–20kHz + FFT) \| **Bottom:** Colonne verticali per banda (`Freq`, `Gain`, `Q`, `Type`, `Solo/M-S/Bypass`) | Curva interattiva trascinabile + colonne verticali ordinate con focus ring `#3BC7E5`. |
 | **`greg_tape`** | `TapePeach` | **Top:** Doppio `AnalogVuMeter` L/R + `7.5/15/30 IPS` + `NAB/CCIR` \| **Bottom:** `[INPUT 64px]` `[SAT/IRON 64px]` `[BIAS 48px]` `[WOW/FLUTTER]` `[OUTPUT 64px]` | Estetica registratore a bobine da mastering con VU meter ambrati e selettori velocità/curva. |
 | **`greg_nl_ch` & `greg_nl_mixer`** | `ConsoleSage` | `Archetype::ChannelStripVertical` (Preamp → EQ 3-Band → Comp → Output Drive → Pan → `ConsoleChannelFader` + `LedPeakMeter`) e `Archetype::ConsoleMixer` (Strip affiancate + Master Bay) | Vero layout da banco analogico con fader verticali `200px`, `0 dB` detent, `MUTE`/`SOLO` luminosi e stadio d'uscita dedicato. |
+
+## 9. MATERIALITÀ PROCEDURALE & FINITURE SUPERFICIALI (`SurfaceMaterial` in `greg_gui_core`)
+`greg_gui_core` è la libreria grafica condivisa tra tutte le suite (`Analog-Vibe`, `Digital-Vibe`, `Creative-Vibe`, DAW). Ogni pannello o fianchetto può applicare una finitura procedurale `femtovg` leggera, sobria e scalabile HiDPI (zero asset bitmap esterni):
+
+1. **`SurfaceMaterial::WalnutWood` (Legno Noce Scurito):** Venature organiche longitudinali (`#3E2723` / `#5D4037`, `alpha 0.08..0.14`) — ideale per fianchetti laterali (*wood cheeks*) su `greg_tape`, `greg-child`, synth e console.
+2. **`SurfaceMaterial::OakAshWood` (Legno Quercia / Frassino Chiaro):** Venature calde chiare (`#C8A97E` / `#B59264`) — abbinato a `Theme::VintageCream` (`greg-a2a`, `greg-plugtec`).
+3. **`SurfaceMaterial::BrushedMetal` (Alluminio / Acciaio Spazzolato):** Micro-striature orizzontali satinate (`alpha 0.03..0.05`), smusso luce/ombra `1px` sui bordi delle card e viti rack agli angoli (`ConsoleSage`, `greg_fet_comp`, `greg_vca_bus_comp`).
+4. **`SurfaceMaterial::EnamelCrepe` (Lamiera Smaltata Opaca):** Micro-grana finissima a polvere (`alpha 0.025`) stile outboard anni '70 (`VintageCream`).
+5. **`SurfaceMaterial::AnodizedBeadBlast` (Alluminio Anodizzato Sabbiato):** Superficie micro-satinata uniforme (`TapePeach`).
+6. **`SurfaceMaterial::TolexLeather` (Rivestimento Tolex / Pelle Scuro):** Trama martellata sobria per moduli ampli/cabinet/saturatori (`greg_guitar`, `greg_tube_drive`).
+7. **`SurfaceMaterial::MatteCarbon` (Vetro Satinato / Carbonio Opaco):** Superficie tecnica scura ad altissimo contrasto (`ModernSurgical`, `SpatialLavender`).
