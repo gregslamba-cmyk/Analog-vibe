@@ -206,3 +206,13 @@ Al completamento della suite Analog-Vibe, l'infrastruttura condivisa (`core-dsp`
 - **Architettura Dual-Engine (`Re-Mic 3D` + `Auto-Phase Sync`):** Unisce in un unico strumento per batteria, chitarre, voci e bassi sia la ricostruzione multi-microfonica virtuale da tracce/sample dry sia l'allineamento automatico di fase tra riprese reali multi-mic.
 - **Moduli Core:** `acoustic_room` (`AcousticRoom`), `spatial_3d` (`Spatial3d`), `cabinet_speaker` (`MicPreampCircuit`), `routing_matrix` (`AutoPhaseAligner` con cross-correlazione, ritardo frazionario e rotazione All-Pass), `transient_splitter` e `fdn_reverb`.
 - **Controlli Principali:** Selettore profilo strumento (`Drums`, `Guitar`, `Bass`, `Vocal`), 3 fader indipendenti (**Close Mic** con Proximity Effect, **Stereo Mid/OH Pair** XY/ORTF/AB con ritardo fisico `d / 343 m/s`, **Room Mic** 3D con compressore FET ambiente), più tasto **Auto-Align Phase** sul riferimento Sidechain.
+
+### Aggiunte Piano & Concept (`Digital-Vibe`)
+- **`greg_punch_keeper`:** Gate/Expander con isteresi + Compressore `f64` (Lookahead/Dual-Release) con ordine invertibile (`Gate -> Comp` / `Comp -> Gate`) + Transient Punch Restorer finale per mantenere intatto l'attacco anche sotto compressione spinta.
+
+### Serie Signature Instrument Chains (`Analog-Vibe` — Fase Finale)
+Plugin multi-stadio all-in-one calibrati per strumento, costruiti combinando preamp, dinamica, EQ, saturazione e spazio di `Rust_Dsp_Core` con workflow immediato da studio:
+- **`greg_vocals`:** Catena voce completa (Preamp valvolare/trasformatore, De-Esser analogico, doppia compressione Opto + FET, EQ musicale con Air band, Doubler stereo & Limiter).
+- **`greg_drums`:** Catena batteria/bus (Preamp console, Transient Punch, compressione parallela VCA/FET, EQ Sub/Crack & Tape Saturation).
+- **`greg_bass`:** Catena basso elettrico/synth (Preamp DI, Sub-Harmonic Synth, compressione Opto + VCA, EQ low-end & saturazione valvolare/nastro con crossover).
+- **`greg_guitar`:** Catena chitarra (Preamp Classe A, compressione morbida, EQ armonico, saturazione nastro/trasformatore & apertura stereo).
