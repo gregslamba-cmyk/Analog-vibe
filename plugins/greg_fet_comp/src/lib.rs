@@ -929,6 +929,8 @@ fn process(
         });
 
         self.metering.publish_block();
+        let snap = self.metering.snapshot();
+        self.telemetry.set_gr_and_phase(snap.gain_reduction_db, snap.phase_correlation);
         if protection_result == ProtectionResult::Tripped {
             silence_buffer(buffer);
         }

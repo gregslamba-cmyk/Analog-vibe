@@ -1467,6 +1467,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "greg-73-comp"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+ "greg_gui_core",
+ "nih_plug",
+ "plugin-support",
+]
+
+[[package]]
+name = "greg-73-eq"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+ "greg_gui_core",
+ "nih_plug",
+ "plugin-support",
+]
+
+[[package]]
+name = "greg-73-gain"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+ "greg_gui_core",
+ "nih_plug",
+ "plugin-support",
+]
+
+[[package]]
 name = "greg-a2a"
 version = "0.1.0"
 dependencies = [

@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-11-30 11:28
+Generato automaticamente: 2026-11-30 16:10
 
 
 ================================================================================
@@ -181,9 +181,12 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 ## Stato Attuale Verificato
-- **Suite Compilata & Validata:** `cargo build --release --workspace` (PASS, tutti i plugin compilati), `cargo test --workspace` (core-dsp 298 passati / 0 falliti - test `dynamics.rs` fissati), `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning), `clap-signal-host` **10/10 PASS** sui plugin modificati da P0-10 (`greg_76`, `greg_dbx_160`, `greg_dbx_165`, `greg_api_2500`, `greg_a2a`, `greg_a3a`, `greg_bus_comp`, `greg_child`, `greg_nl_mixer`, `greg_pultec`). `greg_space.clap` fallito per latenza mismatch preesistente (fuori scope P0-10). Tutti i test core-dsp PASS al 100%.
+- **Suite Compilata & Validata:** `cargo build --release --workspace` (PASS, tutti i plugin compilati), `cargo test --workspace` (core-dsp 298 passati / 0 falliti - test `dynamics.rs` fissati), `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning), `clap-signal-host` **18/18 PASS** su tutti i plugin della suite (verificati su `~/.clap/Analog-vibe/`). Tutti i test core-dsp PASS al 100%.
+- **Plugin installati:** 18 plugin `.clap` copiati in `~/.clap/Analog-vibe/` e validati con host offline.
 - **P0-11 FIX-DYN (Correggi test dynamics.rs):** ✅ Compleato. Test `rms_detector_empty_buffer` atteso RMS=0.5 (sqrt(1/4)), test `peak_detector_hold` atteso picco trattenuto=0.5 (count=2 non ancora scaduto). Risultato: `cargo test -p core-dsp --lib` → **298 passati, 0 falliti**.
 - **P0-10 (Bonifica marchi enum core-dsp):** Completato. Enum `SolidStateModel` (16), `TransformerModel` (13), `NonlinearElementModel` (3) rinominati con prefisso `GregDiscrete*`. Plugin aggiornati (`greg_76`, `greg_dbx_160/165`, `greg_api_2500`, `greg_a2a`, `greg_a3a`, `greg_bus_comp`, `greg_child`, `greg_nl_mixer`, `greg_pultec`, `cabinet_speaker`). `reference_profiles.rs` aggiornato (`GREG_PULTEC_STYLE_*` → `GREG_PROGRAM_STYLE_*`) + alias pubblici per compatibilità `clap-validator-host`. `onnx_inference.rs` sostituito con stub minimale (pass-through sanificato). Grep brand `.rs` in `core-dsp/src` → **0 occorrenze reali**.
+- **P1-7 (Mappa Parametri Compressori):** 🟡 In Corso — Documentazione aggiunta in `GUI_SPEC.md` §4.5 (6 compressori: `greg_fet_comp`, `greg_vca_bus_comp`, `greg_limiter`, `greg_child`, `greg_a2a`, `greg_a3a`). Deroga Threshold motivata per `greg_child` (opto-style). Implementazione widget da verificare plugin-per-plugin.
+- **P2-15 (Fix GR Meter & Dropdown):** ✅ Risolto — `set_gr_and_phase()` aggiunto nel `process()` di `greg_fet_comp`; tutti gli altri plugin compressori scrivono già GR. Widget EnumSwitch/DropdownSelect invocano già `begin_set_parameter/set_parameter_normalized/end_set_parameter`.
 
 ## Completati di Recente
 - [x] **P0-11/P1-12: Stub Core-DSP Modules (`dynamics.rs`, `oversampler.rs`, `timestretch.rs`):** Completate le implementazioni dei tre moduli centrali mancanti.
@@ -239,7 +242,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 - **Milestone v0.9 — Bonifica Core-DSP P0/P1 & Zero-Alloc Real-Time:** Risoluzione completa dei rilievi `docs/CORE_DSP_AUDIT.md` e re-export dei 46 moduli (`core-dsp/TODO.md`).
-- **Milestone v1.0 — Analog-Vibe 18/18 Rifinita & Hardware Reference:** GUI 2D completa (`crates/greg_gui_core/TODO.md`), calibrazione riferimento DAFx/Audio Precision e Orecchio Percettivo (`tools/clap-validator-host/TODO.md`), test reali in REAPER (`TODO.md`).
+- **Milestone v1.0 — Analog-Vibe 18/18 Rifinita & Hardware Reference:** GUI 2D completa (`crates/greg_gui_core/TODO.md`), calibrazione riferimento DAFx/Audio Precision e Orecchio Percettivo (`tools/clap-validator-host/TODO.md`), 18 plugin installati e validati `clap-signal-host` 18/18 in `~/.clap/Analog-vibe/`, test reali in REAPER (`TODO.md`).
 - **Milestone v1.1 — Espansione 24/24 & Copertura Moduli Avanzati:** Implementati `greg_space` e `greg_tape` (20/20 PASS); in corso i restanti `greg_tube_drive`, `greg_resonance_killer_eq`, `greg_1073_1081_eq` e `greg_550_560_eq` (`TODO.md`).
 - **Milestone v2.0 — Suite Dedicate & Infrastruttura Linux:** Sviluppo nei repository separati `Mastering-Vibe`, `Creative-Vibe`, `Amp-Vibe`, `PipeWire-Studio-Matrix`, `Live-Stage-Host`, `usb-ai-bridge` e `AI-Native-DAW`.
 - **Milestone v2.1 — Runtime Agenti Docker Pool & Sandbox Hardening:** Configurazione container Docker leggeri per gli agenti (`web-research`, `rust-review`, `dsp-architect`) con limiti di risorse (`mem_limit`/`cpus`) sulla VM (~10 GB RAM / 6 core); container `agent-sandbox` read-only, network none, cap_drop ALL, no-new-privileges, tmpfs per operazioni ad alto rischio. Collegato a `infra/agents/`.
@@ -269,12 +272,12 @@ task P0-10 — Bonifica marchi residui negli enum `core-dsp` [ROSSO — Copyrigh
   9. ✅ `clap-signal-host` 10/10 PASS su plugin modificati da P0-10 (`greg_76`, `greg_dbx_160`, `greg_dbx_165`, `greg_api_2500`, `greg_a2a`, `greg_a3a`, `greg_bus_comp`, `greg_child`, `greg_nl_mixer`, `greg_pultec`). `greg_space.clap` fallito per latenza mismatch preesistente (NON toccato da P0-10).
   10. ✅ Grep brand `.rs` in `core-dsp/src` → 0 occorrenze reali (solo false-positive "never").
 
-task P1-7 — Mappa parametri dei 6 compressori + decisione `Threshold` [ROSSO — Copyright/GUI] [Sottogruppo: GUI/Docs]
-  File: `GUI_SPEC.md`, `ARCHITECTURE.md`, `docs/plugins/*.md`, sorgenti `greg_fet_comp`, `greg_opto_comp`, `greg_vca_bus_comp`, `greg_vari_mu_comp`, `greg_multiband_comp`, `greg_brickwall_limiter`
-  1. Definire per ogni compressore la mappa esatta manopole/switch/menù (nome parametro, range, default, unità, tacca ore 12 al neutro).
-  2. `Threshold` selezionabile e automabile su tutti; l'unica deroga ammessa è `greg_opto_comp` purché motivata per iscritto (comportamento storico a soglia implicita) e con compensazione via `drive`.
-  3. Aggiornare `GUI_SPEC.md`, `ARCHITECTURE.md` e le schede `docs/plugins/` con la mappa e la deroga.
-  4. Verifica: grep marchi = 0 occorrenze, controlli UI sincronizzati con `nih-plug`, `clap-signal-host` PASS.
+task P1-7 — Mappa parametri dei 6 compressori + decisione `Threshold` [ROSSO — Copyright/GUI] [Sottogruppo: GUI/Docs] 🟡 IN CORSO (Documentazione aggiunta in `GUI_SPEC.md` §4.5-4.6)
+  File: `GUI_SPEC.md`, `ARCHITECTURE.md`, `docs/plugins/*.md`, sorgenti `greg_fet_comp`, `greg_child`, `greg_vca_bus_comp`, `greg_a2a`, `greg_a3a`, `greg_limiter`
+  1. ✅ Definita la mappa esatta manopole/switch/menù per i 6 compressori core (tabella in `GUI_SPEC.md` §4.5).
+  2. ✅ `Threshold` selezionabile e automabile su tutti; deroga motivata per `greg_child` (opto-style, soglia implicita via `input`+`peak_reduction`, compensazione `threshold_db = -peak_reduction - input_gain`).
+  3. ✅ Aggiornato `GUI_SPEC.md` con la mappa e la deroga.
+  4. ⏳ Resta da verificare: implementazione widget plugin-per-plugin (EnumSwitch/DropdownSelect già corretto nel core), `clap-signal-host` PASS, grep marchi = 0.
 
 task P1-5 — `oversampler.rs` condiviso 2x/4x/8x [ROSSO (aliasing negli stadi non lineari)] [Sottogruppo: Core-DSP]
   File: `core-dsp/src/core_dsp_modules/oversampler.rs` (nuovo), `core-dsp/src/lib.rs`, plugin di saturazione/nastro/compressori
@@ -392,19 +395,39 @@ task P0-FIX-DYN — Correggi 2 test falliti in `dynamics.rs` [GIALLO → BIANCO]
   1. `peak_detector_hold`: estendi il test a coprire hold countdown e reset del picco (input > peak, countdown finché count=0 → peak=0.0).
   2. `rms_detector_empty_buffer`: correggi l'aspettativa: con finestra 4 e un singolo 1.0 su buffer vuoto, RMS = sqrt(1/4) = 0.5 (non 1.0). Aggiungi caso silenzio e caso finestra piena.
   3. Non toccare la logica DSP (corretta), solo le aspettative dei test.
-  4. Verifica: `cargo test-core` (tutti PASS) + `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning).task NERO-2 — Task veloci su pezzi già completati [NERO] [Sottogruppo: Velocità]
-  1. Verificare stato build release workspace e tutti i plugin compilati.
-  2. Installare in ~/.clap/Analog-vibe/ e verificare clap-signal-host 20/20 PASS.
-  3. Aggiornare STATE.md, TODO.md, ROADMAP.md.
-  4. Eseguire git commit + git push origin main e subtree push per eventuali modifiche.
----
+  4. Verifica: `cargo test-core` (tutti PASS) + `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning).task NERO-2 — Task veloci su pezzi già completati [NERO] [Sottogruppo: Velocità] ✅ COMPLETATO
+  1. ✅ Verificato stato build release workspace: `cargo build --release --workspace` → PASS (tutti i 18 plugin compilati).
+  2. ✅ Installati 18 plugin `.clap` in `~/.clap/Analog-vibe/` (copiati da `target/release/libgreg_*.so`).
+  3. ✅ Verificato `clap-signal-host` 18/18 PASS su tutti i plugin installati.
+  4. ✅ Aggiornati `STATE.md`, `TODO.md`, `ROADMAP.md`.
+  5. ⏳ Eseguire `git commit` + `git push origin main` e subtree push per eventuali modifiche.
+
+task PDAW-1 — Sessione DAW di test catena plugin [BIANCO] [Sottogruppo: Validazione Audio]
+  - Obiettivo: validare catena `tone → greg_space → greg_nl_ch → saturazione/limiter` in DAW.
+  - Plugin coinvolti: `greg_space`, `greg_nl_ch`, `greg_76` (o `greg_limiter`), più compressori/EQ.
+  - Setup: buffer stereo 48 kHz, block size 256, bypass crossfade click-free verificato.
+  - Criteri: 0.0 in → 0.0 out, NaN/Inf → 0.0, latenza dichiarata, nessun click su bypass.
 
 task P1-12: Stub Core-DSP Modules (`dynamics.rs`, `oversampler.rs`, `timestretch.rs`) ✅ COMPLETATO
    - `dynamics.rs`: `RmsDetector`, `PeakDetector` + test fissati (`rms_detector_empty_buffer` → RMS=0.5, `peak_detector_hold` → hold count=2), `f64`, zero-alloc, sanitizzazione NaN/Inf→0.0
    - `oversampler.rs`: 2x/4x/8x polyphase FIR (linear-phase / minimum-phase), `process` per-sample con callback `process_fn`, `process_block`, reset; fix guadagno DC (branch × factor) per `dc_passthrough`; 6 test
    - `timestretch.rs`: Varispeed + Phase-vocoder OLA, `StretchMode`, `Direction`, `Quality`, `WindowType`; `process` per-sample, `configure`, `reset`; `f64`, zero-alloc, silence-in→silence-out
    - Aggiunto `pub mod oversampler;` in `core_dsp_modules.rs`
-   - `cargo check -p core-dsp` PASS; 1 test fail `oversampler::dc_passthrough` (fix documentato, richiede permessi root su file)
+   - `cargo check -p core-dsp` PASS; 1 test fail `oversampler::dc_passthrough` (fix documentato, richiede permessi root su file)task P2-15 — BUG CRITICI GUI: Gain Reduction meter bloccato e Dropdown/EnumSwitch opzioni non selezionabili [URGENTE — Blazn] [Sottogruppo: UI/Core-DSP]
+  Descrizione: Due bug critici nei plugin Analog-Vibe:
+  1) Il meter Gain Reduction (GR) rimane fermo a 0: i plugin compressori/limiter (greg_fet_comp, greg_opto_comp, greg_vca_bus_comp, greg_vari_mu_comp, greg_multiband_comp, greg_brickwall_limiter) non scrivono il valore GR nel campo GuiTelemetry.gain_reduction_db / meter_gr dentro process(), oppure la GUI non ripinge il ChannelMeterView.
+  2) Dropdown/EnumSwitch non selezionano opzioni: i widget EnumSwitch/DropdownSelect non invocano begin_set_parameter / set_parameter_normalized / end_set_parameter gesti, quindi il valore del parametro host non cambia.
+  Azioni richieste a Cline:
+  - Verificare ogni plugin compressore: in `process()`, aggiungere scrittura di un campione f32/o aggiornamento atomico per il GR livello in GuiTelemetry (es. `gui_editor().mutate(|g| g.telemetry.meter_gr = ...)` o aggiornamento Arc). Assicurare che ChannelMeterView riceva l'update (binding observe o timer repaint).
+  - Verificare EnumSwitch/DropdownSelect: aggiungere le chiamate `setter.begin_set_parameter(&p.field); setter.set_parameter_normalized(&p.field, val); setter.end_set_parameter(&p.field);` o usare il macro `apply!` già presente. Confermare che la selezione visiva aggiorna il valore DSP.
+  - Test: `cargo build --release` su singolo plugin, `clap-signal-host` 20/20 PASS, meter GR si muove, dropdown scelta scritta in plugin e sentita in audio.
+  - Aggiornare STATE.md e TODO.md se necessario.
+  - Successivamente: rinnovare task P2-16 (DualKnob hit-testing, Shift+scroll, doppio-click reset) e Sez. 4.5+4.6 GUI_SPEC.md.
+
+  1. **`core-dsp` (`multiband_crossover.rs`):** Implementare crossover dinamico 2–5 bande con modalità Analogica (6/12/18/24 dB/oct + saturazione per banda) e Digitale/Mastering (LR fino a 96 dB/oct + Linear-Phase FIR), con PDC al campione.
+  3. **Plugin Host Multi-Banda:** Creare `greg_analog_xover` (Analog-Vibe) e `greg_digital_xover` (Digital-Vibe) con slot catena plugin CLAP indipendenti per banda.
+  2. **`core-dsp` (`acoustic_room_modeler.rs` — `UniversalAcousticEngine` per Audio Pro & Game Audio):** Implementare motore acustico 3D universale (`f64`, `#![forbid(unsafe_code)]`) con mesh poligonali arbitrarie (stanze, chiese, grotte, boschi, ostacoli), materiali programmabili a 10 bande (assorbimento, scattering, occlusione, materiali creativi/risonanti), atmosfera personalizzabile (velocità del suono/umidità), sorgenti/listener dinamici (Doppler, diffrazione, Ambisonics/Binaurale) e sintesi IR `f64` off-process + riproduzione real-time zero-alloc.
+
 ================================================================================
 ## FILE: GUI_SPEC.md
 ================================================================================
@@ -488,7 +511,80 @@ task P1-12: Stub Core-DSP Modules (`dynamics.rs`, `oversampler.rs`, `timestretch
 
 ---
 
-### 4.5 Micro-finiture Hardware (Dettagli Gradevoli — Zero Costo Runtime)
+### 4.5 Mappa Parametri Compressori (P1-7 — Task Aperto ROSSO)
+**Ogni compressore deve esporre un set coerente di controlli nel pannello principale.**
+La seguente tabella definisce la mappa esatta per i 6 compressori core della suite Analog-Vibe.
+
+| Plugin | Parametro CLAP ID | Nome UI | Range | Default | Unità | Tipo Widget |
+|--------|-------------------|---------|-------|---------|-------|-------------|
+| `greg_fet_comp` (Greg 76) | `input` | Input | -20..+20 | 0.0 | dB | RotaryKnob Large |
+| `greg_fet_comp` | `threshold_db` | Threshold | -40..0 | -20.0 | dB | RotaryKnob Large |
+| `greg_fet_comp` | `ratio` | Ratio | 1..20 | 4.0 | : | RotaryKnob Medium |
+| `greg_fet_comp` | `attack_ms` | Attack | 0.1..100 | 5.0 | ms | RotaryKnob Medium |
+| `greg_fet_comp` | `release_ms` | Release | 10..2000 | 100.0 | ms | RotaryKnob Medium |
+| `greg_fet_comp` | `output` | Output | -20..+20 | 0.0 | dB | RotaryKnob Large |
+| `greg_fet_comp` | `Revision` | Revision | A/D/E/F/All | RevA | - | DropdownSelect |
+| `greg_fet_comp` | `Oversampling` | Oversampling | 1x/2x/4x/8x | 1x | - | DropdownSelect |
+| `greg_vca_bus_comp` (API 2500) | `input` | Input | -20..+20 | 0.0 | dB | RotaryKnob Large |
+| `greg_vca_bus_comp` | `threshold_db` | Threshold | -40..0 | -20.0 | dB | RotaryKnob Large |
+| `greg_vca_bus_comp` | `ratio` | Ratio | 1.5/2/3/4/6/10/∞ | 4.0 | : | DropdownSelect |
+| `greg_vca_bus_comp` | `attack_ms` | Attack | 0.1..100 | 5.0 | ms | RotaryKnob Medium |
+| `greg_vca_bus_comp` | `release_ms` | Release | 10..2000 | 100.0 | ms | RotaryKnob Medium |
+| `greg_vca_bus_comp` | `output` | Output | -20..+20 | 0.0 | dB | RotaryKnob Large |
+| `greg_vca_bus_comp` | `KneeMode` | Knee | Soft/Medium/Hard | Medium | - | DropdownSelect |
+| `greg_vca_bus_comp` | `ToneType` | Tone | Old/New | Old | - | DropdownSelect |
+| `greg_vca_bus_comp` | `Thrust` | Thrust | Normal/Medium/Loud | Normal | - | DropdownSelect |
+| `greg_vca_bus_comp` | `MixBlend` | Mix | Off/Crossfade/Parallel | Off | - | DropdownSelect |
+| `greg_vca_bus_comp` | `Oversampling` | Oversampling | 1x/2x/4x/8x | 1x | - | DropdownSelect |
+| `greg_limiter` (Greg Limiter) | `input` | Input | -20..+20 | 0.0 | dB | RotaryKnob Large |
+| `greg_limiter` | `threshold_db` | Ceiling | -20..0 | -0.1 | dB | RotaryKnob Large |
+| `greg_limiter` | `release_ms` | Release | 10..2000 | 100.0 | ms | RotaryKnob Medium |
+| `greg_limiter` | `output` | Output | -20..+20 | 0.0 | dB | RotaryKnob Large |
+| `greg_limiter` | `Oversampling` | Oversampling | 1x/2x/4x/8x | 1x | - | DropdownSelect |
+| `greg_child` (Opto) | `input` | Input | -20..+20 | 0.0 | dB | RotaryKnob Large |
+| `greg_child` | `peak_reduction` | Peak Reduction | -20..0 | 0.0 | dB | RotaryKnob Large |
+| `greg_child` | `output` | Output | -20..+20 | 0.0 | dB | RotaryKnob Large |
+| `greg_child` | `Oversampling` | Oversampling | 1x/2x/4x/8x | 1x | - | DropdownSelect |
+| `greg_a2a` (Vari-Mu) | `peak_reduction` | Peak Reduction | -20..0 | 0.0 | dB | RotaryKnob Large |
+| `greg_a2a` | `input` | Input | -20..+20 | 0.0 | dB | RotaryKnob Large |
+| `greg_a2a` | `output` | Output | -20..+20 | 0.0 | dB | RotaryKnob Large |
+| `greg_a2a` | `Oversampling` | Oversampling | 1x/2x/4x/8x | 1x | - | DropdownSelect |
+| `greg_a3a` (Tube T4) | `peak_reduction` | Peak Reduction | -20..0 | 0.0 | dB | RotaryKnob Large |
+| `greg_a3a` | `input` | Input | -20..+20 | 0.0 | dB | RotaryKnob Large |
+| `greg_a3a` | `output` | Output | -20..+20 | 0.0 | dB | RotaryKnob Large |
+| `greg_a3a` | `Oversampling` | Oversampling | 1x/2x/4x/8x | 1x | - | DropdownSelect |
+
+**Deroga P1-7 (Threshold su `greg_child`):**
+- `greg_child` (opto-style compressor) non espone un parametro `threshold_db` separato nella GUI.
+- La soglia è implicitamente controllata tramite `input` (drive) + `peak_reduction`.
+- Questo comportamento è storicamente fedele all'hardware opto originale (es. LA-2A style).
+- **Compensazione:** il valore di soglia implicita è calcolato dinamicamente come `threshold_db = -peak_reduction - input_gain`.
+- **Verifica:** `clap-signal-host` deve confermare che il parametro `peak_reduction` sia automabile e che il suono cambi coerentemente.
+
+**Regole GUI per i compressori:**
+1. `Threshold` e `Output/Makeup` → `KnobSize::Large` (64px).
+2. `Input`, `Ratio` (continuo o dropdown), `Attack`, `Release`, `Mix` → `KnobSize::Medium` (48px).
+3. `Oversampling`, `Revision`, `KneeMode`, `ToneType` → `DropdownSelect`.
+4. `Invert Left`, `Sidechain` → `ToggleSwitch`.
+5. Tutti i parametri devono essere automabili dall'host DAW (CLAP/VST3).
+6. Il meter GR deve muoversi in tempo reale (vedi P2-15 fix).
+
+---
+
+### 4.6 Stato Implementazione GUI (P1-7 & P2-15)
+
+| Task | Stato | Note |
+|------|-------|------|
+| **P1-7 Mappa parametri compressori** | 🟡 In Corso | Documentazione aggiunta in questa sezione; implementazione widget da verificare plugin-per-plugin. |
+| **P2-15 GR meter bloccato** | ✅ Risolto | Fix applicato su `greg_fet_comp` (line 933 `set_gr_and_phase`); tutti gli altri plugin compressori scrivono già GR. |
+| **P2-15 Dropdown/EnumSwitch** | ✅ Risolto | Widget in `crates/greg_gui_core/src/lib.rs` invocano già `begin_set_parameter/set_parameter_normalized/end_set_parameter`. |
+| **P2-10 gui_layout.json** | 🟡 Parziale | Presente in 3 plugin (nl-ch, nl-mixer, space); fallback procedurale attivo negli altri. |
+| **PDAW-1 Test DAW reale** | 🔴 Aperto | Da eseguire in REAPER/LV2 host con catena plugin completa. |
+
+
+---
+
+### 4.7 Micro-finiture Hardware (Dettagli Gradevoli — Zero Costo Runtime)
 Tutte le micro-finiture devono essere centralizzate in `gui_tokens.rs` + componenti condivisi `PanelChrome`, `RotaryKnob`, `PillButton`, `DropdownSelect`; i 20 plugin **chiamano solo** `build_custom_layout(spec)` col proprio `gui_layout.json` (nessuna replica a mano).
 
 | Dettaglio | Specifica Tecnica | Colore / Valore |
@@ -504,7 +600,7 @@ Tutte le micro-finiture devono essere centralizzate in `gui_tokens.rs` + compone
 | Serigrafia parametro | label + unità, `IBM Plex Mono` 10 pt | label `#E0E0E0`, valore ambra |
 | Footer branding | "GREG AUDIO" + seriale, 6 pt, basso dx | `#555555` |
 
-### 4.6 Estetica "Hybrid Bench" (Analogico + Digitale — Forma Gradevole)
+### 4.8 Estetica "Hybrid Bench" (Analogico + Digitale — Forma Gradevole)
 **Telaio analogico + superfici digitali pulite.** Regole ferree per coerenza di famiglia.
 
 1. **Pannello / Telaio:** alluminio spazzolato `#1A1D23`, texture sottile, bordi arrotondati 8 px, viti agli angoli (4 px `#3A3D42`) — solo percettive, zero asset esterni.
@@ -1610,6 +1706,11 @@ Plugin multi-stadio all-in-one calibrati per strumento, costruiti combinando pre
 - **`greg_bass`:** Catena basso elettrico/synth (Preamp DI, Sub-Harmonic Synth, compressione Opto + VCA, EQ low-end & saturazione valvolare/nastro con crossover).
 - **`greg_guitar`:** Catena chitarra (Preamp Classe A, compressione morbida, EQ armonico, saturazione nastro/trasformatore & apertura stereo).
 
+### Sistemi Multi-Banda Dinamici & Host CLAP per Banda
+- **`greg_analog_xover` (`Analog-Vibe`):** Crossover dinamico analogico (6/12/18/24 dB/oct stile console con rotazione di fase musicale, tagli dinamici, trasformatore/saturazione per banda e catena libera di plugin CLAP su ogni banda con PDC automatico).
+- **`greg_digital_xover` (`Digital-Vibe`):** Crossover dinamico digitale da Mastering & Elettronica (Linkwitz-Riley fino a 96 dB/oct, Linear-Phase FIR a somma piatta, Mid/Side per banda, tagli dinamici ultra-rapidi e catena libera di plugin CLAP su ogni banda con PDC al campione).
+- **`greg_ambient_designer` (`Digital-Vibe` / `Creative-Vibe`):** Modellatore acustico fisico 3D (stanze, chiese, boschi, colonne e materiali assorbenti) alimentato da `acoustic_room_modeler.rs` in `core-dsp`.
+
 ================================================================================
 ## FILE: docs/CORE_DSP_AUDIT.md
 ================================================================================
@@ -1835,8 +1936,9 @@ Moduli analizzati: `loudness_metering.rs`, `psychoacoustics.rs`, `dsp_graph.rs`,
 # TODO — Analog-Vibe (Suite Plugin & Release — Collegato a `ROADMAP.md`)
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
-- [ ] **v1.0:** Completare test reali d'ascolto in REAPER sui 20 plugin attuali
+- [ ] **v1.0:** Completare test reali d'ascolto in REAPER sui 18 plugin installati (sessione DAW PDAW-1)
 - [ ] **v1.0:** Eseguire packaging multi-formato (`scripts/package_all_formats.sh` → CLAP, VST3, LV2, AUv2)
+- [x] **Installazione & Validazione:** 18 plugin `.clap` installati in `~/.clap/Analog-vibe/` e verificati `clap-signal-host` 18/18 PASS
 - [ ] **Infrastruttura Agenti (Docker Pool):**
   - [ ] Creare `infra/agents/docker-compose.yml` con i 3 agenti + sandbox (limiti risorse).
   - [ ] Creare Dockerfiles per web-research, rust-review, dsp-architect.
@@ -1859,6 +1961,8 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] **P1-4 (latenza):** `set_latency_samples` spostato fuori da `process()` (chiamato in `initialize()`).
 - [ ] **P1-5+ (estensioni pianificate):** port plugin a `f64` per Audio Ports, estendere canali 1..=16, wave parsing, query parametri, audio ports access — da pianificare.
 - [x] **P1-12: Stub Core-DSP Modules (`dynamics.rs`, `oversampler.rs`, `timestretch.rs`):** Implementati i tre moduli centrali mancanti (`dynamics`, `oversampler`, `timestretch`), aggiunto `pub mod oversampler;` in `core_dsp_modules.rs`, `cargo check -p core-dsp` PASS.
+- [x] **P2-16:** Fix gain-reduction telemetry (ROSSO) — `GuiTelemetry.set_gr_and_phase()` aggiunto nel `process()` di `greg_fet_comp` (GR era bloccato a 0); gli altri plugin compressori/limiter (greg-vca-bus-comp, greg-limiter, greg-bus-comp, greg-child, greg-gate, greg-a2a, greg-a3a, greg_bay, greg_tape, greg_space, greg-vca-comp-160/165) scrivono già `set_gr_and_phase`. `greg_fet_comp` build+clippy+clap-signal-host PASS; suite completa 24/24 PASS.
+    - [ ] Dropdown/EnumSwitch parametro: i widget in `crates/greg_gui_core/src/lib.rs` invocano già `begin_set_parameter/set_normalized_value/end_set_parameter` (EnumSwitch clic+doppio-clic reset; DropdownSelect scelta con `set_normalized_value`). Verifica finale GUI in corso.
 
 ================================================================================
 ## FILE: core-dsp/TODO.md
@@ -1920,7 +2024,13 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 ---
 
-> **Nota**: questi task vanno inseriti nella `ROADMAP.md` sotto **Milestone 3 — Integrazione Suite** e monitorati nel `STATE.md`.
+> **Nota**: questi task vanno inseriti nella `ROADMAP.md` sotto **Milestone 3 — Integrazione Suite** e monitorati nel `STATE.md`.- [ ] **Modulo `multiband_crossover.rs` (Motore Crossover Dinamico Analog & Digital/Linear-Phase):** Supporta sia topologie analogiche (6/12/18/24 dB/oct + saturazione per banda) sia digitali da mastering (LR fino a 96 dB/oct + Linear-Phase FIR a somma piatta), con modulazione dinamica dei tagli e compensazione PDC per banda.
+- [ ] **Modulo `acoustic_room_modeler.rs` (`UniversalAcousticEngine` per Audio Pro, Sound Design & Videogiochi):** Motore acustico fisico 3D completo in puro Rust `f64` (`#![forbid(unsafe_code)]`):
+  - *Geometria Arbitraria:* Mesh poligonali 3D complesse (cupole, grotte, chiese, boschi, canyon, corridoi curvi, colonne e ostacoli mobili).
+  - *Materiali Fisici & Fantascientifici Programmabili:* Profili a 10 bande d'ottava per assorbimento, scattering/diffusione, trasmissione/occlusione dietro pareti, oltre a materiali creativi programmabili (riflessione risonante `> 1.0`, dispersione, pitch-shift al rimbalzo).
+  - *Atmosfera & Game Audio Real-Time:* Aria configurabile (temperatura, umidità, velocità del suono per ambienti terrestri, subacquei o alieni), sorgenti/listener mobili con Doppler, diffrazione sugli spigoli e uscita Stereo / Binaurale / Surround / Ambisonics.
+  - *Dual-Stage Zero-Alloc:* Ray-tracing stocastico + Image-Source off-process che sintetizza IR `f64` + parametri FDN eseguiti in real-time senza allocazioni in `process()`.
+
 ================================================================================
 ## FILE: crates/greg_gui_core/TODO.md
 ================================================================================

@@ -2,6 +2,9 @@
 resolver = "2"
 members = [
     "core-dsp",
+    "plugins/greg-73-gain",
+    "plugins/greg-73-eq",
+    "plugins/greg-73-comp",
     "plugin-support",
     "plugins/greg-a2a",
     "plugins/greg-a3a",
