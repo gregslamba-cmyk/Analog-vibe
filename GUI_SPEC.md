@@ -270,3 +270,15 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
 * **`WaveformAndLoopViewer` (Sampler / MPC Chop / DAW Clip):** Forma d'onda ad alta risoluzione con marker trascinabili per `Start`, `End`, `Loop` e `Slice Markers`.
 * **`AdsrEnvelopeGraph` (Synth / Sampler):** Curva interattiva *Attack / Decay / Sustain / Release* con nodi e curvatura trascinabili.
 * **`PianoKeyboardAndRoll` (DAW / Synth / Pitch):** Tastiera virtuale con keyswitch colorati + Piano Roll MIDI con note trascinabili e corsia velocity inferiore.
+
+### 6.4 Suite Completa Metering Pro, Spettrometri & Controlli Spaziali 3D
+1. **`AnalogVuMeter`:** Quadrante balistico `-20 .. +3 VU`, zona rossa oltre `0 VU`, ago ambra (`300 ms`) + LED peak.
+2. **`LedPeakAndRmsMeter`:** Barra duale **Peak + RMS** (`1..8` canali: Mono, Stereo, 5.1, 7.1), Peak-Hold `1.5s` e clip readout cliccabile.
+3. **`LoudnessLufsMeter` (ITU-R BS.1770):** Barre e readout OLED per **Momentary**, **Short-Term**, **Integrated (`LUFS`)**, **LRA** e **True-Peak (`dBTP`)** con linea target.
+4. **`GainReductionAndTransferCurve`:** Ago/barra GR + **storico GR a scorrimento temporale** + grafico **Transfer Curve (`I/O` + Knee)** con pallino dinamico live.
+5. **`PhaseCorrelationMeter`:** Barra `-1.0 .. 0.0 .. +1.0` con zona verde (`> +0.3`), gialla (`0..+0.3`) e rossa (`< 0` controfase).
+6. **`GoniometerLissajousAndPolar`:** Oscilloscopio XY Lissajous a fosfori con persistenza + modalità rosa polare direzionale.
+7. **`HighResSpectrumAnalyzer`:** Spettrometro FFT (`20 Hz .. 20 kHz`, `1024..8192` pt) con curve **Pre/Post**, *Peak Hold*, *Slope Tilt* + vista **Sonogram / Waterfall**.
+8. **`OscilloscopeAndTransientView`:** Oscilloscopio *Pitch-Locked* / *Transient-Locked* per ispezionare clipping, saturazione e inviluppo.
+9. **`Spatial3dPannerAndSurroundRadar` (Gestione 3D & Surround):** Vista prospettica 3D (**Azimuth**, **Elevation**, **Distance/Spread**) trascinabile + mappa speaker **5.1 / 7.1 / Ambisonics**.
+10. **`AcousticRoomGeometryCanvas` (`greg_ambient_designer`):** Piantina/vista 3D vettoriale di stanze, chiese, boschi e colonne con materiali selezionabili, raggi di riflessione e grafico **RT60 per ottava**.
