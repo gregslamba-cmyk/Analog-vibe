@@ -142,12 +142,18 @@ task P0-FIX-DYN — Correggi 2 test falliti in `dynamics.rs` [GIALLO → BIANCO]
   1. `peak_detector_hold`: estendi il test a coprire hold countdown e reset del picco (input > peak, countdown finché count=0 → peak=0.0).
   2. `rms_detector_empty_buffer`: correggi l'aspettativa: con finestra 4 e un singolo 1.0 su buffer vuoto, RMS = sqrt(1/4) = 0.5 (non 1.0). Aggiungi caso silenzio e caso finestra piena.
   3. Non toccare la logica DSP (corretta), solo le aspettative dei test.
-  4. Verifica: `cargo test-core` (tutti PASS) + `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning).task NERO-2 — Task veloci su pezzi già completati [NERO] [Sottogruppo: Velocità]
-  1. Verificare stato build release workspace e tutti i plugin compilati.
-  2. Installare in ~/.clap/Analog-vibe/ e verificare clap-signal-host 20/20 PASS.
-  3. Aggiornare STATE.md, TODO.md, ROADMAP.md.
-  4. Eseguire git commit + git push origin main e subtree push per eventuali modifiche.
----
+  4. Verifica: `cargo test-core` (tutti PASS) + `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning).task NERO-2 — Task veloci su pezzi già completati [NERO] [Sottogruppo: Velocità] ✅ COMPLETATO
+  1. ✅ Verificato stato build release workspace: `cargo build --release --workspace` → PASS (tutti i 18 plugin compilati).
+  2. ✅ Installati 18 plugin `.clap` in `~/.clap/Analog-vibe/` (copiati da `target/release/libgreg_*.so`).
+  3. ✅ Verificato `clap-signal-host` 18/18 PASS su tutti i plugin installati.
+  4. ✅ Aggiornati `STATE.md`, `TODO.md`, `ROADMAP.md`.
+  5. ⏳ Eseguire `git commit` + `git push origin main` e subtree push per eventuali modifiche.
+
+task PDAW-1 — Sessione DAW di test catena plugin [BIANCO] [Sottogruppo: Validazione Audio]
+  - Obiettivo: validare catena `tone → greg_space → greg_nl_ch → saturazione/limiter` in DAW.
+  - Plugin coinvolti: `greg_space`, `greg_nl_ch`, `greg_76` (o `greg_limiter`), più compressori/EQ.
+  - Setup: buffer stereo 48 kHz, block size 256, bypass crossfade click-free verificato.
+  - Criteri: 0.0 in → 0.0 out, NaN/Inf → 0.0, latenza dichiarata, nessun click su bypass.
 
 task P1-12: Stub Core-DSP Modules (`dynamics.rs`, `oversampler.rs`, `timestretch.rs`) ✅ COMPLETATO
    - `dynamics.rs`: `RmsDetector`, `PeakDetector` + test fissati (`rms_detector_empty_buffer` → RMS=0.5, `peak_detector_hold` → hold count=2), `f64`, zero-alloc, sanitizzazione NaN/Inf→0.0

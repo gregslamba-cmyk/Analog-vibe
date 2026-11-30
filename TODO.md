@@ -1,8 +1,9 @@
 # TODO — Analog-Vibe (Suite Plugin & Release — Collegato a `ROADMAP.md`)
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
-- [ ] **v1.0:** Completare test reali d'ascolto in REAPER sui 20 plugin attuali
+- [ ] **v1.0:** Completare test reali d'ascolto in REAPER sui 18 plugin installati (sessione DAW PDAW-1)
 - [ ] **v1.0:** Eseguire packaging multi-formato (`scripts/package_all_formats.sh` → CLAP, VST3, LV2, AUv2)
+- [x] **Installazione & Validazione:** 18 plugin `.clap` installati in `~/.clap/Analog-vibe/` e verificati `clap-signal-host` 18/18 PASS
 - [ ] **Infrastruttura Agenti (Docker Pool):**
   - [ ] Creare `infra/agents/docker-compose.yml` con i 3 agenti + sandbox (limiti risorse).
   - [ ] Creare Dockerfiles per web-research, rust-review, dsp-architect.

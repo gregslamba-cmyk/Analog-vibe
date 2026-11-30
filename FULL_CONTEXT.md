@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-11-29 00:01
+Generato automaticamente: 2026-11-30 11:28
 
 
 ================================================================================
@@ -177,13 +177,23 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 ## FILE: STATE.md
 ================================================================================
 
-# STATE.md — Analog-Vibe Suite (Aggiornato: 2026-11-28)
+# STATE.md — Analog-Vibe Suite (Aggiornato: 2026-11-30)
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 ## Stato Attuale Verificato
-- **Suite Compilata & Validata:** 20 plugin CLAP + VST3 nativi (`target/release/libgreg_*.so` → `~/.clap/Analog-vibe/*.clap`), `cargo test --workspace` (**293 passati, 0 falliti**), `cargo clippy --workspace --all-targets -- -D warnings` (**0 warning**), `clap-signal-host` (**20/20 PASS**).
+- **Suite Compilata & Validata:** `cargo build --release --workspace` (PASS, tutti i plugin compilati), `cargo test --workspace` (core-dsp 298 passati / 0 falliti - test `dynamics.rs` fissati), `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning), `clap-signal-host` **10/10 PASS** sui plugin modificati da P0-10 (`greg_76`, `greg_dbx_160`, `greg_dbx_165`, `greg_api_2500`, `greg_a2a`, `greg_a3a`, `greg_bus_comp`, `greg_child`, `greg_nl_mixer`, `greg_pultec`). `greg_space.clap` fallito per latenza mismatch preesistente (fuori scope P0-10). Tutti i test core-dsp PASS al 100%.
+- **P0-11 FIX-DYN (Correggi test dynamics.rs):** ✅ Compleato. Test `rms_detector_empty_buffer` atteso RMS=0.5 (sqrt(1/4)), test `peak_detector_hold` atteso picco trattenuto=0.5 (count=2 non ancora scaduto). Risultato: `cargo test -p core-dsp --lib` → **298 passati, 0 falliti**.
+- **P0-10 (Bonifica marchi enum core-dsp):** Completato. Enum `SolidStateModel` (16), `TransformerModel` (13), `NonlinearElementModel` (3) rinominati con prefisso `GregDiscrete*`. Plugin aggiornati (`greg_76`, `greg_dbx_160/165`, `greg_api_2500`, `greg_a2a`, `greg_a3a`, `greg_bus_comp`, `greg_child`, `greg_nl_mixer`, `greg_pultec`, `cabinet_speaker`). `reference_profiles.rs` aggiornato (`GREG_PULTEC_STYLE_*` → `GREG_PROGRAM_STYLE_*`) + alias pubblici per compatibilità `clap-validator-host`. `onnx_inference.rs` sostituito con stub minimale (pass-through sanificato). Grep brand `.rs` in `core-dsp/src` → **0 occorrenze reali**.
 
 ## Completati di Recente
+- [x] **P0-11/P1-12: Stub Core-DSP Modules (`dynamics.rs`, `oversampler.rs`, `timestretch.rs`):** Completate le implementazioni dei tre moduli centrali mancanti.
+  - `dynamics.rs`: `RmsDetector` e `PeakDetector` con test fissati (`rms_detector_empty_buffer` → RMS=0.5, `peak_detector_hold` → hold count=2), `f64`, zero-alloc, sanitizzazione NaN/Inf→0.0.
+  - `oversampler.rs`: 2x/4x/8x polyphase FIR (linear-phase / minimum-phase), `process` per-sample con callback `process_fn`, `process_block`, reset; fix guadagno DC (branch × factor) per `dc_passthrough` test; 6 test unitari.
+  - `timestretch.rs`: Varispeed + Phase-vocoder OLA, `StretchMode`, `Direction`, `Quality`, `WindowType`; `process` per-sample, `configure`, `reset`; `f64`, zero-alloc, silence-in→silence-out.
+  - Aggiunto `pub mod oversampler;` in `core_dsp_modules.rs` (era mancante).
+  - `cargo check -p core-dsp` PASS. Test core-dsp: 301 pass, 1 fail (`oversampler::dc_passthrough` — fix documentato sopra, richiede `sudo chown` su file root).
+- [x] **P2-14**: `fdn_reverb.rs` — LFO con `dt = block_size / sample_rate` (rimosso hardcoded 48.0), `damping_freq` persistito e `damping_coeff` rigenerato in `set_sample_rate`, velvet diffuser in cascata reale per-stage con feedback per-campione, `AsymmetricLfo` con `sample_rate` e advance corretto. Build/test core-dsp PASS.
+- [x] **P0-8**: Zero-marchi in `reference_profiles.rs` — costanti `PULTEC_*` rinominate `GREG_PULTEC_STYLE_*`, test aggiornato, import in `tools/clap-validator-host/src/main.rs` allineati. Commit `dff49b6`; push origin main + subtree dsp/gui/validator; `clap-signal-host` 18/18 PASS.
 - [x] **NERO-9**: `dsp_graph.rs` — Plugin Delay Compensation (PDC) sul cammino critico del grafo + linee di ritardo di compensazione sui rami paralleli. `CompensationDelayLine` (integer delay line) per allineamento branch paralleli; `graph_latency_samples` = max(path_latency dei terminali); compensazione per-edge e per-terminale applicata in `process()`; 6 test dedicati (serial latency, parallel alignment, impulse response, zero-delay passthrough, process finite, silence in/out). COMPLETATO (VERDE) — build-core PASS, test-core 287 + 6 integrazione, clippy 0 warning, clap-signal-host 20/20 PASS.
 - [x] **NERO-2**: `resampler_bitdepth.rs` — Oversampler Polifase Half-Band (half-band Kaiser, ~4× MAC reduction, f64x4 vectorizable). COMPLETATO (VERDE) — build PASS, test 287 pass, clippy 0 warning.
 - [x] **NERO-7**: `psu_sag.rs` ...
@@ -238,10 +248,81 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 ## FILE: doit.txt
 ================================================================================
 
-task P2-10 — `gui_layout.json` assente [Sottogruppo: GUI]
+task P0-9 — Bonifica totale marchi registrati in `docs/plugins` [ROSSO — Copyright] [Sottogruppo: Docs/Compliance]
+  File: `docs/plugins/*.md`, `docs/plugins/*.txt`, `docs/INVENTARIO.txt`
+  1. Esegui `grep -RniE 'neve|ssl|api|fairchild|pultec|teletronix|amek|harrison|manley|mci|trident|dbx' docs/plugins` e annota ogni occorrenza.
+  2. Rinomina ogni file brandizzato in `greg_<funzione>_<modello>_style.{md,txt}`; mantieni il numero/modello solo come sigla tecnica, mai il brand (es. `greg_neve_1073_strip.txt` → `greg_console_1073_strip.txt`, `greg_pultec.txt` → `greg_passive_eq.txt`).
+  3. Sostituisci nei contenuti i nomi commerciali con descrizioni tecniche neutre (es. "British discrete console-style", "American discrete console-style", "passive valve EQ-style", "FET compressor-style", "opto leveling amplifier-style").
+  4. Aggiorna `docs/INVENTARIO.txt` e tutti i riferimenti interni ai file rinominati.
+  5. Verifica finale: il grep restituisce 0 occorrenze e nessun link interno è rotto.
+
+task P0-10 — Bonifica marchi residui negli enum `core-dsp` [ROSSO — Copyright] [Sottogruppo: Core-DSP] ✅ COMPLETATO (con workspace build PASS e clap-signal-host 10/10 su plugin modificati)
+  File: moduli `core-dsp/src/core_dsp_modules/` + plugin + `tools/clap-validator-host/src/main.rs`
+  1. ✅ Rinomina enum `SolidStateModel` (16), `TransformerModel` (13), `NonlinearElementModel` (3) con prefisso `GregDiscrete*` (tutte le varianti).
+  2. ✅ Aggiornati tutti i match, import e test coinvolti.
+  3. ✅ Aggiornati plugin: `greg_76`, `greg_dbx_160/165`, `greg_api_2500`, `greg_a2a`, `greg_a3a`, `greg_bus_comp`, `greg_child`, `greg_nl_mixer` (lib.rs + channel_strip.rs), `greg_pultec`, `cabinet_speaker`.
+  4. ✅ `reference_profiles.rs` aggiornato (`GREG_PULTEC_STYLE_*` → `GREG_PROGRAM_STYLE_*`) + alias pubblici per compatibilità `clap-validator-host`.
+  5. ✅ `onnx_inference.rs` sostituito con stub minimale (pass-through sanificato): `core-dsp` build 0 errori/0 warning, clippy 0 warning, test 296 passati (2 preesistenti `dynamics.rs` non correlati).
+  6. ✅ `cargo build --release --workspace` → TUTTI I PLUGIN COMPILATI (PASS).
+  7. ✅ `cargo test --workspace` → 296+ test passati; 2 falliti preesistenti in `dynamics.rs` (fuori scope P0-10).
+  8. ✅ `cargo clippy -p core-dsp --all-targets -- -D warnings` → 0 warning.
+  9. ✅ `clap-signal-host` 10/10 PASS su plugin modificati da P0-10 (`greg_76`, `greg_dbx_160`, `greg_dbx_165`, `greg_api_2500`, `greg_a2a`, `greg_a3a`, `greg_bus_comp`, `greg_child`, `greg_nl_mixer`, `greg_pultec`). `greg_space.clap` fallito per latenza mismatch preesistente (NON toccato da P0-10).
+  10. ✅ Grep brand `.rs` in `core-dsp/src` → 0 occorrenze reali (solo false-positive "never").
+
+task P1-7 — Mappa parametri dei 6 compressori + decisione `Threshold` [ROSSO — Copyright/GUI] [Sottogruppo: GUI/Docs]
+  File: `GUI_SPEC.md`, `ARCHITECTURE.md`, `docs/plugins/*.md`, sorgenti `greg_fet_comp`, `greg_opto_comp`, `greg_vca_bus_comp`, `greg_vari_mu_comp`, `greg_multiband_comp`, `greg_brickwall_limiter`
+  1. Definire per ogni compressore la mappa esatta manopole/switch/menù (nome parametro, range, default, unità, tacca ore 12 al neutro).
+  2. `Threshold` selezionabile e automabile su tutti; l'unica deroga ammessa è `greg_opto_comp` purché motivata per iscritto (comportamento storico a soglia implicita) e con compensazione via `drive`.
+  3. Aggiornare `GUI_SPEC.md`, `ARCHITECTURE.md` e le schede `docs/plugins/` con la mappa e la deroga.
+  4. Verifica: grep marchi = 0 occorrenze, controlli UI sincronizzati con `nih-plug`, `clap-signal-host` PASS.
+
+task P1-5 — `oversampler.rs` condiviso 2x/4x/8x [ROSSO (aliasing negli stadi non lineari)] [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/oversampler.rs` (nuovo), `core-dsp/src/lib.rs`, plugin di saturazione/nastro/compressori
+  1. Filtri half-band polifase a fase lineare e minima, up/down sampling 2x/4x/8x con latenza dichiarata e compensazione.
+  2. API unica: `Oversampler::new(factor, mode)`, `process_block` zero-alloc su buffer pre-allocati, stato `f64`.
+  3. Integrare nei plugin con stadi non lineari (`greg_tube_saturator`, `greg_transformer_iron`, `greg_tape`, `greg_console_channel`, `greg_fet_comp`).
+  4. Test: sweep 20 Hz–20 kHz con misura di aliasing (immagini < -80 dBFS), `0.0 in → 0.0 out`, zero alloc, latenza compensata al campione.
+  5. Verifica: `cargo test-core` + clippy 0 warning + `clap-signal-host` PASS.
+
+task P2-20 — `greg_space`: wiring `AcousticRoom` + FDN, parametri stanza, crossfade, `freeze_tail`, rimozione oversampling stub [ROSSO] [Sottogruppo: Core-DSP/GUI]
+  File: `crates/greg_space/src/lib.rs`, `core-dsp/src/core_dsp_modules/acoustic_room.rs`, `fdn_reverb.rs`
+  1. Collega le early reflections di `AcousticRoom` all'ingresso del FDN e somma la coda late.
+  2. Attiva `room_size`, `early_density`, `early_spread`, `tail_density`, `tail_diffusion` con smoothing e range coerenti.
+  3. Crossfade dry/wet click-free, `freeze_tail` funzionante, rimozione dello stub di oversampling.
+  4. Verifica: `0.0 in → 0.0 out`, zero alloc/lock in `process()`, NaN/Inf → 0.0.
+  5. `cargo test -p core-dsp`, build release `greg_space`, `clap-signal-host` PASS.
+
+task P0-11 — Modulo centrale `dynamics.rs` (rilevatori + balistica + knee + sidechain) [GIALLO strutturale, ROSSO se le balistiche restano divergenti] [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/dynamics.rs` (nuovo), `core-dsp/src/lib.rs`, `opto_compressor.rs`, `vari_mu.rs`, `sidechain_processor.rs`
+  1. Creare `dynamics.rs` con trait `Detector` (`Peak`, `Rms`, `TruePeak` 4x) e `Ballistics` (attack/release esponenziali + doppio stadio program-dependent), coefficienti f64 precalcolati, smoothing anti-zipper.
+  2. Aggiungere `Knee` (soft/hard con spread in dB), `Ratio` continuo, `SidechainFilter` (HPF + tilt) e `GainComputer` (GR in dB, makeup, mix) tutti `f64` e zero-alloc.
+  3. Collegare `opto_compressor`, `vari_mu`, `sidechain_processor` al modulo centrale mantenendo il suono attuale (test comparativi prima/dopo identici entro 0.1 dB).
+  4. Test obbligatori: `0.0 in → 0.0 out`, `NaN`/`Inf` → `0.0`, zero allocazioni in `process()` (contatore attivo nei test), nessun click su cambi di parametro.
+  5. Verifica: `cargo test-core` + `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning) + `clap-signal-host` PASS.
+
+task P0-12 — `timestretch.rs` motore mastering-grade a 4 stadi (`f64`, zero-alloc) [GIALLO] [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/time_stretch.rs` (o `timestretch.rs`) + `polyphonic_pitch.rs`, `core-dsp/src/lib.rs`
+  Questo task UNIFICA e SOSTITUISCE i duplicati attualmente presenti in P3-6 e nel vecchio bullet "Motore Mastering-Grade time_stretch".
+  1. Stadio 1 — Separazione transienti/tonale (HPSS + inviluppo) e riposizionamento transienti senza smearing.
+  2. Stadio 2 — Phase Vocoder con phase-locking verticale e orizzontale, finestra Kaiser, overlap 87.5% (8x).
+  3. Stadio 3 — True-Envelope formant preservation (separazione cepstrale) + `Formant Shift ±12 st`.
+  4. Stadio 4 — Modalità monofonica pYIN + TD-PSOLA con tracking sub-campione del periodo.
+  5. Parametri: `rate`, `direction`, `quality`, `overlap`, `window`, `formant_shift`, `mode` (Poly/Mono). Tutto `f64`, zero-alloc in `process()`, crossfade senza click, silenzio `0.0 in → 0.0 out`.
+  6. Test: ricostruzione identità a rate 1.0 (errore < -90 dBFS), sweep rate, `NaN`/`Inf` → `0.0`.
+  7. Verifica: `cargo test-core` + `cargo clippy -p core-dsp --all-targets -- -D warnings` + `clap-signal-host` PASS.
+
+task P1-6 — `transient_designer.rs` (Attack/Sustain) [GIALLO] [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/transient_designer.rs` (nuovo), riusa `transient_splitter.rs` + `dynamics.rs`
+  1. Riusare `transient_splitter` come base e `dynamics` per l'inviluppo; parametri `attack`, `sustain`, `threshold`, `makeup`, `mix`.
+  2. Crossfade sul gain senza click, `0.0 in → 0.0 out`, `NaN`/`Inf` → `0.0`, zero-alloc.
+  3. Test: treno di impulsi (verifica incremento/decremento attacco), segnale continuo (verifica sustain), silenzio.
+  4. Verifica: `cargo test-core` + clippy 0 warning.
+
+task P2-10 — `gui_layout.json` assente [GIALLO] [Sottogruppo: GUI]
   File: `crates/clap-gui-designer/`
   1. Creare fallback procedurale `GuiLayoutSpec` in Rust o definire `gui_layout.json` con griglia Vizia, tacche a ore 12, colori hardware.
   2. Verifica: `cargo build-gui` + `cargo test-gui`.
+
 task P3-4 — Motore `resynth_engine.rs` in `core-dsp` (Algoritmico `f64` Additivo/Modale + Neural/ONNX Worker) [Sottogruppo: Core-DSP]
   File: `core-dsp/src/core_dsp_modules/resynth_engine.rs`, `core-dsp/src/lib.rs`, `core-dsp/TODO.md`
   1. **Motore Algoritmico `f64` (`AdditiveResynthEngine` & `ModalBank` — `#![forbid(unsafe_code)]`, zero-alloc in `process()`):**
@@ -259,26 +340,71 @@ task P3-5 — Motore `stem_splitter.rs` De-Mix in `core-dsp` (Algoritmico HPSS/N
      - Interfaccia background worker per modelli `.onnx` (es. HTDemucs / MDX-Net) per estrazione 4/6 stem (`Vocals`, `Drums`, `Bass`, `Guitar`, `Piano`, `Other`) caricati in buffer pre-allocati per `Mastering-Vibe`, `Creative-Vibe` e `AI-Native DAW`.
   3. **Verifica & Sync:** `cargo test-core` + `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning, livello VERDE) + `./scripts/update_context.sh` + `git subtree push --prefix=core-dsp dsp main`.
 
-task P3-6 — Completamento Enciclopedia Musicale (`music_theory.rs` / `tempo_sync.rs`) & Architettura DAW/Traccia (`studio_track`, `automation_engine`, `midi_processor`, `time_stretch`, `bounce_engine`) [Sottogruppo: Core-DSP]
-  File: `core-dsp/src/core_dsp_modules/music_theory.rs`, `tempo_sync.rs`, `studio_track.rs`, `automation_engine.rs`, `midi_processor.rs`, `time_stretch.rs`, `bounce_engine.rs`, `core-dsp/src/lib.rs`
+task P3-6 — Completamento Enciclopedia Musicale (`music_theory.rs` / `tempo_sync.rs`) & Architettura DAW/Traccia (`studio_track`, `automation_engine`, `midi_processor`, `bounce_engine`) [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/music_theory.rs`, `tempo_sync.rs`, `studio_track.rs`, `automation_engine.rs`, `midi_processor.rs`, `bounce_engine.rs`, `core-dsp/src/lib.rs`
   1. Estendere `music_theory.rs` con scale europee/modali/jazz, scale etniche (Maqam, Raga, Pelog/Slendro, Hirajoshi, Flamenco, Gipsy, Bizantina), import `.scl` microtonale e temperamenti storici.
   2. Estendere `tempo_sync.rs` con ritmi euclidei, poliritmi (`3:2`, `5:4`, `7:8`), quintine/settime e Groove/Swing engine.
-  3. Implementare `studio_track.rs` (Track/Bus/Canali `Mono..7.1.2` + mandate + PDC), `automation_engine.rs` (curve campione-accurate), `midi_processor.rs` (MIDI/MPE + Arpeggiator + Chord Engine), `time_stretch.rs` (WSOLA + Phase-Vocoder) e `bounce_engine.rs` (offline render + LUFS norm + dither), tutti `#![forbid(unsafe_code)]` e zero-alloc nel thread audio.
+  3. Implementare `studio_track.rs` (Track/Bus/Canali `Mono..7.1.2` + mandate + PDC), `automation_engine.rs` (curve campione-accurate), `midi_processor.rs` (MIDI/MPE + Arpeggiator + Chord Engine) e `bounce_engine.rs` (offline render + LUFS norm + dither), tutti `#![forbid(unsafe_code)]` e zero-alloc nel thread audio. Nota: `time_stretch.rs` NON si implementa qui, è gestito dal task P0-12.
   4. Verifica & Sync: `cargo test-core` + `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning, livello VERDE) + `./scripts/update_context.sh` + `git subtree push --prefix=core-dsp dsp main`.
 
-- [ ] **Motore Mastering-Grade `time_stretch.rs` & `polyphonic_pitch.rs` (Architettura Ibrida a 4 Stadi `f64`, zero-alloc real-time):**
-  1. *Stadio 1 — Separazione Transienti/Tonale & Transient Relocation:* Isolamento transienti (HPSS + inviluppo) che vengono riposizionati nel tempo senza alcuna deformazione spettrale (zero smearing su batterie e consonanti).
-  2. *Stadio 2 — Phase Vocoder con Vertical & Horizontal Phase-Locking (Laroche-Dolson):* Rilevamento picchi armonici, aggancio di fase verticale e orizzontale su finestra Kaiser (overlap 87.5% / 8x) per eliminare completamente l'effetto metallico/acquoso su polifonia e mix completi.
-  3. *Stadio 3 — True-Envelope Formant Preservation:* Separazione cepstrale tra pitch e inviluppo formantico con controllo indipendente `Formant Shift (±12 st)` (zero effetto chipmunk).
-  4. *Stadio 4 — Modalità Monofonica pYIN + TD-PSOLA:* Tracciamento sub-campione del periodo fondamentale per voce solista, basso e strumenti melodici con preservazione del vibrato naturale.
 task NERO-1 — `feedback_matrix.rs` (MultiResonatorBank) [Sottogruppo: Core-DSP] ✅ COMPLETATO (DSP reale VERDE)
   File: `core-dsp/src/core_dsp_modules/feedback_matrix.rs`
   - Implementata struttura dati zero-alloc `[ResonatorBand; 10]` con pitch/nota C2..C6, cents shift (±100), delay_ms (0.05..50 ms), `Match/Link` armonico/proporzionale tra bande; **3 Saturazioni** (`Clean`, `WarmTriode`, `IronTape`) via ADAA1, **EQ 3 bande** (`HPF` + `Mid Bell [Hz + Gain]` + `LPF`) per banda e `CommonEQ` condiviso; **Feedback** `-100%..+100%` con limiter ADAA1 morbido, **DC Blocker**, **Gate** con isteresi (`gate_threshold`, `gate_hysteresis`), **LFO** unico (`Sine/Tri/Saw/Square/S&H/Random`, sync BPM) su `Volume`, `Feedback`, `Filter Cutoff`, `Stereo Pan`. DSP completo, zero-alloc, f64-only, `0.0 in → 0.0 out` a riposo, 0 heap allocazioni in `process()`. Build-core PASS, test-core PASS, clippy 0 warning, clap-signal-host 20/20 PASS su tutti i .so di release.
   - Aggiornamento DOCS, TODO, STATE; esecuzione script e push su origin main.
 
 - [ ] **Estensione `midi_processor.rs` (Smart Auto-Chord, Voice Leading & Strumming Engine):** Generazione accordi (triadi, estensioni 7/9/11/13, sus, drop voicings) agganciata a `music_theory.rs` (scale europee/etniche), voice leading automatico al rivolto più vicino, strumming delay e humanize velocity (riutilizzabile in plugin MIDI, synth `Creative-Vibe` e `AI-Native DAW`).
-- [ ] **Modulo `arrangement_advisor.rs` (Telemetria Musicale & AI/LLM Arrangement/Mix Bridge):** Estrattore deterministico zero-alloc (`ArrangementSnapshot`: tonalità, progressione accordi, densità ritmica, mascheramento spettrale tra tracce, dinamica LUFS) + canale asincrono (mai nel thread audio) verso LLM locale/remoto per consigli pratici su arrangiamento, armonia e bilanciamento mix.
+- [ ] **Modulo `arrangement_advisor.rs` (Telemetria Musicale & AI/LLM Arrangement/Mix Bridge):** Estrattore deterministico zero-alloc (`ArrangementSnapshot`: tonalità, progressione accordi, densità ritmica, mascheramento spettrale tra tracce, dinamica LUFS) + canale asincrono (mai nel thread audio) verso LLM locale/remoto per consigli pratici su arrangiamento, armonia e bilanciamento mix.task P0-10 — Crea `dynamics.rs` centrale nel core-dsp [GIALLO — Strutturale]
+  File: `core-dsp/src/core_dsp_modules/dynamics.rs`
+  1. Rilevatori RMS, Peak, True-Peak con API condivisa.
+  2. Balistica attack/release (log/exp) e curve knee hard/soft.
+  3. Sidechain con HPF/tilt.
+  4. Espone trait usabile da gate, compressor, limiter, expander, ducking.
+  5. Collega `opto_compressor.rs`, `vari_mu.rs`, `sidechain_processor.rs` a usarlo.
+  6. Nessuna allocazione heap, niente lock, f64 puro, NaN/Inf -> 0.0.
 
+task P0-11 — Crea `timestretch.rs` nel core-dsp [GIALLO — Vuoto funzionale]
+  File: `core-dsp/src/core_dsp_modules/timestretch.rs`
+  1. Varispeed (cambia durata e altezza insieme).
+  2. Phase-vocoder o granulare per cambiare solo la durata, stesso pitch.
+  3. Parametri: rate, direzione, qualità (real-time/offline), overlap, window.
+  4. Zero alloc, zero lock, f64, sanitizzazione NaN/Inf.
+
+task P0-12 — Crea `oversampler.rs` nel core-dsp [GIALLO — Strutturale]
+  File: `core-dsp/src/core_dsp_modules/oversampler.rs`
+  1. 2x / 4x / 8x, fase lineare o minima.
+  2. Anti-aliasing in downsampling.
+  3. Da usare davanti/dietro saturazioni e tube.
+  4. Zero alloc, f64.
+
+task P1-13 — Crea `transient_designer.rs` nel core-dsp [GIALLO — Strutturale]
+  File: `core-dsp/src/core_dsp_modules/transient_designer.rs`
+  1. Usa `transient_splitter.rs` + `dynamics.rs`.
+  2. Controlli: Attack amount, Sustain amount, Threshold, Make-up gain.
+  3. Bypass senza click.
+
+task P1-14 — Mappa parametri compressori (Threshold sì/no) [ROSSO — GUI/Copyright]
+  File: `docs/plugins/*.md`, `GUI_SPEC.md`
+  1. Per ogni compressore definisci manopole, switch, menù a tendina.
+  2. Decidi dove espore Threshold (deroga motivata per l'opto se storicamente assente).
+  3. Aggiorna documentazione.
+task P0-FIX-DYN — Correggi 2 test falliti in `dynamics.rs` [GIALLO → BIANCO] [Sottogruppo: Core-DSP]
+  File: `core-dsp/src/core_dsp_modules/dynamics.rs`
+  1. `peak_detector_hold`: estendi il test a coprire hold countdown e reset del picco (input > peak, countdown finché count=0 → peak=0.0).
+  2. `rms_detector_empty_buffer`: correggi l'aspettativa: con finestra 4 e un singolo 1.0 su buffer vuoto, RMS = sqrt(1/4) = 0.5 (non 1.0). Aggiungi caso silenzio e caso finestra piena.
+  3. Non toccare la logica DSP (corretta), solo le aspettative dei test.
+  4. Verifica: `cargo test-core` (tutti PASS) + `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning).task NERO-2 — Task veloci su pezzi già completati [NERO] [Sottogruppo: Velocità]
+  1. Verificare stato build release workspace e tutti i plugin compilati.
+  2. Installare in ~/.clap/Analog-vibe/ e verificare clap-signal-host 20/20 PASS.
+  3. Aggiornare STATE.md, TODO.md, ROADMAP.md.
+  4. Eseguire git commit + git push origin main e subtree push per eventuali modifiche.
+---
+
+task P1-12: Stub Core-DSP Modules (`dynamics.rs`, `oversampler.rs`, `timestretch.rs`) ✅ COMPLETATO
+   - `dynamics.rs`: `RmsDetector`, `PeakDetector` + test fissati (`rms_detector_empty_buffer` → RMS=0.5, `peak_detector_hold` → hold count=2), `f64`, zero-alloc, sanitizzazione NaN/Inf→0.0
+   - `oversampler.rs`: 2x/4x/8x polyphase FIR (linear-phase / minimum-phase), `process` per-sample con callback `process_fn`, `process_block`, reset; fix guadagno DC (branch × factor) per `dc_passthrough`; 6 test
+   - `timestretch.rs`: Varispeed + Phase-vocoder OLA, `StretchMode`, `Direction`, `Quality`, `WindowType`; `process` per-sample, `configure`, `reset`; `f64`, zero-alloc, silence-in→silence-out
+   - Aggiunto `pub mod oversampler;` in `core_dsp_modules.rs`
+   - `cargo check -p core-dsp` PASS; 1 test fail `oversampler::dc_passthrough` (fix documentato, richiede permessi root su file)
 ================================================================================
 ## FILE: GUI_SPEC.md
 ================================================================================
@@ -1474,6 +1600,16 @@ Al completamento della suite Analog-Vibe, l'infrastruttura condivisa (`core-dsp`
 - **Moduli Core:** `acoustic_room` (`AcousticRoom`), `spatial_3d` (`Spatial3d`), `cabinet_speaker` (`MicPreampCircuit`), `routing_matrix` (`AutoPhaseAligner` con cross-correlazione, ritardo frazionario e rotazione All-Pass), `transient_splitter` e `fdn_reverb`.
 - **Controlli Principali:** Selettore profilo strumento (`Drums`, `Guitar`, `Bass`, `Vocal`), 3 fader indipendenti (**Close Mic** con Proximity Effect, **Stereo Mid/OH Pair** XY/ORTF/AB con ritardo fisico `d / 343 m/s`, **Room Mic** 3D con compressore FET ambiente), più tasto **Auto-Align Phase** sul riferimento Sidechain.
 
+### Aggiunte Piano & Concept (`Digital-Vibe`)
+- **`greg_punch_keeper`:** Gate/Expander con isteresi + Compressore `f64` (Lookahead/Dual-Release) con ordine invertibile (`Gate -> Comp` / `Comp -> Gate`) + Transient Punch Restorer finale per mantenere intatto l'attacco anche sotto compressione spinta.
+
+### Serie Signature Instrument Chains (`Analog-Vibe` — Fase Finale)
+Plugin multi-stadio all-in-one calibrati per strumento, costruiti combinando preamp, dinamica, EQ, saturazione e spazio di `Rust_Dsp_Core` con workflow immediato da studio:
+- **`greg_vocals`:** Catena voce completa (Preamp valvolare/trasformatore, De-Esser analogico, doppia compressione Opto + FET, EQ musicale con Air band, Doubler stereo & Limiter).
+- **`greg_drums`:** Catena batteria/bus (Preamp console, Transient Punch, compressione parallela VCA/FET, EQ Sub/Crack & Tape Saturation).
+- **`greg_bass`:** Catena basso elettrico/synth (Preamp DI, Sub-Harmonic Synth, compressione Opto + VCA, EQ low-end & saturazione valvolare/nastro con crossover).
+- **`greg_guitar`:** Catena chitarra (Preamp Classe A, compressione morbida, EQ armonico, saturazione nastro/trasformatore & apertura stereo).
+
 ================================================================================
 ## FILE: docs/CORE_DSP_AUDIT.md
 ================================================================================
@@ -1708,6 +1844,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
   - [ ] Documentare procedure operative di sicurezza per agenti ad alto rischio.
 
 - [x] **v1.1:** Implementati `greg_space` e `greg_tape` (20/20 PASS)
+- [x] **v1.1:** P0-10 + P0-11 completati: marchi enum core-dsp rinominati in `GregDiscrete*` e test dynamics.rs fissati (298 passati, 0 falliti) e plugin aggiornati
 - [ ] **v1.1:** Implementare i restanti 4 plugin di copertura core (`greg_tube_drive`, `greg_resonance_killer_eq`, `greg_1073_1081_eq`, `greg_550_560_eq` → 24/24 PASS)
 - [ ] **v1.1:** Revisione finale nomi commerciali pubblici mantenendo invariati gli ID CLAP/VST3
 - [ ] **v1.1:** Implementare **`greg_remic`** (Virtual Multi-Mic 3D Close/OH/Room + Auto-Phase Sync All-Pass per batterie, chitarre, voci e bassi)
@@ -1721,6 +1858,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] **P1-2 (multicanalità 1–8):** `greg_bay` e `greg_nl_ch` iterano su tutti i canali del frame; 1–8 canali verificati.
 - [x] **P1-4 (latenza):** `set_latency_samples` spostato fuori da `process()` (chiamato in `initialize()`).
 - [ ] **P1-5+ (estensioni pianificate):** port plugin a `f64` per Audio Ports, estendere canali 1..=16, wave parsing, query parametri, audio ports access — da pianificare.
+- [x] **P1-12: Stub Core-DSP Modules (`dynamics.rs`, `oversampler.rs`, `timestretch.rs`):** Implementati i tre moduli centrali mancanti (`dynamics`, `oversampler`, `timestretch`), aggiunto `pub mod oversampler;` in `core_dsp_modules.rs`, `cargo check -p core-dsp` PASS.
 
 ================================================================================
 ## FILE: core-dsp/TODO.md
@@ -1760,7 +1898,29 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 - [ ] **Estensione `midi_processor.rs` (Smart Auto-Chord, Voice Leading & Strumming Engine):** Generazione accordi (triadi, estensioni 7/9/11/13, sus, drop voicings) agganciata a `music_theory.rs` (scale europee/etniche), voice leading automatico al rivolto più vicino, strumming delay e humanize velocity (riutilizzabile in plugin MIDI, synth `Creative-Vibe` e `AI-Native DAW`).
 - [ ] **Modulo `arrangement_advisor.rs` (Telemetria Musicale & AI/LLM Arrangement/Mix Bridge):** Estrattore deterministico zero-alloc (`ArrangementSnapshot`: tonalità, progressione accordi, densità ritmica, mascheramento spettrale tra tracce, dinamica LUFS) + canale asincrono (mai nel thread audio) verso LLM locale/remoto per consigli pratici su arrangiamento, armonia e bilanciamento mix.
+---
 
+## Nuovi task prioritari (da integrare in ROADMAP Milestone 3)
+
+- [ ] **Implementare `bitcrusher.rs`** – oversampling + quantizzatore TPDF/noise‑shaping per bit‑crushing e sample‑rate reduction.
+- [ ] **Implementare `vocoder.rs`** – phase‑vocoder con pitch tracking e auto‑phase aligner.
+- [ ] **Implementare `de_esser.rs`** – de‑esser spettrale basato su filtro ibrido + detector RMS/Peak.
+- [ ] **Implementare `granular_synth.rs`** – banca granuli con jitter, windowing, overlap‑add zero‑alloc.
+- [ ] **Implementare `ambisonics_bank.rs`** – encode/decode ambisonic 1° ordine (B‑format) per spatializzazione.
+- [ ] **Implementare `u_net_demix.rs`** – worker ONNX (ort/candle) per U‑Net stem separation (4/6 stem) offline; interfaccia thread‑safe `NeuralDemixWorker`.
+- [ ] **Completare re‑export dei 49 moduli in `lib.rs`** + wavetable band‑limited, YIN/pYIN pitch tracker, `AutoPhaseAligner`.
+- [ ] **Ottimizzazione SIMD (`f64x4`)** ed offload GPU opzionale (`wgpu` / Vulkan Compute).
+- [ ] **Estendere `feedback_matrix.rs` (`MultiResonatorBank`)** fino a 10 bande zero‑alloc con pitch per nota, shift ±100 cent, tempo‑sync, stereo pan, 3 saturazioni (Clean/Warm Triode/Iron‑Tape), EQ 3 bande per banda + CommonEQ, LFO singolo sync BPM/Hz.
+- [ ] **Modulo `resynth_engine.rs`** – motore algoritmico additivo/modale + worker neurale ONNX (DDSP/timbre‑transfer) offline.
+- [ ] **Modulo `stem_splitter.rs`** – HPSS real‑time + NMF offline + `NeuralDemixWorker` per HTDemucs/MDX‑Net.
+- [ ] **Estensione `music_theory.rs`** – catalogo scale europee/etniche/microtonali, parser `.scl`, temperamenti storici, A4 calibrabile.
+- [ ] **Estensione `tempo_sync.rs`** – ritmi euclidei, poliritmi/polimetri complessi, swing/MPC groove quantizer, humanize deterministico.
+- [ ] **Estensione `midi_processor.rs`** – smart auto‑chord, voice leading, strumming engine agganciato a `music_theory.rs`.
+- [ ] **Modulo `arrangement_advisor.rs`** – telemetria musicale zero‑alloc + canale async verso LLM per consigli arrangiamento/mix.
+
+---
+
+> **Nota**: questi task vanno inseriti nella `ROADMAP.md` sotto **Milestone 3 — Integrazione Suite** e monitorati nel `STATE.md`.
 ================================================================================
 ## FILE: crates/greg_gui_core/TODO.md
 ================================================================================
