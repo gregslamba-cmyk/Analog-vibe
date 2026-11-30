@@ -171,7 +171,6 @@ task P1-12: Stub Core-DSP Modules (`dynamics.rs`, `oversampler.rs`, `timestretch
   - Aggiornare STATE.md e TODO.md se necessario.
   - Successivamente: rinnovare task P2-16 (DualKnob hit-testing, Shift+scroll, doppio-click reset) e Sez. 4.5+4.6 GUI_SPEC.md.
 
-task P3-7 — Crossover Dinamici Multi-Banda CLAP (`greg_analog_xover` + `greg_digital_xover`) & `AmbientDesignerEngine` (`acoustic_room_modeler.rs` in `core-dsp`) [Sottogruppo: Prossimi Progetti]
   1. **`core-dsp` (`multiband_crossover.rs`):** Implementare crossover dinamico 2–5 bande con modalità Analogica (6/12/18/24 dB/oct + saturazione per banda) e Digitale/Mastering (LR fino a 96 dB/oct + Linear-Phase FIR), con PDC al campione.
-  2. **`core-dsp` (`acoustic_room_modeler.rs`):** Implementare modellatore acustico fisico 3D (stanze, chiese, boschi, colonne, materiali per ottava) con sintesi IR `f64` off-process e riproduzione real-time zero-alloc.
   3. **Plugin Host Multi-Banda:** Creare `greg_analog_xover` (Analog-Vibe) e `greg_digital_xover` (Digital-Vibe) con slot catena plugin CLAP indipendenti per banda.
+  2. **`core-dsp` (`acoustic_room_modeler.rs` — `UniversalAcousticEngine` per Audio Pro & Game Audio):** Implementare motore acustico 3D universale (`f64`, `#![forbid(unsafe_code)]`) con mesh poligonali arbitrarie (stanze, chiese, grotte, boschi, ostacoli), materiali programmabili a 10 bande (assorbimento, scattering, occlusione, materiali creativi/risonanti), atmosfera personalizzabile (velocità del suono/umidità), sorgenti/listener dinamici (Doppler, diffrazione, Ambisonics/Binaurale) e sintesi IR `f64` off-process + riproduzione real-time zero-alloc.
