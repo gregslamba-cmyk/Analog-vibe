@@ -1,5 +1,5 @@
 [package]
-name = "greg_api_2500"
+name = "greg_fet_comp"
 version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
@@ -10,6 +10,7 @@ crate-type = ["cdylib"]
 [dependencies]
 core-dsp = { path = "../../core-dsp" }
 plugin-support = { path = "../../plugin-support" }
-nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", default-features = false, features = ["assert_process_allocs", "vst3"] }
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", default-features = false, features = ["assert_process_allocs"] }
 nih_plug_vizia = { git = "https://github.com/robbert-vdh/nih-plug.git" }
 greg_gui_core = { path = "../../crates/greg_gui_core" }
+num-traits = "0.2"

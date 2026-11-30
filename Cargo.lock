@@ -1566,7 +1566,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "greg-pultec"
+name = "greg-plugtec"
 version = "0.1.0"
 dependencies = [
  "core-dsp",
@@ -1609,29 +1609,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "greg_76"
-version = "0.1.0"
-dependencies = [
- "core-dsp",
- "greg_gui_core",
- "nih_plug",
- "nih_plug_vizia",
- "num-traits",
- "plugin-support",
-]
-
-[[package]]
-name = "greg_api_2500"
-version = "0.1.0"
-dependencies = [
- "core-dsp",
- "greg_gui_core",
- "nih_plug",
- "nih_plug_vizia",
- "plugin-support",
-]
-
-[[package]]
 name = "greg_bay"
 version = "0.1.0"
 dependencies = [
@@ -1647,24 +1624,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "greg_dbx_160"
+name = "greg_fet_comp"
 version = "0.1.0"
 dependencies = [
  "core-dsp",
  "greg_gui_core",
  "nih_plug",
  "nih_plug_vizia",
- "plugin-support",
-]
-
-[[package]]
-name = "greg_dbx_165"
-version = "0.1.0"
-dependencies = [
- "core-dsp",
- "greg_gui_core",
- "nih_plug",
- "nih_plug_vizia",
+ "num-traits",
  "plugin-support",
 ]
 
@@ -1706,6 +1673,39 @@ version = "0.1.0"
 dependencies = [
  "core-dsp",
  "thiserror",
+]
+
+[[package]]
+name = "greg_vca_bus_comp"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+ "greg_gui_core",
+ "nih_plug",
+ "nih_plug_vizia",
+ "plugin-support",
+]
+
+[[package]]
+name = "greg_vca_comp_160"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+ "greg_gui_core",
+ "nih_plug",
+ "nih_plug_vizia",
+ "plugin-support",
+]
+
+[[package]]
+name = "greg_vca_comp_165"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+ "greg_gui_core",
+ "nih_plug",
+ "nih_plug_vizia",
+ "plugin-support",
 ]
 
 [[package]]
