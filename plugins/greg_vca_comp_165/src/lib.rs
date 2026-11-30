@@ -13,7 +13,7 @@ use core_dsp::core_dsp_modules::{
     resampler_bitdepth::{Oversampler, OversamplingFactor},
     sidechain_processor::{SidechainFilter, SidechainProcessor},
 };
-use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params};
+use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
 use plugin_support::CommonChannelParams;
@@ -518,10 +518,10 @@ impl Plugin for GregDbx165 {
         let param_defs: &'static [greg_gui_core::ParamDef] =
             greg_gui_core::greg_static_params!(vec![
                 greg_gui_core::ParamDef::knob("Input", Box::new(|cx| {
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.input);
+                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.input, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::knob("Threshold", Box::new(|cx| {
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.threshold);
+                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.threshold, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Ratio", Box::new(|cx| {
                     EnumSwitch::new(cx, Dbx165GuiData::params, |p| &p.ratio);
@@ -530,13 +530,13 @@ impl Plugin for GregDbx165 {
                     EnumSwitch::new(cx, Dbx165GuiData::params, |p| &p.knee);
                 })),
                 greg_gui_core::ParamDef::knob("Attack", Box::new(|cx| {
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.attack);
+                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.attack, KnobSize::Medium);
                 })),
                 greg_gui_core::ParamDef::knob("Release", Box::new(|cx| {
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.release);
+                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.release, KnobSize::Medium);
                 })),
                 greg_gui_core::ParamDef::knob("Output Gain", Box::new(|cx| {
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.output_gain);
+                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.output_gain, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::toggle("Stereo Link", Box::new(|cx| {
                     ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.stereo_link);
@@ -553,13 +553,13 @@ impl Plugin for GregDbx165 {
                 VStack::new(cx, |cx| {
                     Label::new(cx, "Greg 165").font_size(14.0).color(Color::rgb(255, 255, 255));
                     Label::new(cx, "Main Parameters").font_size(12.0).color(Color::rgb(210, 215, 225));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.input).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.threshold).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.input, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.threshold, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, Dbx165GuiData::params, |p| &p.ratio).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, Dbx165GuiData::params, |p| &p.knee).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.attack).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.release).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.output_gain).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.attack, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.release, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.output_gain, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.stereo_link).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, Dbx165GuiData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
                 })
@@ -574,9 +574,9 @@ impl Plugin for GregDbx165 {
                     ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.sc_enable).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.sc_listen).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, Dbx165GuiData::params, |p| &p.sc_filter).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.sc_freq).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.sc_q).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.sc_gain).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.sc_freq, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.sc_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.sc_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                 })
                 .height(Pixels(200.0)).background_color(Color::rgb(28, 30, 35)).child_space(Pixels(10.0));
             },

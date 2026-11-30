@@ -10,7 +10,7 @@ use core_dsp::core_dsp_modules::{
     routing_matrix::StereoFrame,
 };
 use nih_plug_vizia::vizia::prelude::*;
-use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params};
+use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
 use plugin_support::CommonChannelParams;
@@ -161,13 +161,13 @@ impl Plugin for GregMsDecoder {
         let param_defs: &'static [greg_gui_core::ParamDef] =
             greg_gui_core::greg_static_params!(vec![
                 greg_gui_core::ParamDef::knob("Mid Trim", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.mid_trim);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.mid_trim, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::knob("Side Trim", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.side_trim);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.side_trim, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::knob("Balance", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.balance);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.balance, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::toggle("Invert Left Polarity", Box::new(|cx| {
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left);

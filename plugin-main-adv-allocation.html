@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Greg Audio — Plugin MAIN vs ADV Allocation</title>
+<style>
+  body {font-family: 'Inter', sans-serif; background:#1A1D23; color:#E5E1D8; margin:0; padding:20px;}
+  h1 {text-align:center; font-size:24px; margin-bottom:10px;}
+  .intro {background:#20232A; padding:15px; border-radius:8px; margin-bottom:20px;}
+  table {width:100%; border-collapse:collapse; background:#141619; overflow:auto;}
+  th, td {padding:8px 12px; text-align:left; border-bottom:1px solid #2A2E35;}
+  th {background:#2A2E35;}
+  tr:hover {background:#2C3040;}
+  .main {color:#E5A93B;}
+  .adv {color:#3BC7E5;}
+</style>
+</head>
+<body>
+<h1>Greg Audio – Plugin MAIN vs ADV Allocation</h1>
+<div class="intro">20 plugins split into <strong>MAIN</strong> (essential Large/Medium knobs) and <strong>ADV</strong> (collapsible +ADV panel: drift/bias, crosstalk, oversampling, Channel Setup, Polarity, Bypass).</div>
+<table>
+<thead>
+<tr>
+<th>#</th><th>Plugin ID</th><th>Category</th><th>MAIN (Large/Medium knobs)</th><th>ADV (Collapsible +ADV)</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>1</td><td>greg_76</td><td>Compressore FET</td><td class="main">Yes</td><td class="adv">Oversampling, Drift, Crosstalk, Polarity, Bypass</td></tr>
+<tr><td>2</td><td>greg_a2a</td><td>Compressore Silverface</td><td class="main">Yes</td><td class="adv">Oversampling, Drift, Crosstalk, Polarity, Bypass</td></tr>
+<tr><td>3</td><td>greg_a3a</td><td>Compressore Vintage</td><td class="main">Yes</td><td class="adv">Oversampling, Drift, Crosstalk, Polarity, Bypass</td></tr>
+<tr><td>4</td><td>greg_2500</td><td>Compressore API 2500</td><td class="main">Yes</td><td class="adv">Oversampling, Drift, Crosstalk, Polarity, Bypass</td></tr>
+<tr><td>5</td><td>greg_bus_comp</td><td>Bus Compressor</td><td class="main">Yes</td><td class="adv">Channel Setup, SC Listen, HPF/LPF/Bell, Polarity</td></tr>
+<tr><td>6</td><td>greg_child</td><td>Child Compressor</td><td class="main">Yes</td><td class="adv">Oversampling, Drift, Crosstalk</td></tr>
+<tr><td>7</td><td>greg_160</td><td>160VU Compressor</td><td class="main">Yes</td><td class="adv">Oversampling, Drift, Crosstalk</td></tr>
+<tr><td>8</td><td>greg_165</td><td>165 PeakStop</td><td class="main">Yes</td><td class="adv">Oversampling, Drift, Crosstalk</td></tr>
+<tr><td>9</td><td>greg_gate</td><td>Gate</td><td class="main">No</td><td class="adv">Crossover, Sidechain, Knee</td></tr>
+<tr><td>10</td><td>greg_limiter</td><td>True-Peak Limiter</td><td class="main">No</td><td class="adv">Brickwall, Lookahead, Transparent</td></tr>
+<tr><td>11</td><td>greg_eqp1a</td><td>Parametric EQ (EQP-1A)</td><td class="main">Yes</td><td class="adv">Dynamic EQ, M/S</td></tr>
+<tr><td>12</td><td>greg_surgical_eq</td><td>Surgical EQ Vertical</td><td class="main">Yes</td><td class="adv">Phase, M/S, Auto-Gain</td></tr>
+<tr><td>13</td><td>greg_air_eq</td><td>Air EQ Sub/Aria</td><td class="main">Yes</td><td class="adv">High-frequency enhancers</td></tr>
+<tr><td>14</td><td>greg_tilt_eq</td><td>Tilt Balance</td><td class="main">Yes</td><td class="adv">Spectral contour</td></tr>
+<tr><td>15</td><td>greg_fet_comp</td><td>FET Compressor</td><td class="main">Yes</td><td class="adv">Oversampling, Drift, Crosstalk, Polarity, Bypass</td></tr>
+<tr><td>16</td><td>greg_opto_comp</td><td>Opto Leveling Comp</td><td class="main">Yes</td><td class="adv">Heat, Threshold</td></tr>
+<tr><td>17</td><td>greg_vca_bus_comp</td><td>VCA Bus Compressor</td><td class="main">Yes</td><td class="adv">Channel Setup, HPF/LPF/Bell, Polarity</td></tr>
+<tr><td>18</td><td>greg_vari_mu_comp</td><td>Vari-Mu Compressor</td><td class="main">Yes</td><td class="adv">Oversampling, Drift, Crosstalk</td></tr>
+<tr><td>19</td><td>greg_multiband_comp</td><td>Multi-Band Compressor</td><td class="main">Yes</td><td class="adv">Oversampling, Drift, Crosstalk, Polarity</td></tr>
+<tr><td>20</td><td>greg_brickwall_limiter</td><td>Brickwall Limiter</td><td class="main">No</td><td class="adv">True-Peak lookahead, Transparent</td></tr>
+</tbody>
+</table>
+</body>
+</html>
+
+:::

@@ -19,7 +19,7 @@ use core_dsp::core_dsp_modules::{
     sidechain_processor::{SidechainFilter, SidechainProcessor},
 };
 use nih_plug_vizia::vizia::prelude::*;
-use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params};
+use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
 use plugin_support::multichannel::ChannelSetup;
@@ -628,37 +628,37 @@ impl Plugin for GregFet76 {
         let param_defs: &'static [greg_gui_core::ParamDef] =
             greg_gui_core::greg_static_params!(vec![
                 greg_gui_core::ParamDef::knob("Input", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.input);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.input, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::knob("Output", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.output);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.output, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Ratio", Box::new(|cx| {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.ratio);
                 })),
                 greg_gui_core::ParamDef::knob("Threshold", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::knob("Attack", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.attack);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.attack, KnobSize::Medium);
                 })),
                 greg_gui_core::ParamDef::knob("Release", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.release);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.release, KnobSize::Medium);
                 })),
                 greg_gui_core::ParamDef::knob("Output Gain", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.output_gain);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.output_gain, KnobSize::Medium);
                 })),
                 greg_gui_core::ParamDef::knob("Mix", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.mix);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.mix, KnobSize::Medium);
                 })),
                 greg_gui_core::ParamDef::toggle("Stereo Link", Box::new(|cx| {
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.stereo_link);
                 })),
                 greg_gui_core::ParamDef::knob("Transformer Iron", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.transformer_iron);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.transformer_iron, KnobSize::Medium);
                 })),
                 greg_gui_core::ParamDef::knob("Analog Drift", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.analog_drift);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Medium);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Oversampling", Box::new(|cx| {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling);
@@ -671,17 +671,17 @@ impl Plugin for GregFet76 {
             move |cx| {
                 VStack::new(cx, |cx| {
                     Label::new(cx, "Main Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.input).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.output).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.input, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.output, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.ratio).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.attack).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.release).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.output_gain).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.mix).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.attack, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.release, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.output_gain, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.mix, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.stereo_link).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.transformer_iron).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.analog_drift).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.transformer_iron, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
                 })
                 .child_space(Pixels(10.0));
@@ -690,7 +690,7 @@ impl Plugin for GregFet76 {
                 VStack::new(cx, |cx| {
                     Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.mix).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.mix, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.stereo_link).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_right).width(Pixels(115.0)).height(Pixels(24.0));
@@ -698,9 +698,9 @@ impl Plugin for GregFet76 {
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter_enabled).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_listen).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                 })
                 .child_space(Pixels(10.0));
             },

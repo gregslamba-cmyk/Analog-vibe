@@ -192,3 +192,16 @@ Realizzare una suite di plugin audio CLAP in Rust con DSP prioritario, senza GUI
 
 ## Rapporto finale
 Da completare al termine dell'intero progetto con gli artefatti, le istruzioni di build/installazione, le verifiche e le limitazioni residue.
+## Espansione riferimenti Harrison (2026-11-20)
+- Espansi i riferimenti tecnici per i moduli `greg_harrison_32c_strip` (item 10) e `greg_harrison_mixbus_strip` (item 11) in `docs/specs/outboard_hardware_research.md`.
+- Item 10: preamplificatore Jensen trasformatore-coupled (+20 → +70 dB, pad 20 dB, phantom +48 V); EQ 4 bande Q proporzionale; filtri HPF/LPF continui (12 dB/oct, knee di risonanza); motore Xrange 64-bit; impiego su 32Classic, 32 Series e Flex-10.
+- Item 11: profilo console virtuale Mixbus con saturation drive progressiva, EQ 3 bande + HPF, compressore/leveler integrato e coerenza di mixing bus "in the box".
+- Aggiornato `Harrison_Mixers_Report.md` in `/home/greg/Documenti` con panorama mixer, modelli, motore Xrange, caratteristiche sonore, pro/contro, blocco e riferimenti.
+- Prossimo: confronto finale tra il rapporto e le entrate del dossier hardware, aggiornamento di `STATE.md`.
+
+## Espansione console strip e consolidamento catalogo (2026-11-30)
+- Aggiunti 23 nuovi channel strip per console famose: API 1608, SSL 4000/6000/9000, EMI/Abbey Road, Studer, Midas (×4), boutique, Helios, AMEK, MCI, Soundcraft, Euphonix, Yamaha, Audient/Toft.
+- Inserimento in `docs/PLUGIN_CATALOG.md` sezione 2.2, subito dopo `greg_studer_vista_strip`.
+- Nomenclatura `greg-` su tutti gli ID; nessun marchio registrato in codice, UI o preset. Le revisioni confluiscono in profili dello stesso ID secondo `vcinst.md`.
+- Il catalogo passa a 89 ID plugin (era 69); la copertura channel strip sale a 38 (era 25).
+- Aggiornati `STATE.md`, `docs/INVENTARIO.txt` e `docs/specs/outboard_hardware_research.md`.

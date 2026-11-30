@@ -19,7 +19,7 @@ use core_dsp::core_dsp_modules::{
     sidechain_processor::{SidechainFilter, SidechainProcessor},
     transformer_hysteresis::TransformerHysteresis,
 };
-use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params};
+use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
 use plugin_support::DynamicsExtendedParams;
@@ -433,16 +433,16 @@ impl Plugin for GregA3a {
         let param_defs: &'static [greg_gui_core::ParamDef] =
             greg_gui_core::greg_static_params!(vec![
                 greg_gui_core::ParamDef::knob("Peak Reduction", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.peak_reduction);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.peak_reduction, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::knob("Gain", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.gain);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.gain, KnobSize::Medium);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Mode", Box::new(|cx| {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.mode);
                 })),
                 greg_gui_core::ParamDef::knob("Output Drive", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.output_drive);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.output_drive, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Oversampling", Box::new(|cx| {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling);
@@ -469,13 +469,13 @@ impl Plugin for GregA3a {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter);
                 })),
                 greg_gui_core::ParamDef::knob("Sidechain Frequency", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::knob("Sidechain Q", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small);
                 })),
                 greg_gui_core::ParamDef::knob("Sidechain Gain", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small);
                 })),
             ]
         );

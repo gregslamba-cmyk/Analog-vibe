@@ -10,7 +10,7 @@ use core_dsp::core_dsp_modules::{
 };
 use nih_plug::prelude::*;
 use plugin_support::CommonChannelParams;
-use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, ParamDef, RotaryKnob, ToggleSwitch, EnumSwitch};
+use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, ParamDef, RotaryKnob, ToggleSwitch, EnumSwitch, KnobSize};
 use greg_gui_core::prelude::*;
 
 #[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
@@ -147,29 +147,39 @@ impl Plugin for GregNlCh {
     let params_main = self.params.clone();
     let param_defs: &'static [ParamDef] = greg_gui_core::greg_static_params!(vec![
         ParamDef::knob("Drive (dB)", Box::new(|cx| {
-            RotaryKnob::new(cx, EditorData::params, |p| &p.drive_db);
-        })),
-        ParamDef::knob("Crosstalk (dB)", Box::new(|cx| {
-            RotaryKnob::new(cx, EditorData::params, |p| &p.crosstalk_db);
+            RotaryKnob::new(cx, EditorData::params, |p| &p.drive_db, KnobSize::Large);
         })),
         ParamDef::knob("Mix", Box::new(|cx| {
-            RotaryKnob::new(cx, EditorData::params, |p| &p.mix);
+            RotaryKnob::new(cx, EditorData::params, |p| &p.mix, KnobSize::Large);
         })),
         ParamDef::toggle("Bypass", Box::new(|cx| {
             ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
-        })),
-        ParamDef::enum_switch("Oversampling", Box::new(|cx| {
-            EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling);
-        })),
-        ParamDef::toggle("Invert Left Polarity", Box::new(|cx| {
-            ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left);
         })),
     ]);
     create_greg_editor_with_params(
         "Greg NL Ch",
         self.telemetry.clone(),
         move |_| {},
-        move |_| {},
+        move |cx| {
+            VStack::new(cx, |cx| {
+                Label::new(cx, "Crosstalk (dB)")
+                    .font_size(10.0)
+                    .color(Color::rgb(210, 215, 225))
+                    .hoverable(false);
+                RotaryKnob::new(cx, EditorData::params, |p| &p.crosstalk_db, KnobSize::Medium);
+                Label::new(cx, "Oversampling")
+                    .font_size(10.0)
+                    .color(Color::rgb(210, 215, 225))
+                    .hoverable(false);
+                EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling);
+                Label::new(cx, "Invert Left Polarity")
+                    .font_size(10.0)
+                    .color(Color::rgb(210, 215, 225))
+                    .hoverable(false);
+                ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left);
+            })
+            .child_space(Pixels(10.0));
+        },
         Some(param_defs),
         move |cx| EditorData { params: params_main.clone() }.build(cx),
     )

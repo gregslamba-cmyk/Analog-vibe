@@ -85,6 +85,39 @@ Ogni channel strip modella fedelmente il percorso completo di canale (Preamp →
 | `greg_80b_strip` | Trident Series 80B Strip | Carattere rock anni '80 con EQ aggressivo e preamplificatore IC/discreto. |
 | `greg_9098_strip` | AMEK 9098 (Rupert Neve Design) | Equalizzatore e dinamica con circuito TLA e curve ad alta precisione. |
 | `greg_jh500_strip` | MCI JH-500 Console Strip | Banco classico della disco/rock anni '70 con suono denso e caldo. |
+| `greg_api_1608_strip` | API 1608 Console Strip | Preamp Jensen (+20→+70 dB), 4‑band Pro‑Q, no comp integrato, Xrange 64‑bit. |
+| `greg_ssl_4000b_strip` | SSL 4000 B Console Strip | Preamp discreto, 4‑band SSL EQ, G‑Series bus comp. |
+| `greg_ssl_aws900_strip` | SSL AWS 900 Console Strip | Trasformatori custom, EQ dinamico SSL, Dynamic comp. |
+| `greg_ssl_duality_strip` | SSL Duality Console Strip | Preamp bassa impedenza, Duality EQ, Duality bus comp. |
+| `greg_ssl_delta_strip` | SSL Delta Console Strip | Preamp discreto, Delta EQ, Delta bus comp. |
+| `greg_emi_tg12345_strip` | EMI/Abbey Road TG12345 Console Strip | Preamp valvolare E88CC, TG EQ, tube comp. |
+| `greg_studer_961_strip` | Studer 961 Console Strip | Preamp discreto, 4‑band Pro‑Q, tube comp. |
+| `greg_studer_962_strip` | Studer 962 Console Strip | Preamp discreto, 4‑band EQ, comp discreto. |
+| `greg_studer_963_strip` | Studer 963 Console Strip | Preamp discreto, 4‑band EQ, comp discreto. |
+| `greg_studer_vista_strip` | Studer Vista Console Strip | Preamp bassa impedenza, 4‑band EQ, comp integrato. |
+| `greg_midas_heritage_strip` | Heritage Console Strip | Preamp bassa impedenza, 4‑band EQ con selettore versione, trasformatore di output, VCA comp e routing 1‑8 ch. |
+| `greg_midas_pro_strip` | Pro Console Strip | Preamp discreto, EQ musicale 3 bande, gate/expander, comp VCA e trasformatori di ingresso/uscita. |
+| `greg_midas_xl8_strip` | XL8 Console Strip | Console digitale ibrida, preamp digitale, EQ a 4 bande, dynamics con fader 1‑8 canali e latenza esatta. |
+| `greg_midas_m32_strip` | M32 Console Strip | Preamp analogico, EQ 3 bande semi-parametrica, comp VCA, gate e fader mono/stereo. |
+| `greg_helios_strip` | Helios Console Strip | Preamp valvolare, EQ a induttori, trasformatore Carnhill, compressione vari‑mu e routing 1‑8 ch. |
+| `greg_amek_mozart_strip` | Mozart Console Strip | Preamp discreto, EQ 4 bande, VCA comp, gate e trasformatore di output. |
+| `greg_amek_einstein_strip` | Einstein Console Strip | EQ parametrico di precisione, preamp bassa impedenza, comp VCA e routing multi-canale. |
+| `greg_amek_big_strip` | Big Console Strip | Strip di grande formato, preamp robusto, EQ musicale, dynamics integrati e trasformatori. |
+| `greg_amek_2500_strip` | 2500 Console Strip | Preamp VCA, comp bus‑style, EQ 4 bande e gate con sidechain interno. |
+| `greg_mci_jh600_strip` | MCI JH‑600 Console Strip | Preamp classico, EQ musicale, comp discreto e saturazione trasformatore. |
+| `greg_mci_636_strip` | MCI 636 Console Strip | Console broadcast, preamp discreto, EQ 3 bande e comp VCA. |
+| `greg_mci_428_strip` | MCI 428 Console Strip | Strip modulare, preamp IC, EQ 4 bande, comp e routing 1‑8 ch. |
+| `greg_soundcraft_200b_strip` | Soundcraft 200B Console Strip | Preamp discreto, EQ 3 bande, comp VCA e trasformatore di output. |
+| `greg_soundcraft_2400_strip` | Soundcraft 2400 Console Strip | Preamp bassa impedenza, EQ 4 bande, comp e fader 1‑8 canali. |
+| `greg_soundcraft_ghost_strip` | Ghost Console Strip | Preamp discreto, EQ musicale, comp VCA e trasformatore Carnhill. |
+| `greg_soundcraft_vi_strip` | VI Console Strip | Preamp digitale, EQ a 4 bande, comp VCA e latenza esatta per monitoraggio. |
+| `greg_euphonix_system5_strip` | System 5 Console Strip | Preamp digitale, EQ parametrico, comp VCA e routing 1‑8 ch con latenza zero. |
+| `greg_yamaha_pm_strip` | PM Console Strip | Preamp analogico, EQ musicale, comp VCA e trasformatori di ingresso/uscita. |
+| `greg_yamaha_rivage_strip` | Riveage Console Strip | Console digitale ibrida, preamp digitale, EQ a 4 bande e dynamics 1‑8 ch. |
+| `greg_yamaha_cl_strip` | CL Console Strip | Preamp digitale, EQ 4 bande, comp VCA e fader 1‑8 canali. |
+| `greg_yamaha_ql_strip` | QL Console Strip | Preamp digitale, EQ musicale, comp e gate con routing multicanale. |
+| `greg_audient_aspre_strip` | Aspre Console Strip | Preamp Classe A, EQ musicale, comp VCA e trasformatori di output. |
+| `greg_toft_atb_strip` | ATB Console Strip | Preamp discreto, EQ 3 bande, comp VCA e routing 1‑8 ch. |
 
 ---
 

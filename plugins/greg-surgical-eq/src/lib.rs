@@ -12,7 +12,7 @@ use core_dsp::core_dsp_modules::{
     surgical_eq::{EqBand, EqPhaseMode, SurgicalEq},
 };
 use nih_plug_vizia::vizia::prelude::*;
-use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params};
+use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
 use greg_gui_core::greg_static_params;
 use nih_plug::prelude::*;
@@ -335,19 +335,19 @@ impl Plugin for GregSurgicalEq {
             param_defs.push(greg_gui_core::ParamDef::knob(
                 format!("Band {} Frequency", idx + 1).leak(),
                 Box::new(move |cx| {
-                    RotaryKnob::new(cx, EditorData::params, move |p| &p.bands[idx].frequency);
+                    RotaryKnob::new(cx, EditorData::params, move |p| &p.bands[idx].frequency, KnobSize::Large);
                 }),
             ));
             param_defs.push(greg_gui_core::ParamDef::knob(
                 format!("Band {} Gain", idx + 1).leak(),
                 Box::new(move |cx| {
-                    RotaryKnob::new(cx, EditorData::params, move |p| &p.bands[idx].gain);
+                    RotaryKnob::new(cx, EditorData::params, move |p| &p.bands[idx].gain, KnobSize::Large);
                 }),
             ));
             param_defs.push(greg_gui_core::ParamDef::knob(
                 format!("Band {} Q", idx + 1).leak(),
                 Box::new(move |cx| {
-                    RotaryKnob::new(cx, EditorData::params, move |p| &p.bands[idx].q);
+                    RotaryKnob::new(cx, EditorData::params, move |p| &p.bands[idx].q, KnobSize::Large);
                 }),
             ));
         }

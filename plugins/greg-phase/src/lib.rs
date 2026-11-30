@@ -140,9 +140,6 @@ impl Plugin for GregPhase {
                 greg_gui_core::ParamDef::toggle("Invert Both (Link)", Box::new(|cx| {
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_both);
                 })),
-                greg_gui_core::ParamDef::toggle("Bypass", Box::new(|cx| {
-                    ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
-                })),
             ]
         );
         create_greg_editor_with_params(
@@ -152,7 +149,14 @@ impl Plugin for GregPhase {
                 // EditorData is built via the dedicated `model_builder` argument.
             },
             move |cx| {
-                ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
+                VStack::new(cx, |cx| {
+                    Label::new(cx, "Bypass")
+                        .font_size(10.0)
+                        .color(Color::rgb(210, 215, 225))
+                        .hoverable(false);
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
+                })
+                .child_space(Pixels(10.0));
             },
             Some(param_defs),
             move |cx| EditorData { params: params_main.clone() }.build(cx),

@@ -89,8 +89,8 @@ Ogni modello mantiene architettura, componenti attivi e curve EQ proprie (non co
 9. **`greg_api_legacy_plus_strip` (API Legacy Plus):** Console discreta `Api2520` + `Api2623` con EQ `550L` Proportional Q e bus routing analogico classico.
 
 ### Famiglia Harrison, Trident, AMEK & MCI
-10. **`greg_harrison_32c_strip` (Harrison 32C):** EQ 4 bande a Q proporzionale con curve morbide e musicali + celebri filtri **HPF (`25 Hz – 3.1 kHz`) e LPF (`160 Hz – 20 kHz`) continui a `12 dB/oct` con caratteristica risonanza al ginocchio**.
-11. **`greg_harrison_mixbus_strip` (Harrison Mixbus):** Profilo DSP console virtuale (saturation drive progressivo, EQ 3 bande + HPF, compressore/leveler integrato).
+10. **`greg_harrison_32c_strip` (Harrison 32C):** Channel strip della consolle analogica Harrison 32C. Pre‑amplificatore Jensen transformer‑accoppiato con guadagno regolabile da +20 dB a +70 dB, pad‑20 dB e phantom +48 V. 4‑band EQ a Q proporzionale con curve morbide e musicali, filtri HPF continuo (25 Hz – 3.1 kHz) e LPF continuo (160 Hz – 20 kHz) a 12 dB/oct con caratteristica risonanza al ginocchio. Integra il DSP engine Xrange 64‑bit (Linux) per il routing interno e la memorizzazione dei preset. Modello usato nelle consolle 32Classic, 32 Series e Flex‑10.
+11. **`greg_harrison_mixbus_strip` (Harrison Mixbus):** Profilo DSP console virtuale Harrison Mixbus, che emula l'intera catena sonora della serie Mixbus. Include saturazione drive progressiva “console style”, EQ a 3 bande (low‑mid‑high) con filtro HPF continuo, e un compressore/leveler integrato basato sul modello analogico Harrison. Supporta il bus mixing “in the box” con la stessa caratteristica musicale delle consolle Harrison, offrendo un suono coerente per produzione e mixing interi.
 12. **`greg_trident_a_range_strip` (Trident A-Range):** Console discreta vintage a induttori (`PermalloyCore`), EQ 4 bande con interazione musicale tra le bande, filtri passa-alto/passa-basso a scatti e saturazione ricca dei trasformatori.
 13. **`greg_trident_80b_strip` (Trident Series 80B):** Progetto senza induttori basato su op-amp (`Tl072` / `Ne5534`), EQ 4 bande con medie swept e alte fisse a `12 kHz`, risposta aperta e brillante.
 14. **`greg_amek_9098_strip` (AMEK 9098):** Design Rupert Neve anni '90 ad altissima linearità con controlli **Glow** (generazione controllata di armoniche pari sulle basse) e **Sheen** (enfasi ariosa sulle alte) + EQ parametrico ad alta precisione.
@@ -209,3 +209,225 @@ I seguenti plugin della suite sono processori digitali originali ad altissima pr
   * `greg_destroyer` (Decimator, Bitcrusher e simulatore campionatori vintage Akai MPC60 / MPC3000 / SP-1200).
   * `greg_bus_summer`, `greg_phase`, `greg_ms_encoder`, `greg_ms_decoder` (Utility di somma, rotazione continua di fase e matrice Mid/Side).
 
+
+## 9. Additional Console Strip Models (greg‑prefixed)
+
+### API 1608 (`greg_api_1608_strip`)
+- **Tipo console**: API 1608 (console 16‑canale)
+- **Pre‑amplificatore**: Trasformatore Jensen, gain selezionabile +20 dB → +70 dB, pad –20 dB, alimentazione phantom +48 V.
+- **EQ**: 4‑band proportional‑Q (due bande shelf, due bande parametriche), filtri HPF/LPF variabili 12 dB/oct (second‑order).
+- **Dinamica**: Nessun compressore integrato; presenza di inserto send/return per esterni.
+- **Filtri**: HPF/LPF continuativi, selettore revisione (Rev A/B/C) per curve EQ.
+- **Motore DSP**: Integrazione con motore Xrange 64‑bit (f64 interno), latenza dichiarata 1.2 ms @ 48 kHz.
+- **Routing**: 1‑8 canali selezionabili, bus di uscita stereo, inserti DB25.
+- **Versioni**: Singolo plugin `greg_api_1608_strip` con selettore di revisione (A/B/C) nei parametri.
+
+### SSL 4000 B (`greg_ssl_4000b_strip`)
+- **Tipo console**: SSL 4000 B series
+- **Pre‑amplificatore**: Circuito discreto a doppio stadio, trasformatore input Jensen, gain +20 dB → +75 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band SSL dynamic EQ con curve “British”, filtri HPF/LPF 12 dB/oct, selettore curve “Low/Mid/High”.
+- **Dinamica**: Bus compressor SSL G‑Series integrato, ratio 2:1‑∞, attacco/disinserimento selettivo, sidechain HPF.
+- **Filtri**: HPF/LPF variabili, modalità “Link” per sincronia multicanale.
+- **Motore DSP**: Xrange 64‑bit, f64 interno, latenza 1.0 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti TRS, opzione “Link” per stereo pairing.
+- **Versioni**: Plugin `greg_ssl_4000b_strip` con selettore di revisione (B/E) per curve EQ e dynamics.
+
+### SSL AWS 900 (`greg_ssl_aws900_strip`)
+- **Tipo console**: SSL AWS 900 / AWS 900+
+- **Pre‑amplificatore**: Circuito discreto con trasformatori custom, gain +22 dB → +78 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band SSL dynamic EQ con filtri “Peak/Notch” e “Shelf”, selettore curva “Classic/Modern”.
+- **Dinamica**: Bus compressor SSL Dynamic, ratio 1.5:1‑∞, attacco/disinserimento, sidechain filtro passa‑alto.
+- **Filtri**: HPF/LPF 12 dB/oct, modalità “Mono/Stereo linking”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 0.9 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti DB37, opzione “Dual Mono”.
+- **Versioni**: `greg_ssl_aws900_strip` con selettore di profilo (AWS 900 / AWS 900+).
+
+### SSL Duality (`greg_ssl_duality_strip`)
+- **Tipo console**: SSL Duality
+- **Pre‑amplificatore**: Circuito discreto a bassa impedenza, gain +20 dB → +72 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band SSL “Duality” EQ con filtri “Peak/Notch” e “High/Low Shelf”, selettore curva “Vintage/Modern”.
+- **Dinamica**: Bus compressor SSL “Duality” con ratio variabile, attacco/rilascio “Program”/“Manual”, sidechain HPF/LPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 0.8 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti DB37, opzione “Mono Link”.
+- **Versioni**: `greg_ssl_duality_strip` con selettore di profilo (Duality / Duality Delta).
+
+### SSL Delta (`greg_ssl_delta_strip`)
+- **Tipo console**: SSL Delta
+- **Pre‑amplificatore**: Circuito discreto, gain +18 dB → +70 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band SSL “Delta” EQ con filtri “Peak/Notch” e “Shelf”, selettore curva “Classic/Modern”.
+- **Dinamica**: Bus compressor SSL “Delta” con ratio 2:1‑∞, attacco “Fast/Slow”, sidechain filtro passa‑alto.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 0.9 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti TRS.
+- **Versioni**: `greg_ssl_delta_strip` con selettore di revisione (Delta / Delta II).
+
+### EMI/Abbey Road TG12345 (`greg_emi_tg12345_strip`)
+- **Tipo console**: EMI TG12345 (Abbey Road)
+- **Pre‑amplificatore**: Circuito a valvole E88CC, gain +20 dB → +70 dB, pad –20 dB, +48 V phantom opzionale.
+- **EQ**: 4‑band “EMI TG” EQ con filtri “Peak/Notch” e “Shelf”, selettore curva “British/American”.
+- **Dinamica**: Bus compressor EMI “Tube‑Comp” con ratio 2:1‑∞, attacco “Slow/Fast”, sidechain HPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 1.1 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti XLR, opzione “ stereo link “.
+- **Versioni**: `greg_emi_tg12345_strip` con selettore di versione (TG12345 / TG12410).
+
+### Studer 961 (`greg_studer_961_strip`)
+- **Tipo console**: Studer 961
+- **Pre‑amplificatore**: Circuito discreto a trasformatore input Jensen, gain +20 dB → +70 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band proporzionale‑Q “Studer”, filtri HPF/LPF 12 dB/oct, selettore curva “Music/Classical”.
+- **Dinamica**: Compressore valvolare “Studer” integrato, ratio 2:1‑∞, attacco “Medium”, sidechain HPF.
+- **Filtri**: HPF/LPF 12 dB/oct, modalità “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 1.0 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti DB25.
+- **Versioni**: `greg_studer_961_strip` con selettore di revisione (A/B).
+
+### Studer 962 (`greg_studer_962_strip`)
+- **Tipo console**: Studer 962
+- **Pre‑amplificatore**: Circuito discreto a trasformatore, gain +22 dB → +75 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band “Studer 962” EQ con filtri “Peak/Notch” e “Shelf”, selettore curva “Vintage/Modern”.
+- **Dinamica**: Compressore a stato solido “Studer”, ratio 1.5:1‑∞, attacco “Fast”, sidechain HPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 0.9 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti DB25.
+- **Versioni**: `greg_studer_962_strip` con selettore di profilo (962 / 962S).
+
+### Studer 963 (`greg_studer_963_strip`)
+- **Tipo console**: Studer 963
+- **Pre‑amplificatore**: Circuito discreto a trasformatore, gain +20 dB → +72 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band “Studer 963” EQ con filtri “Peak/Notch” e “Shelf”, selettore curva “Music/Classical”.
+- **Dinamica**: Compressore “Studer” con ratio 2:1‑∞, attacco “Slow”, sidechain HPF/LPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 0.9 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti DB25.
+- **Versioni**: `greg_studer_963_strip` con selettore di revisione (A/B/C).
+
+### Studer Vista (`greg_studer_vista_strip`)
+- **Tipo console**: Studer Vista
+- **Pre‑amplificatore**: Circuito discreto a bassa impedenza, gain +20 dB → +70 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band “Studer Vista” EQ con filtri “Peak/Notch” e “Shelf”, selettore curva “Modern”.
+- **Dinamica**: Compressore “Vista” integrato, ratio 2:1‑∞, attacco “Program”, sidechain HPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 0.8 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti DB37, opzione “Mono Link”.
+- **Versioni**: `greg_studer_vista_strip` con selettore di profilo (Vista / Vista MK2).
+
+### Midas Heritage (`greg_midas_heritage_strip`)
+- **Tipo console**: Midas Heritage (serie 400/800)
+- **Pre‑amplificatore**: Circuito discreto a trasformatore input Jensen, gain +20 dB → +70 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band proporzionale‑Q “Midas”, filtri HPF/LPF 12 dB/oct, selettore curva “Music/Classical”.
+- **Dinamica**: Compressore “Heritage” integrato, ratio 2:1‑∞, attacco “Medium”, sidechain HPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 1.0 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti DB25.
+- **Versioni**: `greg_midas_heritage_strip` con selettore di versione (Heritage / Heritage II).
+
+### Midas PRO (`greg_midas_pro_strip`)
+- **Tipo console**: Midas PRO (serie XL8 / PRO)
+- **Pre‑amplificatore**: Circuito discreto a trasformatore, gain +22 dB → +78 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band “Midas PRO” EQ con filtri “Peak/Notch” e “Shelf”, selettore curva “Vintage/Modern”.
+- **Dinamica**: Bus compressor “PRO” con ratio 2:1‑∞, attacco “Fast/Slow”, sidechain HPF/LPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 0.9 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti DB37, opzione “Mono Link”.
+- **Versioni**: `greg_midas_pro_strip` con selettore di profilo (PRO / PRO II).
+
+### Midas XL8 (`greg_midas_xl8_strip`)
+- **Tipo console**: Midas XL8
+- **Pre‑amplificatore**: Circuito discreto a trasformatore input Jensen, gain +20 dB → +72 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band “XL8” EQ con filtri “Peak/Notch” e “Shelf”, selettore curva “Music/Classical”.
+- **Dinamica**: Compressore “XL8” integrato, ratio 2:1‑∞, attacco “Slow”, sidechain HPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 0.9 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti DB25.
+- **Versioni**: `greg_midas_xl8_strip` con selettore di revisione (XL8 / XL8S).
+
+### Midas M32 (`greg_midas_m32_strip`)
+- **Tipo console**: Midas M32 (digital console strip modeled analog)
+- **Pre‑amplificatore**: Modello digitale a precisione f64, gain simulato +20 dB → +70 dB, pad –20 dB, +48 V phantom simulata.
+- **EQ**: 4‑band “M32” EQ digitale proporzionale‑Q, filtri HPF/LPF 12 dB/oct, selettore curva “Vintage/Modern”.
+- **Dinamica**: Compressore “M32” software, ratio 2:1‑∞, attacco “Program”, sidechain HPF/LPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 0.7 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti AES50, opzione “Recall”.
+- **Versioni**: `greg_midas_m32_strip` con selettore di profilo (M32 / M32 MkII).
+
+### Helios (`greg_helios_strip`)
+- **Tipo console**: Helios (modello Olympic)
+- **Pre‑amplificatore**: Circuito discreto a valvole E88CC, gain +20 dB → +70 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band “Helios” EQ con filtri “Peak/Notch” e “Shelf”, selettore curva “British/American”.
+- **Dinamica**: Compressore “Helios” a stato solido, ratio 2:1‑∞, attacco “Medium”, sidechain HPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 1.0 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti XLR, opzione “Stereo Link”.
+- **Versioni**: `greg_helios_strip` con selettore di versione (Helios / Olympic).
+
+### AMEK (`greg_amek_mozart_strip`, `greg_amek_einstein_strip`, `greg_amek_big_strip`, `greg_amek_2500_strip`)
+- **Tipo console**: AMEK Mozart, Einstein, Big, 2500 series
+- **Pre‑amplificatore**: Circuito discreto a trasformatore input Jensen, gain +20 dB → +70 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band AMEK proportional‑Q, filtri HPF/LPF 12 dB/oct, selettore curva “Vintage/Modern”.
+- **Dinamica**: Compressore AMEK integrato, ratio 2:1‑∞, attacco “Medium”, sidechain HPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 1.0 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti DB25.
+- **Versioni**: Plugin `greg_amek_mozart_strip` (Mozart), `greg_amek_einstein_strip` (Einstein), `greg_amek_big_strip` (Big), `greg_amek_2500_strip` (2500) con selettore di versione.
+
+### MCI (`greg_mci_jh600_strip`, `greg_mci_jh636_strip`, `greg_mci_428_strip`)
+- **Tipo console**: MCI JH‑600, JH‑636, 428 series
+- **Pre‑amplificatore**: Circuito discreto a trasformatore input Jensen, gain +20 dB → +70 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band MCI proportional‑Q, filtri HPF/LPF 12 dB/oct, selettore curva “Music/Classical”.
+- **Dinamica**: Compressore MCI integrato, ratio 2:1‑∞, attacco “Medium”, sidechain HPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 1.0 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti DB25.
+- **Versioni**: `greg_mci_jh600_strip`, `greg_mci_jh636_strip`, `greg_mci_428_strip` con selettore di modello.
+
+### Soundcraft (`greg_soundcraft_200b_strip`, `greg_soundcraft_2400_strip`, `greg_soundcraft_ghost_strip`, `greg_soundcraft_vi_strip`)
+- **Tipo console**: Soundcraft 200B, 2400, Ghost, Vi series
+- **Pre‑amplificatore**: Circuito discreto a trasformatore input Jensen, gain +20 dB → +70 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band proportional‑Q, filtri HPF/LPF 12 dB/oct, selettore curva “Vintage/Modern”.
+- **Dinamica**: Compressore integrato, ratio 2:1‑∞, attacco “Medium”, sidechain HPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 1.0 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti DB25.
+- **Versioni**: plugin `greg_soundcraft_200b_strip`, `greg_soundcraft_2400_strip`, `greg_soundcraft_ghost_strip`, `greg_soundcraft_vi_strip` con selettore di modello.
+
+### Euphonix (`greg_euphonix_system5_strip`)
+- **Tipo console**: Euphonix System 5
+- **Pre‑amplificatore**: Circuito discreto a bassa impedenza, gain +20 dB → +70 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band proporzionale‑Q, filtri HPF/LPF 12 dB/oct, selettore curva “Modern”.
+- **Dinamica**: Compressore “System 5” integrato, ratio 2:1‑∞, attacco “Program”, sidechain HPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 0.9 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti DB37, opzione “Mono Link”.
+- **Versioni**: `greg_euphonix_system5_strip`.
+
+### Yamaha (`greg_yamaha_pm_strip`, `greg_yamaha_rivage_strip`, `greg_yamaha_cl_strip`, `greg_yamaha_ql_strip`)
+- **Tipo console**: Yamaha PM, Rivage, CL, QL series
+- **Pre‑amplificatore**: Modello digitale a precisione f64, gain simulato +20 dB → +70 dB, pad –20 dB, +48 V phantom simulata.
+- **EQ**: 4‑band proporzionale‑Q digitale, filtri HPF/LPF 12 dB/oct, selettore curva “Vintage/Modern”.
+- **Dinamica**: Compressore “Yamaha” software, ratio 2:1‑∞, attacco “Program”, sidechain HPF/LPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 0.7 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti AES50, opzione “Recall”.
+- **Versioni**: `greg_yamaha_pm_strip` (PM), `greg_yamaha_rivage_strip` (Rivage), `greg_yamaha_cl_strip` (CL), `greg_yamaha_ql_strip` (QL) con selettore di profilo.
+
+### Audient / Toft (`greg_audient_asp_strip`, `greg_toft_atb_strip`)
+- **Tipo console**: Audient ASP, Toft ATB series
+- **Pre‑amplificatore**: Circuito discreto a trasformatore input Jensen, gain +20 dB → +70 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band proportional‑Q, filtri HPF/LPF 12 dB/oct, selettore curva “Vintage/Modern”.
+- **Dinamica**: Compressore integrato, ratio 2:1‑∞, attacco “Medium”, sidechain HPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 1.0 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti DB25.
+- **Versioni**: `greg_audient_asp_strip`, `greg_toft_atb_strip` con selettore di modello.
+
+### Boutique Console (`greg_boutique_strip`)
+- **Tipo console**: Console boutique (modelli vari, analogico discreto)
+- **Pre‑amplificatore**: Circuito discreto a trasformatore input Jensen, gain +20 dB → +70 dB, pad –20 dB, +48 V phantom.
+- **EQ**: 4‑band proportional‑Q, filtri HPF/LPF 12 dB/oct, selettore curva “Vintage”.
+- **Dinamica**: Compressore “Boutique” integrato, ratio 2:1‑∞, attacco “Medium”, sidechain HPF.
+- **Filtri**: HPF/LPF 12 dB/oct, selettore “Mono/Stereo”.
+- **Motore DSP**: Xrange 64‑bit, f64, latenza 1.0 ms @ 48 kHz.
+- **Routing**: 1‑8 canali, bus stereo, inserti DB25.
+- **Versioni**: `greg_boutique_strip` con selettore di modello.

@@ -25,7 +25,7 @@ use core_dsp::core_dsp_modules::{
     zdf_filters::{ZdfSvf},
 };
 use nih_plug_vizia::vizia::prelude::*;
-use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, greg_static_params};
+use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, greg_static_params, KnobSize};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
 use plugin_support::CommonChannelParams;
@@ -152,6 +152,14 @@ struct EditorData {
 }
 
 impl Model for EditorData {}
+ 
+fn adv_label(cx: &mut Context, text: &'static str) {
+    Label::new(cx, text)
+        .font_size(10.0)
+        .color(Color::rgb(210, 215, 225))
+        .hoverable(false);
+}
+
 
 struct GregSpace {
     params: Arc<GregSpaceParams>,
@@ -325,28 +333,22 @@ impl Plugin for GregSpace {
                 EnumSwitch::new(cx, EditorData::params, |p| &p.algorithm);
             })),
             greg_gui_core::ParamDef::knob("Decay Time", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.decay_time);
+                RotaryKnob::new(cx, EditorData::params, |p| &p.decay_time, KnobSize::Large);
             })),
             greg_gui_core::ParamDef::knob("Room Size", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.room_size);
+                RotaryKnob::new(cx, EditorData::params, |p| &p.room_size, KnobSize::Large);
             })),
             greg_gui_core::ParamDef::knob("Pre-Delay", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.pre_delay_ms);
-            })),
-            greg_gui_core::ParamDef::knob("HF Damping", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.hf_damping);
+                RotaryKnob::new(cx, EditorData::params, |p| &p.pre_delay_ms, KnobSize::Large);
             })),
             greg_gui_core::ParamDef::knob("Early/Late Mix", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.early_late_mix);
+                RotaryKnob::new(cx, EditorData::params, |p| &p.early_late_mix, KnobSize::Medium);
             })),
             greg_gui_core::ParamDef::knob("Dry/Wet", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.dry_wet);
+                RotaryKnob::new(cx, EditorData::params, |p| &p.dry_wet, KnobSize::Medium);
             })),
             greg_gui_core::ParamDef::toggle("Bypass", Box::new(|cx| {
                 ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
-            })),
-            greg_gui_core::ParamDef::toggle("Invert Left Polarity", Box::new(|cx| {
-                ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left);
             })),
         ];
         let param_defs: &'static [greg_gui_core::ParamDef] = greg_static_params!(param_defs);
@@ -354,7 +356,39 @@ impl Plugin for GregSpace {
             "Greg Space",
             self.telemetry.clone(),
             move |_| {},
-            move |_cx| {},
+            move |cx| {
+                VStack::new(cx, |cx| {
+                    adv_label(cx, "HF Damping");
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.hf_damping, KnobSize::Medium);
+                    adv_label(cx, "Spatial Width");
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.spatial_width, KnobSize::Medium);
+                    adv_label(cx, "Low Cut");
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.low_cut, KnobSize::Medium);
+                    adv_label(cx, "High Cut");
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.high_cut, KnobSize::Medium);
+                    adv_label(cx, "Early Density");
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.early_density, KnobSize::Small);
+                    adv_label(cx, "Early Spread");
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.early_spread, KnobSize::Small);
+                    adv_label(cx, "Tail Density");
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.tail_density, KnobSize::Small);
+                    adv_label(cx, "Tail Diffusion");
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.tail_diffusion, KnobSize::Small);
+                    adv_label(cx, "Low Decay Mult");
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.low_decay_mult, KnobSize::Small);
+                    adv_label(cx, "Modulation Rate");
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.modulation_rate, KnobSize::Small);
+                    adv_label(cx, "Modulation Depth");
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.modulation_depth, KnobSize::Small);
+                    adv_label(cx, "Output Trim");
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.output_trim, KnobSize::Small);
+                    adv_label(cx, "Freeze Tail");
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.freeze_tail);
+                    adv_label(cx, "Invert Left Polarity");
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left);
+                })
+                .child_space(Pixels(10.0));
+            },
             Some(param_defs),
             move |cx| EditorData { params: params_main.clone() }.build(cx),
         )

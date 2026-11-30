@@ -9,7 +9,7 @@ use core_dsp::core_dsp_modules::{
     routing_matrix::{RoutingMatrix, RoutingMode},
 };
 use nih_plug::prelude::*;
-use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, ParamDef, RotaryKnob, ToggleSwitch, EnumSwitch};
+use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, ParamDef, RotaryKnob, ToggleSwitch, EnumSwitch, KnobSize};
 use greg_gui_core::prelude::*;
 use plugin_support::CommonChannelParams;
 use serde::{Serialize, Deserialize};
@@ -329,16 +329,16 @@ impl Plugin for GregBay {
     let params_main = self.params.clone();
     let param_defs: &'static [ParamDef] = greg_gui_core::greg_static_params!(vec![
         ParamDef::knob("Slot 1 Drive", Box::new(|cx| {
-            RotaryKnob::new(cx, EditorData::params, |p| &p.slot_1);
+            RotaryKnob::new(cx, EditorData::params, |p| &p.slot_1, KnobSize::Large);
         })),
         ParamDef::knob("Slot 2 Drive", Box::new(|cx| {
-            RotaryKnob::new(cx, EditorData::params, |p| &p.slot_2);
+            RotaryKnob::new(cx, EditorData::params, |p| &p.slot_2, KnobSize::Large);
         })),
         ParamDef::knob("Slot 3 Drive", Box::new(|cx| {
-            RotaryKnob::new(cx, EditorData::params, |p| &p.slot_3);
+            RotaryKnob::new(cx, EditorData::params, |p| &p.slot_3, KnobSize::Large);
         })),
         ParamDef::knob("Slot 4 Drive", Box::new(|cx| {
-            RotaryKnob::new(cx, EditorData::params, |p| &p.slot_4);
+            RotaryKnob::new(cx, EditorData::params, |p| &p.slot_4, KnobSize::Large);
         })),
         ParamDef::enum_switch("Routing Topology", Box::new(|cx| {
             EnumSwitch::new(cx, EditorData::params, |p| &p.routing);

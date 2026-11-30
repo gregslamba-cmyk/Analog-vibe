@@ -24,7 +24,7 @@ use core_dsp::core_dsp_modules::{
     plugin_export::{VENDOR, URL, EMAIL},
 };
 use nih_plug_vizia::vizia::prelude::*;
-use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, greg_static_params};
+use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, greg_static_params, KnobSize};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
 use plugin_support::CommonChannelParams;
@@ -305,7 +305,7 @@ impl Plugin for GregTape {
         let params_main = self.params.clone();
         let param_defs: Vec<greg_gui_core::ParamDef> = vec![
             greg_gui_core::ParamDef::knob("Input Drive", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.input_drive);
+                RotaryKnob::new(cx, EditorData::params, |p| &p.input_drive, KnobSize::Large);
             })),
             greg_gui_core::ParamDef::enum_switch("Tape Speed", Box::new(|cx| {
                 EnumSwitch::new(cx, EditorData::params, |p| &p.tape_speed);
@@ -314,16 +314,16 @@ impl Plugin for GregTape {
                 EnumSwitch::new(cx, EditorData::params, |p| &p.eq_curve);
             })),
             greg_gui_core::ParamDef::knob("Bias", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.bias);
+                RotaryKnob::new(cx, EditorData::params, |p| &p.bias, KnobSize::Large);
             })),
             greg_gui_core::ParamDef::knob("Saturation/Iron", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.saturation);
+                RotaryKnob::new(cx, EditorData::params, |p| &p.saturation, KnobSize::Large);
             })),
             greg_gui_core::ParamDef::knob("Output Trim", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.output_trim);
+                RotaryKnob::new(cx, EditorData::params, |p| &p.output_trim, KnobSize::Large);
             })),
             greg_gui_core::ParamDef::knob("Dry/Wet", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.dry_wet);
+                RotaryKnob::new(cx, EditorData::params, |p| &p.dry_wet, KnobSize::Medium);
             })),
             greg_gui_core::ParamDef::toggle("Bypass", Box::new(|cx| {
                 ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);

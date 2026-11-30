@@ -14,7 +14,7 @@ use core_dsp::core_dsp_modules::{
     sidechain_processor::{SidechainFilter, SidechainProcessor},
 };
 
-use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params};
+use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
 use plugin_support::DynamicsExtendedParams;
@@ -483,25 +483,25 @@ impl Plugin for GregBusComp {
         let param_defs: &'static [greg_gui_core::ParamDef] =
             greg_gui_core::greg_static_params!(vec![
                 greg_gui_core::ParamDef::knob("Input", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.input);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.input, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::knob("Threshold", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Ratio", Box::new(|cx| {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.ratio);
                 })),
                 greg_gui_core::ParamDef::knob("Attack", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.attack);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.attack, KnobSize::Medium);
                 })),
                 greg_gui_core::ParamDef::knob("Release", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.release);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.release, KnobSize::Medium);
                 })),
                 greg_gui_core::ParamDef::knob("Makeup", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.makeup);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.makeup, KnobSize::Medium);
                 })),
                 greg_gui_core::ParamDef::knob("VCA Drive", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.vca_drive);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.vca_drive, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Oversampling", Box::new(|cx| {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling);
@@ -528,9 +528,9 @@ impl Plugin for GregBusComp {
                 ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter_enabled);
                 ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_listen);
                 EnumSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain);
+                RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Large);
+                RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small);
+                RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small);
             },
             Some(param_defs),
             move |cx| EditorData { params: params_main.clone() }.build(cx),

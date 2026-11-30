@@ -14,7 +14,7 @@ use core_dsp::core_dsp_modules::{
     sidechain_processor::{SidechainFilter, SidechainProcessor},
 };
 use nih_plug_vizia::vizia::prelude::*;
-use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params};
+use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
 use plugin_support::CommonChannelParams;
@@ -557,10 +557,10 @@ impl Plugin for GregApi2500 {
         let param_defs: &'static [greg_gui_core::ParamDef] =
             greg_gui_core::greg_static_params!(vec![
                 greg_gui_core::ParamDef::knob("Input", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.input);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.input, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::knob("Threshold", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Ratio", Box::new(|cx| {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.ratio);
@@ -569,13 +569,13 @@ impl Plugin for GregApi2500 {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.knee);
                 })),
                 greg_gui_core::ParamDef::knob("Attack", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.attack);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.attack, KnobSize::Medium);
                 })),
                 greg_gui_core::ParamDef::knob("Release", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.release);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.release, KnobSize::Medium);
                 })),
                 greg_gui_core::ParamDef::knob("Makeup Gain", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.makeup_gain);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.makeup_gain, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Version", Box::new(|cx| {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.version);
@@ -598,13 +598,13 @@ impl Plugin for GregApi2500 {
             "Greg API 2500",
             self.telemetry.clone(),
             move |cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.input).width(Pixels(115.0)).height(Pixels(24.0));
-                RotaryKnob::new(cx, EditorData::params, |p| &p.threshold).width(Pixels(115.0)).height(Pixels(24.0));
+                RotaryKnob::new(cx, EditorData::params, |p| &p.input, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
+                RotaryKnob::new(cx, EditorData::params, |p| &p.threshold, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
                 EnumSwitch::new(cx, EditorData::params, |p| &p.ratio).width(Pixels(115.0)).height(Pixels(24.0));
                 EnumSwitch::new(cx, EditorData::params, |p| &p.knee).width(Pixels(115.0)).height(Pixels(24.0));
-                RotaryKnob::new(cx, EditorData::params, |p| &p.attack).width(Pixels(115.0)).height(Pixels(24.0));
-                RotaryKnob::new(cx, EditorData::params, |p| &p.release).width(Pixels(115.0)).height(Pixels(24.0));
-                RotaryKnob::new(cx, EditorData::params, |p| &p.makeup_gain).width(Pixels(115.0)).height(Pixels(24.0));
+                RotaryKnob::new(cx, EditorData::params, |p| &p.attack, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                RotaryKnob::new(cx, EditorData::params, |p| &p.release, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                RotaryKnob::new(cx, EditorData::params, |p| &p.makeup_gain, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
                 EnumSwitch::new(cx, EditorData::params, |p| &p.version).width(Pixels(115.0)).height(Pixels(24.0));
                 EnumSwitch::new(cx, EditorData::params, |p| &p.tone_type).width(Pixels(115.0)).height(Pixels(24.0));
                 EnumSwitch::new(cx, EditorData::params, |p| &p.thrust).width(Pixels(115.0)).height(Pixels(24.0));
@@ -619,9 +619,9 @@ impl Plugin for GregApi2500 {
                 ToggleSwitch::new(cx, EditorData::params, |p| &p.sc_enable).width(Pixels(115.0)).height(Pixels(24.0));
                 ToggleSwitch::new(cx, EditorData::params, |p| &p.sc_listen).width(Pixels(115.0)).height(Pixels(24.0));
                 EnumSwitch::new(cx, EditorData::params, |p| &p.sc_filter).width(Pixels(115.0)).height(Pixels(24.0));
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sc_freq).width(Pixels(115.0)).height(Pixels(24.0));
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sc_q).width(Pixels(115.0)).height(Pixels(24.0));
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sc_gain).width(Pixels(115.0)).height(Pixels(24.0));
+                RotaryKnob::new(cx, EditorData::params, |p| &p.sc_freq, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                RotaryKnob::new(cx, EditorData::params, |p| &p.sc_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                RotaryKnob::new(cx, EditorData::params, |p| &p.sc_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
             },
             Some(param_defs),
             move |cx| EditorData { params: params_main.clone() }.build(cx),

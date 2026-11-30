@@ -6,7 +6,7 @@ use core_dsp::core_dsp_modules::{
     realtime_controls::{BypassCrossfade, LatencyDelay},
     resampler_bitdepth::{Oversampler, OversamplingFactor},
 };
-use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params};
+use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
 use plugin_support::DynamicsExtendedParams;
@@ -219,11 +219,11 @@ impl Plugin for GregGate {
                 VStack::new(cx, |cx| {
                     Label::new(cx, "Greg Gate").font_size(14.0).color(Color::rgb(255, 255, 255));
                     Label::new(cx, "Main Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
-                    RotaryKnob::new(cx, GregGateGuiData::params, |p| &p.threshold).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, GregGateGuiData::params, |p| &p.ratio).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, GregGateGuiData::params, |p| &p.attack).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, GregGateGuiData::params, |p| &p.release).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, GregGateGuiData::params, |p| &p.mix).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, GregGateGuiData::params, |p| &p.threshold, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, GregGateGuiData::params, |p| &p.ratio, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, GregGateGuiData::params, |p| &p.attack, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, GregGateGuiData::params, |p| &p.release, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, GregGateGuiData::params, |p| &p.mix, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, GregGateGuiData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
                 })
                 .height(Pixels(268.0)).background_color(Color::rgb(34, 37, 42)).child_space(Pixels(10.0));

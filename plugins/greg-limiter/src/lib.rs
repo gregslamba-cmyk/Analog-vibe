@@ -11,7 +11,7 @@ use core_dsp::core_dsp_modules::{
     resampler_bitdepth::{Oversampler, OversamplingFactor},
     sidechain_processor::{SidechainFilter, SidechainProcessor},
 };
-use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params};
+use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
 use plugin_support::DynamicsExtendedParams;
@@ -473,16 +473,16 @@ impl Plugin for GregLimiter {
         let param_defs: &'static [greg_gui_core::ParamDef] =
             greg_gui_core::greg_static_params!(vec![
                 greg_gui_core::ParamDef::knob("Input", Box::new(|cx| {
-                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.input);
+                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.input, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::knob("Ceiling", Box::new(|cx| {
-                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.ceiling);
+                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.ceiling, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::knob("Release", Box::new(|cx| {
-                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.release);
+                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.release, KnobSize::Medium);
                 })),
                 greg_gui_core::ParamDef::knob("Lookahead", Box::new(|cx| {
-                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.lookahead);
+                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.lookahead, KnobSize::Large);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Oversampling", Box::new(|cx| {
                     EnumSwitch::new(cx, GregLimiterGuiData::params, |p| &p.oversampling);
@@ -502,10 +502,10 @@ impl Plugin for GregLimiter {
                 VStack::new(cx, |cx| {
                     Label::new(cx, "Greg Limiter").font_size(14.0).color(Color::rgb(255, 255, 255));
                     Label::new(cx, "Main Parameters").font_size(12.0).color(Color::rgb(210, 215, 225));
-                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.input).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.ceiling).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.release).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.lookahead).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.input, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.ceiling, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.release, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.lookahead, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, GregLimiterGuiData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, GregLimiterGuiData::params, |p| &p.stereo_link).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, GregLimiterGuiData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
@@ -518,9 +518,9 @@ impl Plugin for GregLimiter {
                     ToggleSwitch::new(cx, GregLimiterGuiData::params, |p| &p.external_sidechain).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, GregLimiterGuiData::params, |p| &p.sidechain_listen).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, GregLimiterGuiData::params, |p| &p.sidechain_filter).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.sidechain_frequency).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.sidechain_q).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.sidechain_gain).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.sidechain_frequency, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.sidechain_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.sidechain_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                 })
                 .height(Pixels(200.0)).background_color(Color::rgb(28, 30, 35)).child_space(Pixels(10.0));
             },
