@@ -248,3 +248,18 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
     - Testata rivestita in `SurfaceMaterial::TolexLeather` con griglia frontale, manopole `ClassicChickenHead` (`Gain`, `Bass`, `Mid`, `Treble`, `Presence`, `Master`), LED pilota gioiello rosso/ambra e vista posizionamento microfono su cabinet IR.
 14. **`Archetype::MacroChannelChain` (`greg_vocals`, `greg_drums`):**
     - Catena orizzontale di 4–5 mini-moduli in serie (*De-Ess/Gate* → *Pre/Comp* → *EQ* → *Color* → *Space/Width*), ognuno con il proprio toggle LED di bypass e mini-meter di stadio.
+
+### 7.3 Archetipi Strumenti, Sampler, Groovebox & DAW (15–20)
+15. **`Archetype::WavetableModMatrixSynth` (Synth tipo Massive / Wavetable):**
+    - **Top:** 3 Oscillatori Wavetable 2D/3D + Sub/Noise + 2 Filtri ZDF.
+    - **Center/Bottom:** Invilluppi/LFO grafici con **drag & drop modulazione** (anelli colorati attorno alle manopole target) + 8 Macro Knobs assegnabili.
+16. **`Archetype::MultiZoneSamplerHost` (Sampler tipo Kontakt):**
+    - **Left:** Browser librerie/patch; **Center:** **Keyzone & Velocity Layer Map** + **Waveform/Loop Editor**; **Bottom:** Tastiera 88 tasti con keyswitch colorati.
+17. **`Archetype::GrooveboxPadSampler` (Groovebox / MPC Sampler):**
+    - **Left:** **Griglia Pad 4x4** retroilluminati per banco (`A/B/C/D`), tasti `16 Levels` / `Note Repeat` e Transport; **Right:** **Sample Slicer / Chop Waveform** + 4 Q-Link Knobs + Step Grid.
+18. **`Archetype::StompboxPedalboard` (Pedalboard Moduli Effetti):**
+    - Pedali singoli colorati affiancati su tavola con footswitch metallico, LED dedicato, 3–4 manopole e patch cable tra stadi.
+19. **`Archetype::DawArrangementAndMixer` (Finestra Completa DAW):**
+    - **Top:** Transport Bar (`BPM`, `Time Sig`, `DSP Load`); **Left:** Track Headers (`Rec/Mute/Solo/Auto`); **Center:** Timeline Multi-Traccia Audio/MIDI; **Bottom Dock:** Switch rapido tra *Piano Roll / Editor* e *Console Mixer Completo* con fader verticali e Master Bus.
+20. **`Archetype::VocalPitchAndFormantEditor` (`greg_pitch_clean`):**
+    - Griglia semitoni verticale con curva pitch continua e blob nota trascinabili per correzione intonazione, formanti e drift.
