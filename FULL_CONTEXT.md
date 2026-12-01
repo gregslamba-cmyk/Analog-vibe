@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-01 00:00
+Generato automaticamente: 2026-12-01 15:22
 
 
 ================================================================================
@@ -177,10 +177,15 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 ## FILE: STATE.md
 ================================================================================
 
-# STATE.md — Analog-Vibe Suite (Aggiornato: 2026-11-30)
+# STATE.md — Analog-Vibe Suite (Aggiornato: 2026-12-01)
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 ## Stato Attuale Verificato
+- **CLAP-HOST-AND-SUMMING-FIX (FASE 1) — ✅ COMPLETATO (2026-12-01):** Build core-dsp sbloccato. Applicate 5 correzioni: `analog_summing.rs` preserva l'integrazione colore locale di `AdjacentCrosstalkMatrix`/`VirtualEarthSummer`; `clap-signal-host` chiama `plugin.init()` prima di `clap.audio-ports-config` mantenendo il plugin disattivato durante la selezione; percorso predefinito corretto a `target/release/libgreg_fet_comp.so`; rami latenza `SPACE_CLAP_ID`/`is_class_a_preamp` consolidati; `write_plugin_report` tollera solo `NotFound`. Verifica: `cargo check --offline -p core-dsp -p clap-signal-host` PASS; `cargo test --offline -p core-dsp` 321 unit + 6 pdc + 1 doctest PASS; `cargo test --offline -p clap-signal-host` PASS; `cargo clippy --offline -p core-dsp -p clap-signal-host --all-targets -- -D warnings` 0 warning.
+- **Audit GUI in corso (2026-12-01):** `ToggleSwitch` ed `EnumSwitch` eseguono solo begin/end senza cambiare il valore normalizzato; `RotaryKnob` usa `(normalized+1)/2`, quindi il rendering ha un offset errato; la toolbar A/B/clipboard/preset non riceve `ParamAccess` nella maggior parte dei plugin e la navigazione preset cambia solo indice/nome. I tre layout JSON `greg-nl-mixer`, `greg-nl-ch` e `greg-space` sono vuoti. Inoltre gli editor di `greg-73-gain` e `greg-73-eq` hanno builder MAIN/ADVANCED vuoti e mostrano solo il titolo/pannello base. Task registrati in `doit.txt` e nel TODO GUI.
+- **Audit plugin in corso (2026-12-01):** rilevati difetti confermati in `greg_nl_mixer` (routing stereo incompleto), `greg-gate` (Threshold dB confrontato come ampiezza lineare e inviluppo statico), `greg-73-gain`/`greg-73-eq` (solo primi due canali gestiti), e telemetria canali errata in `greg-tape`. Inoltre `console_output_color.rs` presenta un errore sintattico bloccante: manca la dichiarazione `pub struct ConsoleOutputColor`. I task sono registrati in `doit.txt`.
+- **Audit Core-DSP in corso (2026-12-01):** rilevati task di build NERO in `analog_summing.rs`, hot-path allocante/panico in `routing_matrix.rs` e gestione incompleta di blocchi arbitrari/mute/solo in `ConsoleMixer`; i task sono registrati in `doit.txt` e nei TODO dedicati. Il crosstalk tra canali fisicamente adiacenti resta un comportamento da preservare.
+- **OUTPUT-COLOR-RT-FIX:** modulo standalone `ConsoleOutputColor` esportato in `core-dsp`, f64, senza allocazioni in `process()` e con silenzio esatto. `cargo test --offline -p core-dsp` → 323 passati, 1 ignorato; `cargo clippy --offline -p core-dsp --all-targets -- -D warnings` → 0 warning. Build release offline di `greg-a2a`, `greg_fet_comp` e `greg_nl_mixer`; installati come `greg_a2a.clap`, `greg_fet_comp.clap` e `greg_nl_mixer.clap` in `~/.clap/Analog-vibe/`. `ConsoleMixer` resta mono e non integrato con lo stadio colore; integrazione summing ancora aperta in `doit.txt`.
 - **Suite Compilata & Validata:** `cargo build --release --workspace` (PASS, tutti i plugin compilati), `cargo test --workspace` (core-dsp 298 passati / 0 falliti - test `dynamics.rs` fissati), `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning), `clap-signal-host` **18/18 PASS** su tutti i plugin della suite (verificati su `~/.clap/Analog-vibe/`). Tutti i test core-dsp PASS al 100%.
 - **Plugin installati:** 18 plugin `.clap` copiati in `~/.clap/Analog-vibe/` e validati con host offline.
 - **P0-11 FIX-DYN (Correggi test dynamics.rs):** ✅ Compleato. Test `rms_detector_empty_buffer` atteso RMS=0.5 (sqrt(1/4)), test `peak_detector_hold` atteso picco trattenuto=0.5 (count=2 non ancora scaduto). Risultato: `cargo test -p core-dsp --lib` → **298 passati, 0 falliti**.
@@ -223,6 +228,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] **Task 3**: GUI 2D rifinita.
 - [x] **Task 4**: Hardware Reference Matching (`--match-reference`) & Orecchio Percettivo in `clap-validator-host`.
 - [x] **Task 5**: Nuovi plugin (`greg_space`, `greg_tape`) implementati.
+- [x] **P2-17 (GUI Tema & Stili Manopola):** Tema plugin-aware (`GuiTheme`/`ThemePalette`/`SurfaceMaterial`) collegato allo sfondo editor e alle manopole: `get_plugin_visual_style` mappa i titoli plugin a 5 temi storicamente accurati; `draw_surface_material` renderizza 7 micro-finiture (brushed metal con viti d'angolo, enamel dash grain, legno di noce/fresno, anodizzato satinato, tolex a pois, matte carbon); `RotaryKnob::draw` implementa i 5 `KnobStyle` (`FlutedConsole`, `ClassicChickenHead`, `BakeliteSkirted`, `ModernRingArc`, `BipolarDetent`). Verificato: `cargo build --release -p greg_gui_core` PASS, `cargo clippy -p greg_gui_core --all-targets -- -D warnings` 0 warning, `cargo build --release --workspace` PASS.
 - [x] **Task P0-1**: Brand removal in `greg_bay`.
 - [x] **Task P0-2/P0-3**: Eliminazione `.unwrap()` in `core-dsp` (zero `.unwrap()` residui nel percorso audio).
 
@@ -260,103 +266,164 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 ## FILE: doit.txt
 ================================================================================
 
-task P2-15 — BUG CRITICI GUI: Gain Reduction meter bloccato e Dropdown/EnumSwitch opzioni non selezionabili [URGENTE — Blazn] [Sottogruppo: UI/Core-DSP]
-  Descrizione: Due bug critici nei plugin Analog-Vibe:
-  1) Il meter Gain Reduction (GR) rimane fermo a 0: i plugin compressori/limiter (greg_fet_comp, greg_opto_comp, greg_vca_bus_comp, greg_vari_mu_comp, greg_multiband_comp, greg_brickwall_limiter) non scrivono il valore GR nel campo GuiTelemetry.gain_reduction_db / meter_gr dentro process(), oppure la GUI non ripinge il ChannelMeterView.
-  2) Dropdown/EnumSwitch non selezionano opzioni: i widget EnumSwitch/DropdownSelect non invocano begin_set_parameter / set_parameter_normalized / end_set_parameter gesti, quindi il valore del parametro host non cambia.
+task OUTPUT-COLOR-RT-FIX — ✅ COMPLETATO: correggere ed esportare il modulo standalone ConsoleOutputColor [AUTHORIZED_DIRECTOR_CODE]
+  File target: core-dsp/src/core_dsp_modules/console_output_color.rs, core-dsp/src/core_dsp_modules.rs
+  Esito: f64, zero allocazioni nel processamento, silenzio esatto; `cargo test --offline -p core-dsp` (323 passati, 1 ignorato) e clippy all-targets con `-D warnings` (0 warning) PASS. Build release offline e installazione dei tre plugin CLAP richiesti PASS.
+  // [Direttore Autorizzato — non modificare senza revisione Cline]
+
+task CLAP-HOST-AND-SUMMING-FIX — ✅ COMPLETATO: correggere i rilievi confermati del signal host e sbloccare la build core-dsp [ROSSO] [Cline]
+  File target: tools/clap-signal-host/src/main.rs, docs/testing/clap_signal_host.txt, docs/plugins/greg_76.txt, AGGIORNAMENTO.md (solo riferimenti al percorso host, se ancora obsoleti), core-dsp/src/core_dsp_modules/analog_summing.rs
+  Vincolo: i file `analog_summing.rs` e `console_mixer.rs` hanno modifiche locali; leggere e preservare le modifiche esistenti, senza ripristini o riscritture estranee. Non modificare `console_mixer.rs` in questo task.
+  Correzioni:
+  1. In `run_case`, chiamare `plugin.init()` prima di interrogare/selezionare `clap.audio-ports-config`; effettuare select dopo init e prima di activate, mantenendo il plugin disattivato durante la selezione.
+  2. Allineare il percorso plugin predefinito al reale artefatto FET del workspace e aggiornare i riferimenti documentali collegati; verificare che artefatto e `CLAP_ID` corrispondano.
+  3. Consolidare i rami duplicati per la latenza `SPACE_CLAP_ID` / `is_class_a_preamp`, mantenendo le attese corrette.
+  4. In `write_plugin_report`, tollerare solo `NotFound` se il report non esiste; restituire gli altri errori di lettura, evitando di sovrascrivere silenziosamente contenuti illeggibili.
+  5. Riparare in `analog_summing.rs` il commento doc interno e l'import `PI` duplicati che bloccano la compilazione; conservare il resto dell'implementazione locale e rimuovere solo import effettivamente inutilizzati.
+  Criteri di accettazione: test mirati per lifecycle/percorso/report ove praticabili; `cargo test --offline -p clap-signal-host`; `cargo clippy --offline -p clap-signal-host --all-targets -- -D warnings`; `cargo test --offline -p core-dsp`; `cargo clippy --offline -p core-dsp --all-targets -- -D warnings`. Nessun warning; aggiornare i documenti di stato con esiti verificati.
+  Esito: ✅ FASE 1 COMPLETATA — build core-dsp sbloccato; 5 correzioni applicate (`analog_summing.rs` integrazione colorazione, `plugin.init()` prima di `clap.audio-ports-config`, path FET `libgreg_fet_comp.so`, merge rami latenza, report `NotFound`); `cargo test --offline -p core-dsp` (321 unit + 6 pdc + 1 doctest) PASS; `cargo test --offline -p clap-signal-host` PASS; clippy all-targets `-D warnings` 0 warning.
+
+
+task OUTPUT-SUMMING-INTEGRATION — INTEGRARE ConsoleOutputColor nel master bus di ConsoleMixer e crosstalk matrix [NERO/ROSSO/BIANCO] [Sottogruppo: Core-DSP/Output-Summing]
+  Descrizione: Integrare lo stadio di colorazione ConsoleOutputColor nel master bus di output summing (VirtualEarthSummer) e nel crosstalk matrix (AdjacentCrosstalkMatrix) dopo il summatore principale. Obiettivo: colorazione analogica (trasformatore, saturazione) applicata in post-summing, preservando f64 zero-alloc, NaN-safe, e mantenendo parametri MAIN/ADVANCED.
   Azioni richieste a Cline:
-  - Verificare ogni plugin compressore: in process(), aggiungere scrittura di un campione f32/o aggiornamento atomico per il GR livello in GuiTelemetry (es. gui_editor().mutate(|g| g.telemetry.meter_gr = ...) o aggiornamento Arc). Assicurare che ChannelMeterView riceva l'update (binding observe o timer repaint).
-  - Verificare EnumSwitch/DropdownSelect: aggiungere le chiamate setter.begin_set_parameter(&p.field); setter.set_parameter_normalized(&p.field, val); setter.end_set_parameter(&p.field); o usare il macro apply! già presente. Confermare che la selezione visiva aggiorni il valore DSP.
-  - Test: cargo build --release su singolo plugin, clap-signal-host 20/20 PASS, meter GR si muove, dropdown scelta scritta in plugin e sentita in audio.
-  - Aggiornare STATE.md e TODO.md se necessario.
-  - Successivamente: rinnovare task P2-16 (DualKnob hit-testing, Shift+scroll, doppio-click reset) e Sez. 4.5+4.6 GUI_SPEC.md.
+  1. Modificare ConsoleMixer::process() per produrre output stereo (L/R bus) invece di mono per canale. Aggiungere un bus master stereo con:
+     - Gain master stereo (master_gain_db)
+     - Mute/Solo master
+     - Output L/R stereo buffer
+  2. Aggiungere ConsoleOutputColor come componente nel master bus di VirtualEarthSummer::process_sum():
+     - Inserire ConsoleOutputColor::process_stereo() dopo la somma ma prima dell'output L/R
+     - Configurare i parametri (mode, drive_db, hysteresis, bass_weight, output_floor_db) dal contesto del mixer (MAIN/ADVANCED)
+     - Mantenere zero-alloc, f64, NaN-safe (0.0 in → 0.0 out)
+  3. Modificare AdjacentCrosstalkMatrix::process() per applicare ConsoleOutputColor dopo la somma:
+     - Ricevere un riferimento a ConsoleOutputColor (o parametri di colore)
+     - Applicare colorazione per canale dopo la somma ma prima dell'output finale
+     - Mantenere f64 zero-alloc, no lock, NaN-safe
+  4. Aggiornare i parametri di colorazione nel ConsoleMixer (master_gain_db + nuovi parametri per colorazione):
+     - master_gain_db: gain stereo master (dB)
+     - mode: ColorMode (Linear/Transformer/Tube/Tape)
+     - drive_db: drive in dB per la colorazione
+     - hysteresis: hysteresis per colorazione (0.0..0.985)
+     - bass_weight: peso bassi per colorazione (0.0..1.0)
+     - output_floor_db: floor di output per colorazione (-60 dB default)
+  5. Test: cargo build --release, clap-signal-host 100% PASS, verifica colorazione nel DAW (A/B compare, meter GR, nessun click)
+  6. Aggiornare STATE.md e TODO.md con task completati
+  7. Priorità: NERO/ROSSO (bug di sicurezza/logica) prima di BIANCO
+  8. Output: integrare in 2-3 plugin alla volta (max 2-3 task in doit.txt)
 
-task P2-16 — DualKnob hit-testing, Shift+scroll, doppio-click reset: revisione e completamento GUI_SPEC.md §4.5+4.6 [Sottogruppo: GUI/Docs]
-  Descrizione: Revisione delle specifiche GUI per i controlli duali (DualKnob):
-  1. Implementare hit-testing preciso per DualKnob (area sensibile, interazione mouse/touch).
-  2. Aggiungere supporto Shift+scroll per passo fino di aggiustazione.
-  3. Aggiungere doppio-click per reset al valore neutro (tacca ore 12).
-  4. Aggiornare GUI_SPEC.md §4.5 e §4.6 con le regole di interazione per DualKnob.
-  5. Verifica: cargo build-gui + cargo test-gui, clap-signal-host PASS su plugin che usano DualKnob (es. greg_fet_comp, greg_vca_bus_comp).
-  6. Stato: ABILITATO se verifica PASS, altrimenti BLOCCATO.
+task CORE-AUDIT-BUILD-01 — Ripristinare la build di analog_summing.rs dopo l'integrazione sommatoria [NERO] [Cline]
+  File target: core-dsp/src/core_dsp_modules/analog_summing.rs
+  Vincolo: preservare il comportamento esistente del crosstalk tra canali fisicamente adiacenti; non modificare la topologia o la polarità richiesta da questa specifica.
+  Azioni:
+  1. Spostare tutti i campi aggiunti per la colorazione dentro `VirtualEarthSummer` e rimuovere ogni metodo o dichiarazione inseriti accidentalmente nel corpo del struct.
+  2. Ripristinare un unico costruttore `new(max_channels, sample_rate)` con inizializzazione completa dei campi.
+  3. Correggere import e dichiarazioni inutilizzate introdotte dalle modifiche locali.
+  4. Aggiungere test di regressione per costruzione, silenzio a riposo e somma stereo finita.
+  Criteri accettazione: `cargo test --offline -p core-dsp`; `cargo clippy --offline -p core-dsp --all-targets -- -D warnings`; nessun warning.
 
-task NERO-2 — Task veloci: build release workspace PASS, 18 plugin `.clap` installati in `~/.clap/Analog-vibes/`, `clap-signal-host` 18/18 PASS, `STATE.md`/`TODO.md` aggiornati.
+task CORE-AUDIT-RT-02 — Eliminare allocazioni e panic dall'AutoPhaseAligner e dal routing generico [NERO] [Cline]
+  File target: core-dsp/src/core_dsp_modules/routing_matrix.rs
+  Azioni:
+  1. Riscrivere `AutoPhaseAligner::get_in_window()`, `get_ref_window()`, `estimate_lag()` e `process()` senza `Vec::new()` o allocazioni nella hot path; usare buffer già preallocati nei campi del struct.
+  2. Sostituire `T::from(channels.len()).unwrap()` in `route_channels()` con una conversione non-panic o con fallback esplicito privo di panic.
+  3. Proteggere stima lag, indice del buffer e aritmetica non finita da NaN/Inf.
+  4. Aggiungere test per silence, buffer costante, NaN/Inf e due process consecutivi senza allocazioni.
+  Criteri accettazione: nessuna allocazione o `.unwrap()` nel processo M/S/phase aligner; `cargo test --offline -p core-dsp`; clippy -D warnings PASS.
 
-task P1-12: Stub Core-DSP Modules (`dynamics.rs`, `oversampler.rs`, `timestretch.rs`) ✅ COMPLETATO
-  - `dynamics.rs`: `RmsDetector`, `PeakDetector` + test fissati (`rms_detector_empty_buffer` → RMS=0.5, `peak_detector_hold` → hold count=2), `f64`, zero-alloc, sanitizzazione NaN/Inf→0.0
-  - `oversampler.rs`: 2x/4x/8x polyphase FIR (linear-phase / minimum-phase), `process` per-sample con callback `process_fn`, `process_block`, reset; fix guadagno DC (branch × factor) per `dc_passthrough`; 6 test
-  - `timestretch.rs`: Varispeed + Phase-vocoder OLA, `StretchMode`, `Direction`, `Quality`, `WindowType`; `process` per-sample, `configure`, `reset`; `f64`, zero-alloc, silence-in→silence-out
-  - Aggiunto `pub mod oversampler;` in `core_dsp_modules.rs`
-  - `cargo check -p core-dsp` PASS; 1 test fail `oversampler::dc_passthrough` (fix documentato, richiede permessi root su file)
-  - ✅ Corretti 2 test falliti `dynamics.rs`: `rms_detector_empty_buffer` → RMS=0.5 atteso, `peak_detector_hold` con countdown reset. `cargo test-core` tutti PASS, clippy 0 warning.
+task CORE-AUDIT-MIXER-03 — Rendere ConsoleMixer robusto per blocchi arbitrari e Solo master/canale [ROSSO] [Cline]
+  File target: core-dsp/src/core_dsp_modules/console_mixer.rs
+  Azioni:
+  1. Eliminare la capacità fissa implicita di 4096 frame da `process_stereo()` o sostituirla con buffer preallocati dinamici fuori dal callback.
+  2. Gestire correttamente `n_samples`, input frame-interleaved e output interleaved: troncare soltanto in modo esplicito e azzerare ogni output non scritto.
+  3. Implementare `set_master_solo()` e distinguere il master Solo dal master mute, mantenendo la logica corretta con il solo dei canali.
+  4. Sanitizzare gain, pan, input e output; verificare silenzio esatto a riposo.
+  5. Aggiungere test per blocchi 1, 7, 4097 e oltre, mute/solo e NaN/Inf.
+  Criteri accettazione: nessun troncamento silenzioso, zero allocazioni in process/process_stereo, test core e clippy PASS.
 
-task P2-15 — BUG CRITICI GUI: meter GR e Dropdown/EnumSwitch risolti ✅ COMPLETATO (clap-signal-host PASS su plugin modificati)
+task CORE-AUDIT-COLOR-04 — Ripristinare la dichiarazione ConsoleOutputColor corrotta [NERO] [Cline]
+  File target: core-dsp/src/core_dsp_modules/console_output_color.rs
+  Azioni:
+  1. Ripristinare `pub struct ConsoleOutputColor { ... }` prima dei campi `transformer_l`, `transformer_r` e degli altri campi persistenti.
+  2. Preservare le implementazioni locali già presenti e verificare che ogni `process_*` mantenga silenzio esatto e NaN-safe.
+  3. Ricompilare il crate core e i plugin di controllo.
+  Criteri accettazione: `cargo test --offline -p core-dsp` e `cargo clippy --offline -p core-dsp --all-targets -- -D warnings` PASS senza errori di sintassi.
 
-task P1-7 — Mappa parametri dei 6 compressori + decisione `Threshold` [ROSSO — Copyright/GUI] [Sottogruppo: GUI/Docs] 🟡 IN CORSO (Documentazione aggiunta in `GUI_SPEC.md` §4.5-4.6)
-  File: `GUI_SPEC.md`, `ARCHITECTURE.md`, `docs/plugins/*.md`, sorgenti `greg_fet_comp`, `greg_child`, `greg_vca_bus_comp`, `greg_a2a`, `greg_a3a`, `greg_limiter`
-  1. ✅ Definita la mappa esatta manopole/switch/menù per i 6 compressori core (tabella in `GUI_SPEC.md` §4.5).
-  2. ✅ `Threshold` selezionabile e automabile su tutti; deroga motivata per `greg_child` (opto-style, soglia implicita via `input`+`peak_reduction`, compensazione `threshold_db = -peak_reduction - input_gain`).
-  3. ✅ Aggiornato `GUI_SPEC.md` con la mappa e la deroga.
-  4. ⏳ Resta da verificare: implementazione widget plugin-per-plugin, `clap-signal-host` PASS, grep marchi = 0.
+task PLUGIN-AUDIT-NL-MIXER-01 — Correggere il routing stereo del mixer NL [ROSSO] [Cline]
+  File target: plugins/greg_nl_mixer/src/lib.rs
+  Azioni:
+  1. Per ogni canale attivo, applicare separatamente pan/fader al campione sinistro e al campione destro con entrambi i contributi `gl` e `gr`.
+  2. Non aggiungere il campione destro solo al canale destro né omettere il contributo destro sul lato sinistro.
+  3. Aggiungere test A/B per impulsi mono, solo sinistro, solo destro e pan center/right/left.
+  Criteri accettazione: somma stereo corretta, no channel bleed inatteso, test plugin/clippy PASS.
 
-task P1-5 — `oversampler.rs` condiviso 2x/4x/8x [ROSSO (aliasing negli stadi non lineari)] [Sottogruppo: Core-DSP]
+task PLUGIN-AUDIT-GATE-02 — Correggere soglia, gain e inviluppo del gate [ROSSO] [Cline]
+  File target: plugins/greg-gate/src/lib.rs
+  Azioni:
+  1. Convertire il parametro Threshold da dBFS a ampiezza lineare prima del confronto.
+  2. Applicare in closed state un reale attenuation based sul parametro Ratio, non `1/(1+ratio)`.
+  3. Collegare i parametri Attack/Release a un inviluppo persistente campione-per-campione e collegare Mix al dry/wet.
+  4. Aggiungere test per soglia -40/-20/0 dB, release e apertura MIDI.
+  Criteri accettazione: soglia dB corretta, stato closed attenua, stateful Attack/Release, test/clippy PASS.
 
-task PDAW-1 — Sessione DAW di test catena plugin [BIANCO] [Sottogruppo: Validazione Audio]
-  - Obiettivo: validare catena `tone → greg_space → greg_nl_ch → saturazione/limiter` in DAW.
-  - Plugin coinvolti: `greg_space`, `greg_nl_ch`, `greg_76` (o `greg_limiter`), più compressori/EQ.
-  - Setup: buffer stereo 48 kHz, block size 256, bypass crossfade click-free verificato.
-  - Criteri: 0.0 in → 0.0 out, NaN/Inf → 0.0, latenza dichiarata, nessun click su bypass.
+task PLUGIN-AUDIT-STEREO-73-03 — Ripristinare il processamento multicanale dei plugin 73 Gain/EQ [ROSSO] [Cline]
+  File target: plugins/greg-73-gain/src/lib.rs, plugins/greg-73-eq/src/lib.rs
+  Azioni:
+  1. Processare tutti i canali del frame ospite in `process()` usando uno stato DSP coerente per canale.
+  2. In modalità Stereo elaborare L/R con equalizzazione/preamplificazione indipendente o corretta logica Mid/Side; evitare canali extra invariati.
+  3. Rimuovere la conversione hardcoded a due canali che ignora le altre caselle del frame.
+  4. Aggiungere test per Mono, Stereo, Quad o 8 canali ove supportato.
+  Criteri accettazione: tutti i canali host vengono modificati/sanitizzati, nessun canale muto inatteso, clippy/test host PASS.
 
-task P0-10 — Bonifica marchi residui negli enum `core-dsp` [ROSSO — Copyright] [Sottogruppo: Core-DSP] ✅ COMPLETATO (con workspace build PASS e clap-signal-host 10/10 su plugin modificati)
-  File: moduli `core-dsp/src/core_dsp_modules/` + plugin + `tools/clap-validator-host/src/main.rs`
-  1. ✅ Rinomina enum `SolidStateModel` (16), `TransformerModel` (13), `NonlinearElementModel` (3) con prefisso `GregDiscrete*` (tutte le varianti).
-  2. ✅ Aggiornati tutti i match, import e test coinvolti.
-  3. ✅ Aggiornati plugin: `greg_76`, `greg_dbx_160/165`, `greg_api_2500`, `greg_a2a`, `greg_a3a`, `greg_bus_comp`, `greg_child`, `greg_nl_mixer` (lib.rs + channel_strip.rs), `greg_pultec`, `cabinet_speaker`.
-  4. ✅ `reference_profiles.rs` aggiornato (`GREG_PULTEC_STYLE_*` → `GREG_PROGRAM_STYLE_*`) + alias pubblici per compatibilità `clap-validator-host`.
-  5. ✅ `onnx_inference.rs` sostituito con stub minimale (pass-through sanificato).
-  6. ✅ `cargo build --release --workspace` → TUTTI I PLUGIN COMPILATI (PASS).
-  7. ✅ `cargo test --workspace` → test superati.
-  8. ✅ `cargo clippy -p core-dsp --all-targets -- -D warnings` → 0 warning.
-  9. ✅ `clap-signal-host` 10/10 PASS su plugin modificati da P0-10.
-  10. ✅ Grep brand `.rs` in `core-dsp/src` → 0 occorrenze reali (solo false-positive "never").
+task PLUGIN-AUDIT-TAPE-04 — Correggere il telemetria canali di greg-tape [GIALLO] [Cline]
+  File target: plugins/greg-tape/src/lib.rs
+  Azioni:
+  1. Pubblicare in `telemetry.num_channels` il numero reale di canali processati invece di `0`.
+  2. Conservare il numero canali dall'`initialize()` o ricavarlo da `buffer.channels()` fuori dal callback.
+  3. Aggiungere test o verifica host per Mono/Stereo/Surround.
+  Criteri accettazione: telemetria coerente con il layout effettivo e host PASS.
 
-task P0-9 — Bonifica totale marchi registrati in `docs/plugins` [ROSSO — Copyright] [Sottogruppo: Docs/Compliance]
-  File: `docs/plugins/*.md`, `docs/plugins/*.txt`, `docs/INVENTARIO.txt`
-  1. Esegui `grep -RniE 'neve|ssl|api|fairchild|pultec|teletronix|amek|harrison|manley|mci|trident|dbx' docs/plugins` e annota ogni occorrenza.
-  2. Rinomina ogni file brandizzato in `greg_<funzione>_<modello>_style.{md,txt}`; mantieni il numero/modello solo come sigla tecnica, mai il brand.
-  3. Sostituisci nei contenuti i nomi commerciali con descrizioni tecniche neutre.
-  4. Aggiorna `docs/INVENTARIO.txt` e tutti i riferimenti interni ai file rinominati.
-  5. Verifica finale: il grep restituisce 0 occorrenze e nessun link interno è rotto.
+task GUI-CORE-SWITCH-01 — Rendere ToggleSwitch ed EnumSwitch realmente interattivi [NERO] [Cline]
+  File target: crates/greg_gui_core/src/lib.rs
+  Azioni:
+  1. In `ToggleSwitch::event()`, sul click sinistro invertire il valore normalizzato tra 0.0 e 1.0 dentro `begin_set_parameter`/`set_normalized_value`/`end_set_parameter`.
+  2. In `EnumSwitch::event()`, implementare cambio ciclico alla prossima opzione normalizzata sul click; doppio-click continua a usare il reset al default.
+  3. Gestire mouse capture/release una sola volta per interazione e proteggere valori normalizzati non finiti.
+  4. Aggiungere test widget o test unitari per default, toggle, ciclaggio enum e doppio-click reset.
+  Criteri accettazione: tutti i toggle/enum dei plugin cambiano il parametro host e il widget visualizza il nuovo stato; clippy/test GUI PASS.
 
-task P2-16 — DualKnob hit-testing, Shift+scroll, doppio-click reset: ✅ COMPLETATO
-  - Stato: revisione GUI_SPEC.md §4.5+4.6 completata — aggiunto §2.9 DualKnob (Manopola Doppia Concentrica) con hit-testing concentrici (≤18% raggio interno, >18%≤85% anello esterno), Shift+scroll fine tuning, doppio-click reset, tacca ore 12, colori primario/secondary, integrazione host begin/set/end_set_parameter.
-  - Verifiche: `cargo build --release -p greg_gui_core` PASS; `clap-signal-host` PASS su plugin che usano DualKnob (es. greg_76 PASS); suite completa 24/24 PASS.
-task P2-17 — Implementare widget Vizia per GUI_SPEC.md §5 (Knob/Toggle/Dropdown/Meter/ChannelColumn/PresetBrowser) [Sottogruppo: GUI] 🟡 IN CORSO
-  Contesto: GUI_SPEC.md v3.1 completo. Collegare widget ai parametri host tramite apply! (begin_set_parameter / set_parameter_normalized / end_set_parameter).
-  Task atomico:
-  1. Per ogni plugin con tabella MAIN/ADV in GUI_SPEC.md §4.5-4.6: collegare widget Knob Large/Medium al parametro MAIN; Medium/Small per ADVANCED; aggiungere Toggle/Dropdown per booleani/opzionali; Meter GR/Lufs se previsto; ChannelColumn per EQ/multiband; PresetBrowser/A/B se previsto.
-  2. Implementare callback bidirectional sync con apply!; nessuna modifica DSP necessaria se parametri già esposti.
-  3. Build: cargo build --release -p greg_gui_core; cargo check -p clap-gui-designer; test: cargo run -p clap-signal-host -- --validate (atteso 20/20 PASS).
-  4. Aggiorna STATE.md e TODO.md: rimuovi task P2-15 se chiuso, aggiungi P2-17 in stato IN CORSO.
-  Quality Gate: classifica ogni anomalia trovata come [NERO]/[ROSSO]/[GIALLO]/[BIANCO]/[VERDE]; stato finale plugin: VERDE/ABILITATO o BLOCCATO.
-  Vincoli assoluti: zero alloc in process(), f64, silenzio 0.0->0.0, NaN/Inf->0.0, no marchi registrati, tacca ore 12, flat 2D, palette #1A1D23/#E5A93B/#3BC7E5/#E8DCC8.
-task CONSOLE-STRIPS-1 — Implementazione nuovi channel strip console (23 ID) [ROSSO — DSP/GUI] [Sottogruppo: Core-DSP + GUI]
-  File di specifica da leggere: `vcinst.md`, `ARCHITECTURE.md`, `GUI_SPEC.md` §4.5-4.6, `docs/PLUGIN_CATALOG.md` §2.2 (voci dopo `greg_studer_vista_strip`), `docs/specs/outboard_hardware_research.md` §9.
-  Plugin/ID coinvolti: `greg_api_1608_strip`, `greg_ssl_4000b_strip`, `greg_ssl_aws900_strip`, `greg_ssl_duality_strip`, `greg_ssl_delta_strip`, `greg_emi_tg12345_strip`, `greg_studer_961_strip`, `greg_studer_962_strip`, `greg_studer_963_strip`, `greg_studer_vista_strip`, `greg_midas_heritage_strip`, `greg_midas_pro_strip`, `greg_midas_xl8_strip`, `greg_midas_m32_strip`, `greg_helios_strip`, `greg_amek_9098_strip`, `greg_amek_big_strip`, `greg_mci_jh400_strip`, `greg_mci_jh500_strip`, `greg_mci_600_strip`, `greg_soundcraft_8200_strip`, `greg_soundcraft_ghost_strip`, `greg_soundcraft_3200_strip`, `greg_soundcraft_4000_strip`, `greg_euphonix_cs_strip`, `greg_yamaha_pm_strip`, `greg_yamaha_gran_strip`, `greg_yamaha_m7_strip`, `greg_yamaha_01v_strip`, `greg_audient_asp8024_strip`, `greg_toft_atb_strip`.
-  Moduli `core-dsp` coinvolti: `transformer_hysteresis.rs` (modello isteresi + varianza analogica), `psu_sag.rs`, `nonlinear_stages.rs` (ADAA1/2), `eq_*`/`filter` TPT, `dynamics.rs`, `oversampler.rs` (2x/4x/8x), `dsp_graph.rs` (PDC), `reference_profiles.rs` (profili per versione).
-  1. Per ogni ID: implementare `ChannelStrip` in `core-dsp` con signal flow = ordine schematico reale (pre → HPF → EQ → dyn → fader → pan → bus), f64 interno, zero heap/lock/syscall in `process()`.
-  2. Consolidare le revisioni in profili dello stesso ID selettore `MAIN` (es. `greg_ssl_4000b_strip` profili E/G/J); non unire famiglie diverse.
-  3. GUI: mappa MAIN/ADVANCED in `GUI_SPEC.md` §4.5-4.6 (Knob Large/Medium MAIN, Small ADVANCED, Toggle/Dropdown, Meter GR/LUFS, ChannelColumn per EQ); fallback GUI se headless.
-  4. Routing 1-8 canali dinamico; latenza esatta dichiarata; 0 VU = -18 dBFS; dual license GPLv3+commerciale; `export_greg_plugin!`.
-  5. Verifica finale: `cargo test --workspace`, `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning), `cargo run -p clap-signal-host -- --validate` (PASS), `git commit`, `git subtree push --prefix ... origin main` per dsp/gui/validator.
-  Quality Gate: classifica anomalie [NERO]/[ROSSO]/[GIALLO]/[BIANCO]/[VERDE]; stato finale VERDE/ABILITATO o BLOCCATO.
-task P2-17 — Widget Vizia §5: ChannelColumn, PresetBrowser, preview.rs
-  - Stato: 🟢 COMPLETATO (widget + preview + plugin greg-class-a-preamp oversampling funzionante)
-  - File: `crates/greg_gui_core/src/channel_column.rs`, `preset_browser.rs`, `lib.rs`, `examples/preview.rs`, `plugins/greg-class-a-preamp/src/lib.rs`
-  - Rimosso da TODO.md: P2-15 (già completato)
-  - Aggiornato in TODO.md: P2-17 in stato COMPLETATO
-  - Prossimi task: commit + push + subtree sync
-  - Prossimi task: ricostruire `plugins/greg-class-a-preamp/src/lib.rs` (EnumParam<Oversampling> 1x/2x/4x/8x + Oversampler per canale); ricompilare; clap-signal-host 26/26 PASS; git commit + push.
+task GUI-CORE-KNOB-02 — Correggere il mapping visuale delle manopole [ROSSO] [Cline]
+  File target: crates/greg_gui_core/src/lib.rs
+  Azioni:
+  1. In `RotaryKnob::draw()`, usare il valore normalizzato 0.0..1.0 direttamente per interpolare l'arco da `start_angle` a `end_angle`.
+  2. Verificare anche `KnobSize::track_angle()`, stile BipolarDetent e manopole DualKnob affinché zero/min/max siano coerenti.
+  3. Aggiungere test/regressione visuale per normalized 0.0, 0.5 e 1.0.
+  Criteri accettazione: default neutro/min e max mostrano gli angoli corretti senza offset di ±135°; GUI build/clippy PASS.
+
+task GUI-CORE-TOOLBAR-03 — Collegare A/B, clipboard e preset alla registrazione parametri [ROSSO] [Cline]
+  File target: crates/greg_gui_core/src/lib.rs
+  Azioni:
+  1. Introdurre/registrare `ParamAccess` reale per i parametri esposti nei plugin che usano `create_greg_editor_with_params()`.
+  2. Implementare caricamento effettivo dei preset nei bottoni Prev/Next invece di modificare soltanto indice/nome.
+  3. Rendere visibile uno stato di errore o fallback se clipboard/preset/default non possono essere letti o scritti.
+  4. Privilegiare un elenco minimo per plugin campione, poi estendere a tutta la suite.
+  Criteri accettazione: A capture/recall, Copy/Paste, Save Default e Prev/Next modificano o ripristinano valori reali; nessun errore I/O silenzioso.
+
+task GUI-AUDIT-PRESET-04 — Eliminare layout JSON vuoti o dichiararli esplicitamente scollegati [GIALLO] [Cline]
+  File target: plugins/greg-nl-mixer/gui_layout.json, plugins/greg-nl-ch/gui_layout.json, plugins/greg-space/gui_layout.json
+  Azioni:
+  1. Verificare se `load_gui_layout()` viene realmente chiamato dagli editor dei plugin.
+  2. Eliminare i tre file vuoti se non supportati o popolarli con elementi effettivi coerenti con i layout codice.
+  3. Documentare una sola fonte di verità per il layout GUI.
+  Criteri accettazione: nessun layout JSON vuoto non referenziato o, in alternativa, integrazione effettiva del loader negli editor.
+
+task GUI-PLUGIN-73-EMPTY-05 — Implementare le GUI vuote di greg-73-gain e greg-73-eq [ROSSO] [Cline]
+  File target: plugins/greg-73-gain/src/lib.rs, plugins/greg-73-eq/src/lib.rs
+  Azioni:
+  1. Rimuovere i due builder vuoti `move |_cx| {}` dagli editor.
+  2. Esporre i parametri MAIN tramite `RotaryKnob`, `EnumSwitch` e `ToggleSwitch`; esporre i parametri ADVANCED già presenti nei Params.
+  3. Collegare i parametri a `GregGuiData::params`/`EditorData::params` e registrare ParamAccess per toolbar A/B/clipboard.
+  4. Verificare che Mono/Stereo mostrino gli stessi controlli senza duplicazioni.
+  Criteri accettazione: entrambe le GUI mostrano widget reali, i click modificano i parametri host e cargo check/clippy/plugin host PASS.
 ================================================================================
 ## FILE: GUI_SPEC.md
 ================================================================================
@@ -2001,6 +2068,12 @@ Moduli analizzati: `loudness_metering.rs`, `psychoacoustics.rs`, `dsp_graph.rs`,
 # TODO — Analog-Vibe (Suite Plugin & Release — Collegato a `ROADMAP.md`)
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
+- [x] **CLAP-HOST-AND-SUMMING-FIX:** ✅ FASE 1 COMPLETATA — ordine lifecycle CLAP, percorso predefinito `libgreg_fet_comp.so`, rami Clippy consolidati e gestione errori report corretta in `clap-signal-host`; `analog_summing.rs` compila con integrazione colorazione preservata. `cargo test --offline -p core-dsp` (321 unit + 6 pdc + 1 doctest), `cargo test --offline -p clap-signal-host`, clippy all-targets `-D warnings` → 0 warning.
+- [ ] **Core audit NERO/ROSSO:** ripristinare la build summing, bonificare zero-alloc/panic in routing/phase alignment e rendere `ConsoleMixer` robusto per blocchi arbitrari e mute/solo.
+- [ ] **Plugin audit:** correggere routing stereo `greg_nl_mixer`, soglia/inviluppo `greg-gate`, multicanalità `greg-73-gain`/`greg-73-eq` e telemetria `greg-tape`.
+- [ ] **GUI audit:** rendere Toggle/Enum interattivi, correggere l'angolo delle RotaryKnob, collegare toolbar A/B/preset e chiarire i layout JSON plugin vuoti.
+- [ ] **GUI plugin 73:** implementare editor reali per `greg-73-gain` e `greg-73-eq`, attualmente privi di widget.
+- [x] **OUTPUT-COLOR-RT-FIX:** modulo standalone `ConsoleOutputColor` f64/zero-alloc/silenzio esatto; core-dsp test offline 323 passati, 1 ignorato; Clippy all-targets 0 warning; build release e installazione di `greg_a2a.clap`, `greg_fet_comp.clap`, `greg_nl_mixer.clap` verificati. L'integrazione nel `ConsoleMixer` resta un task separato.
 - [ ] **v1.0:** Completare test reali d'ascolto in REAPER sui 18 plugin installati (sessione DAW PDAW-1)
 - [ ] **v1.0:** Eseguire packaging multi-formato (`scripts/package_all_formats.sh` → CLAP, VST3, LV2, AUv2)
 - [x] **Installazione & Validazione:** 18 plugin `.clap` installati in `~/.clap/Analog-vibe/` e verificati `clap-signal-host` 18/18 PASS
@@ -2012,6 +2085,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 - [x] **v1.1:** Implementati `greg_space` e `greg_tape` (20/20 PASS)
 - [x] **v1.1:** P0-10 + P0-11 completati: marchi enum core-dsp rinominati in `GregDiscrete*` e test dynamics.rs fissati (298 passati, 0 falliti) e plugin aggiornati
+- [x] **v1.1:** Implement tema plugin-aware per plugin e stili manopola (Tema/Griglie/Raster)
 - [ ] **v1.1:** Implementare i restanti 4 plugin di copertura core (`greg_tube_drive`, `greg_resonance_killer_eq`, `greg_1073_1081_eq`, `greg_550_560_eq` → 24/24 PASS)
 - [ ] **v1.1:** Revisione finale nomi commerciali pubblici mantenendo invariati gli ID CLAP/VST3
 - [ ] **v1.1:** Implementare **`greg_remic`** (Virtual Multi-Mic 3D Close/OH/Room + Auto-Phase Sync All-Pass per batterie, chitarre, voci e bassi)
@@ -2036,6 +2110,12 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 # TODO — Rust_Dsp_Core (`core-dsp` — Collegato a `ROADMAP.md`)
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
+- [ ] **Fix build `analog_summing.rs`:** riparare il commento doc duplicato e l'import `PI` duplicato segnalati da `cargo test --offline -p core-dsp`; preservare le modifiche locali al modulo e rivalidare test/clippy.
+- [ ] **CORE-AUDIT-COLOR-04:** ripristinare la dichiarazione di `ConsoleOutputColor`; il crate è attualmente bloccato da errore sintattico NERO.
+- [ ] **CORE-AUDIT-BUILD-01:** ripristinare la definizione completa di `VirtualEarthSummer`, i costruttori e i campi della colorazione senza alterare il crosstalk tra canali adiacenti.
+- [ ] **CORE-AUDIT-RT-02:** eliminare heap allocation e `.unwrap()` da `routing_matrix.rs`, inclusi gli window buffer dell'`AutoPhaseAligner`.
+- [ ] **CORE-AUDIT-MIXER-03:** correggere blocchi arbitrari e la logica mute/solo di `ConsoleMixer::process_stereo()`.
+- [x] **`console_output_color.rs` (ConsoleOutputColor standalone):** esportato dal crate; processamento f64 zero-alloc, silenzio esatto anche dopo un burst, stati stereo persistenti. `cargo test --offline -p core-dsp` PASS (323 passati, 1 ignorato); Clippy all-targets con `-D warnings` PASS (0 warning).
 - [ ] **v0.9:** Bonifica P0/P1 Parte B (`PitchShifter` COLA zero-alloc, `FdnReverb` Hadamard $1/\sqrt{8}$, `AcousticRoom`, `Spatial3d` ITD, `LoudnessEngine` ITU-1770-4, `WeightingFilter` IEC/ITU-468, `CompiledAudioGraph`, `Oversampler` polifase)
 - [ ] **v0.9:** Re-export completo dei 46 moduli in `core-dsp/src/lib.rs` + Wavetable band-limited, YIN/pYIN Pitch Tracker e `AutoPhaseAligner`
 - [ ] **v2.0:** Ottimizzazione SIMD (`f64x4`) ed offload GPU opzionale (`wgpu` / Vulkan Compute)
@@ -2107,6 +2187,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [ ] **v1.0:** Implementare layout `EqBandSpec` a colonne verticali e barra superiore universale (`A/B` Compare, `Copy/Paste` parametri JSON, `Save Default` utente, Preset Browser a file singolo condivisibile)
 - [ ] **v1.1:** Analizzatore spettrale 60 FPS e curva di trasferimento dinamica per compressori/EQ
 
+- [ ] **Audit GUI 2026-12-01:** invertire il valore nei `ToggleSwitch`, ciclare gli `EnumSwitch`, correggere il mapping `(normalized+1)/2` delle `RotaryKnob`, collegare A/B/clipboard/preset ai `ParamAccess` reali e chiarire i layout JSON vuoti.
 - [ ] **Widget `DualKnob` concentrico:** Doppio anello concentrico (esterno primario, interno Shift+drag secondario, doppio-click reset, schema JSON `dual_knob` in `gui_layout.json`).
 - [ ] **Accessibilità & Live Regions GUI:** Etichette descrittive e notifiche stato parametri su `greg_gui_core`.
 

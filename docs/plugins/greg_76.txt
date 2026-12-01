@@ -13,7 +13,7 @@ GregAPIStyle e DSP: vedere plugins/greg-fet/src/lib.rs e plugins/greg-fet/src/ds
 Inversione di polarita: elaborata prima del ramo dry/wet, applicabile separatamente ai primi due canali.
 Bypass: rampa lineare di 5 ms, ricalcolata dal sample rate; il percorso dry usa un delay fisso allocato e configurato prima del processing.
 Verifica host: caricato e processato dal test host offline con sinusoidi 440 Hz a 1x/2x/4x/8x; bypass a 8x e inversione L verificati con sinusoide 1 kHz.
-Test host: `cargo run --release -p clap-signal-host -- target/release/libgreg_fet.so`.
+Test host: `cargo run --release -p clap-signal-host -- target/release/libgreg_fet_comp.so`.
 Da fare: test in DAW reale, misure audio approfondite, specifica circuitale e valutazione dell'allineamento fine della latenza fra dry e wet.
 
 ## Verifica CLAP signal host

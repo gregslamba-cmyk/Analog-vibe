@@ -128,7 +128,7 @@ Realizzare una suite di plugin audio CLAP in Rust con DSP prioritario, senza GUI
 - `cargo fmt --all -- --check` passa.
 - `cargo test -p greg-fet` passa con 7 test.
 - `cargo build -p greg-fet --release` passa.
-- `target/release/libgreg_fet.so` e' una libreria ELF e esporta `clap_entry`.
+- `target/release/libgreg_fet_comp.so` e' una libreria ELF e esporta `clap_entry`.
 - Il test host offline carica il plugin e verifica latenza dichiarata 0/15/22/25 campioni a 1x/2x/4x/8x, processamento delle sinusoidi, bypass e inversione indipendente L.
 - Il controllo NIH-plug delle allocazioni e' abilitato nei build debug.
 

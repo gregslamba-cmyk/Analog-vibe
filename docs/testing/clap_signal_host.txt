@@ -2,7 +2,7 @@ ID: clap_signal_host
 Tipo: host CLAP offline per test d'integrazione (non e' un modulo DSP riutilizzabile)
 Sorgente: tools/clap-signal-host/src/main.rs
 Uso: cargo run --release -p clap-signal-host -- [percorso-al-plugin]
-Percorso predefinito: target/release/libgreg_fet.so
+Percorso predefinito: target/release/libgreg_fet_comp.so
 Funzioni: carica un modulo CLAP, crea l'istanza stereo, invia blocchi audio sintetici e verifica output finito, livelli RMS, parametri, bypass, inversione di polarita e latenza dichiarata.
 Metriche avanzate: peak/RMS d'ingresso e uscita, differenze in dB, correlazione stereo input/output, differenza di fase inter-canale, THD armonico 2..5, centroide spettrale e stima della gain reduction risultante incluse le regolazioni makeup.
 Suite waveforms: sinusoide, dente di sega, segnale complesso combinato, impulsivo, quadrato, triangolo, rumore e sweep. La suite `all` esegue sinusoide, dente di sega, complesso e impulso con blocchi fissi/variabili.
