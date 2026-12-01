@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-01 15:22
+Generato automaticamente: 2026-12-01 15:39
 
 
 ================================================================================
@@ -181,6 +181,7 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 ## Stato Attuale Verificato
+- **CORE-AUDIT-RT-02 — ✅ COMPLETATO:** Hot path `AutoPhaseAligner` senza allocazioni (`get_in_window`/`get_ref_window`/`estimate_lag`/`process` su buffer fissi `[f64; WINDOW_SIZE]`, no `Vec::new()`); `route_channels` con fallback `unwrap_or_else` privo di panic; sanitizzazione NaN/Inf e silenzio `0.0 -> 0.0`. Test regressione PASS: silence, buffer costante, NaN/Inf, consecutive process. `cargo test --offline -p core-dsp` (321 unit + 6 pdc + 1 doctest) PASS; clippy all-targets `-D warnings` 0 warning.
 - **CLAP-HOST-AND-SUMMING-FIX (FASE 1) — ✅ COMPLETATO (2026-12-01):** Build core-dsp sbloccato. Applicate 5 correzioni: `analog_summing.rs` preserva l'integrazione colore locale di `AdjacentCrosstalkMatrix`/`VirtualEarthSummer`; `clap-signal-host` chiama `plugin.init()` prima di `clap.audio-ports-config` mantenendo il plugin disattivato durante la selezione; percorso predefinito corretto a `target/release/libgreg_fet_comp.so`; rami latenza `SPACE_CLAP_ID`/`is_class_a_preamp` consolidati; `write_plugin_report` tollera solo `NotFound`. Verifica: `cargo check --offline -p core-dsp -p clap-signal-host` PASS; `cargo test --offline -p core-dsp` 321 unit + 6 pdc + 1 doctest PASS; `cargo test --offline -p clap-signal-host` PASS; `cargo clippy --offline -p core-dsp -p clap-signal-host --all-targets -- -D warnings` 0 warning.
 - **Audit GUI in corso (2026-12-01):** `ToggleSwitch` ed `EnumSwitch` eseguono solo begin/end senza cambiare il valore normalizzato; `RotaryKnob` usa `(normalized+1)/2`, quindi il rendering ha un offset errato; la toolbar A/B/clipboard/preset non riceve `ParamAccess` nella maggior parte dei plugin e la navigazione preset cambia solo indice/nome. I tre layout JSON `greg-nl-mixer`, `greg-nl-ch` e `greg-space` sono vuoti. Inoltre gli editor di `greg-73-gain` e `greg-73-eq` hanno builder MAIN/ADVANCED vuoti e mostrano solo il titolo/pannello base. Task registrati in `doit.txt` e nel TODO GUI.
 - **Audit plugin in corso (2026-12-01):** rilevati difetti confermati in `greg_nl_mixer` (routing stereo incompleto), `greg-gate` (Threshold dB confrontato come ampiezza lineare e inviluppo statico), `greg-73-gain`/`greg-73-eq` (solo primi due canali gestiti), e telemetria canali errata in `greg-tape`. Inoltre `console_output_color.rs` presenta un errore sintattico bloccante: manca la dichiarazione `pub struct ConsoleOutputColor`. I task sono registrati in `doit.txt`.
@@ -259,6 +260,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Milestone v0.9 — Bonifica Core-DSP P0/P1 & Zero-Alloc Real-Time:** Risoluzione completa dei rilievi `docs/CORE_DSP_AUDIT.md` e re-export dei 46 moduli (`core-dsp/TODO.md`).
 - **Milestone v1.0 — Analog-Vibe 18/18 Rifinita & Hardware Reference:** GUI 2D completa (`crates/greg_gui_core/TODO.md`), calibrazione riferimento DAFx/Audio Precision e Orecchio Percettivo (`tools/clap-validator-host/TODO.md`), 18 plugin installati e validati `clap-signal-host` 18/18 in `~/.clap/Analog-vibe/`, test reali in REAPER (`TODO.md`).
 - **Milestone v1.1 — Espansione 24/24 & Copertura Moduli Avanzati:** Implementati `greg_space` e `greg_tape` (20/20 PASS); in corso i restanti `greg_tube_drive`, `greg_resonance_killer_eq`, `greg_1073_1081_eq` e `greg_550_560_eq` (`TODO.md`).
+- **Milestone v1.1 — Channel Strip 73:** nuovo `greg-73-strip` basato su `DiscretePreamp` + `InductorEq` + `VcaBusComp`, con routing 1–8 canali, sidechain, pannello MAIN/ADVANCED e Quality Gate completo.
 - **Milestone v2.0 — Suite Dedicate & Infrastruttura Linux:** Sviluppo nei repository separati `Mastering-Vibe`, `Creative-Vibe`, `Amp-Vibe`, `PipeWire-Studio-Matrix`, `Live-Stage-Host`, `usb-ai-bridge` e `AI-Native-DAW`.
 - **Milestone v2.1 — Runtime Agenti Docker Pool & Sandbox Hardening:** Configurazione container Docker leggeri per gli agenti (`web-research`, `rust-review`, `dsp-architect`) con limiti di risorse (`mem_limit`/`cpus`) sulla VM (~10 GB RAM / 6 core); container `agent-sandbox` read-only, network none, cap_drop ALL, no-new-privileges, tmpfs per operazioni ad alto rischio. Collegato a `infra/agents/`.
 
@@ -321,7 +323,8 @@ task CORE-AUDIT-BUILD-01 — Ripristinare la build di analog_summing.rs dopo l'i
   4. Aggiungere test di regressione per costruzione, silenzio a riposo e somma stereo finita.
   Criteri accettazione: `cargo test --offline -p core-dsp`; `cargo clippy --offline -p core-dsp --all-targets -- -D warnings`; nessun warning.
 
-task CORE-AUDIT-RT-02 — Eliminare allocazioni e panic dall'AutoPhaseAligner e dal routing generico [NERO] [Cline]
+task CORE-AUDIT-RT-02 — ✅ COMPLETATO: allocazioni eliminate (buffer fissi [f64;WINDOW_SIZE] nei struct AutoPhaseAligner), zero panic, sanitizzazione NaN/Inf garantita in get_in_window/get_ref_window/process; `T::from(channels.len()).unwrap_or_else` in route_channels; test di regressione: silence (auto_phase_aligner_silence_is_exact), costante (auto_phase_aligner_constant_buffer_is_finite), NaN/Inf (auto_phase_aligner_nan_inf_are_sanitized), consecutive process senza panic (auto_phase_aligner_consecutive_process_without_panic). `cargo test --offline -p core-dsp` (321+6+1 PASS), `cargo clippy --offline -p core-dsp --all-targets -- -D warnings` 0 warning. Build release offline e plugin installati validati.
+
   File target: core-dsp/src/core_dsp_modules/routing_matrix.rs
   Azioni:
   1. Riscrivere `AutoPhaseAligner::get_in_window()`, `get_ref_window()`, `estimate_lag()` e `process()` senza `Vec::new()` o allocazioni nella hot path; usare buffer già preallocati nei campi del struct.
@@ -424,6 +427,72 @@ task GUI-PLUGIN-73-EMPTY-05 — Implementare le GUI vuote di greg-73-gain e greg
   3. Collegare i parametri a `GregGuiData::params`/`EditorData::params` e registrare ParamAccess per toolbar A/B/clipboard.
   4. Verificare che Mono/Stereo mostrino gli stessi controlli senza duplicazioni.
   Criteri accettazione: entrambe le GUI mostrano widget reali, i click modificano i parametri host e cargo check/clippy/plugin host PASS.
+
+task CHANNEL-STRIP-73-01 — Progettare e implementare il channel strip 73 [ROSSO] [Cline]
+  File target: plugins/greg-73-strip/Cargo.toml, plugins/greg-73-strip/src/lib.rs, Cargo.toml, docs/plugins/greg_73_strip.txt, docs/PLUGIN_CATALOG.md, TODO.md, ROADMAP.md
+  Obiettivo:
+  1. Creare il plugin `greg-73-strip` come channel strip monolite completo, distinto dai moduli autonomi `greg-73-gain`, `greg-73-eq` e `greg-73-comp`.
+  2. Usare esclusivamente nomi tecnici originali, mantenendo `greg_1073_strip` come riferimento catalogo documentale quando necessario.
+  3. Esporre CLAP/VST3 con ID stabile `com.greg.audio.greg-73-strip`.
+
+  Topologia f64 obbligatoria per canale:
+  1. Input gain/polarity + `DiscretePreamp`.
+  2. HPF 18 dB/oct.
+  3. EQ a induttori: LF shelf 35/60/110/220 Hz, MF bell 360/700/1600/3200/4800/7200 Hz, HF shelf 12 kHz.
+  4. Dinamica `VcaBusComp` con threshold, ratio, attack, release, knee, makeup e sidechain HPF.
+  5. Output gain, pan, fader/mix, bypass click-free e output transformer/AC coupling.
+
+  Parametri MAIN:
+  - Input Gain in dB
+  - Output Gain in dB
+  - HPF frequency
+  - Low Gain/Frequency
+  - Mid Gain/Frequency/Q
+  - High Gain
+  - Threshold/Ratio/Attack/Release/Makeup
+  - Pan
+  - Mix
+  - Bypass
+
+  Parametri ADVANCED:
+  - Revision: Rev 73 / Rev 81
+  - Oversampling 1x/2x/4x/8x
+  - Channel Setup: Auto/Mono/Stereo/LCR/Quad/5.0/5.1/7.0/7.1
+  - Stereo Link / Dual Mono
+  - External Sidechain + Sidechain Listen
+  - Sidechain HPF/LPF/Bell frequency, Q e gain
+  - Invert Left/Right
+  - Transformer/Iron amount
+  - Analog Drift
+  - Pre/EQ/Dyn routing order commutabile senza interrompere la latenza
+
+  Vincoli real-time:
+  - `#![forbid(unsafe_code)]`, f64 interno, no allocazioni/lock/I/O in `process()`.
+  - Un set preallocato di stati DSP per canale fino a 8 canali.
+  - NaN/Inf sanitizzati prima e dopo ogni stadio.
+  - Silenzio esatto in ingresso 0.0 -> 0.0 con rumori OFF.
+  - Bypass 5 ms con compensazione latenza oversampling.
+  - Supporto blocchi arbitrari e stato DSP per-canale completo.
+  - Sidechain mono su tutti i canali, sidechain stereo fino al canale corrispondente.
+
+  GUI:
+  - Tema Console Sage.
+  - Layout tre sezioni verticali: Preamp/HPF, EQ, Dynamics/Output.
+  - Manopole a ore 12 e toggle MAIn/ADV separati.
+  - Meter In/Out per canale e meter Gain Reduction.
+  - Nessuna GUI placeholder e nessun `move |_cx| {}`.
+  - `gui_layout.json` nella cartella plugin, oppure assenza esplicita se il layout è costruito interamente dal codice.
+
+  Criteri accettazione:
+  - Cargo workspace include il nuovo crate.
+  - `cargo build --offline --release -p greg-73-strip` PASS.
+  - `cargo test --offline -p greg-73-strip` PASS.
+  - `cargo clippy --offline -p greg-73-strip --all-targets -- -D warnings` PASS.
+  - Lifecycle Mono/Stereo/Surround 1-8 canali verificato.
+  - Silenzio 0.0 -> 0.0, NaN/Inf -> 0.0, reset, sample 44.1/48/96/192 kHz.
+  - Latenza dichiarata esattamente e bypass dry/wet allineato.
+  - `clap-signal-host` sul nuovo `.clap` senza warning.
+  - Catalogo, scheda tecnica, TODO e ROADMAP aggiornati.
 ================================================================================
 ## FILE: GUI_SPEC.md
 ================================================================================
@@ -1659,6 +1728,7 @@ Ogni channel strip modella fedelmente il percorso completo di canale (Preamp →
 | ID Plugin | Modello di Riferimento | Caratteristiche Chiave |
 | :--- | :--- | :--- |
 | `greg_1073_strip` | Neve 1073 Channel Strip | Preamp BA283, induttori EQ, trasformatori Marinair. |
+| `greg-73-strip` | Channel Strip 73 integrato | Preamp discreto → HPF/EQ induttivo → dinamica VCA → Output, routing 1–8 canali e sidechain. |
 | `greg_1081_strip` | Neve 1081 Console Strip | EQ a 4 bande con medie parametriche e curve vintage. |
 | `greg_1084_strip` | Neve 1084 Console Strip | 1073 esteso con frequenze alte selezionabili e filtro passa-banda. |
 | `greg_88rs_strip` | Neve 88RS Modern Console Strip | Strip di console moderno con dinamica trasparente e EQ versatile. |
@@ -2073,6 +2143,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [ ] **Plugin audit:** correggere routing stereo `greg_nl_mixer`, soglia/inviluppo `greg-gate`, multicanalità `greg-73-gain`/`greg-73-eq` e telemetria `greg-tape`.
 - [ ] **GUI audit:** rendere Toggle/Enum interattivi, correggere l'angolo delle RotaryKnob, collegare toolbar A/B/preset e chiarire i layout JSON plugin vuoti.
 - [ ] **GUI plugin 73:** implementare editor reali per `greg-73-gain` e `greg-73-eq`, attualmente privi di widget.
+- [ ] **Channel strip 73:** implementare `greg-73-strip`, Preamp → HPF/EQ → Dynamics → Output, routing 1–8 canali, sidechain, bypass, latenza, GUI e validazione host.
 - [x] **OUTPUT-COLOR-RT-FIX:** modulo standalone `ConsoleOutputColor` f64/zero-alloc/silenzio esatto; core-dsp test offline 323 passati, 1 ignorato; Clippy all-targets 0 warning; build release e installazione di `greg_a2a.clap`, `greg_fet_comp.clap`, `greg_nl_mixer.clap` verificati. L'integrazione nel `ConsoleMixer` resta un task separato.
 - [ ] **v1.0:** Completare test reali d'ascolto in REAPER sui 18 plugin installati (sessione DAW PDAW-1)
 - [ ] **v1.0:** Eseguire packaging multi-formato (`scripts/package_all_formats.sh` → CLAP, VST3, LV2, AUv2)
@@ -2111,6 +2182,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 - [ ] **Fix build `analog_summing.rs`:** riparare il commento doc duplicato e l'import `PI` duplicato segnalati da `cargo test --offline -p core-dsp`; preservare le modifiche locali al modulo e rivalidare test/clippy.
+- [ ] **CHANNEL-STRIP-73-01:** integrare `DiscretePreamp`, `InductorEq` e `VcaBusComp` nel nuovo plugin `greg-73-strip`, mantenendo uno stato DSP f64 preallocato per canale.
 - [ ] **CORE-AUDIT-COLOR-04:** ripristinare la dichiarazione di `ConsoleOutputColor`; il crate è attualmente bloccato da errore sintattico NERO.
 - [ ] **CORE-AUDIT-BUILD-01:** ripristinare la definizione completa di `VirtualEarthSummer`, i costruttori e i campi della colorazione senza alterare il crosstalk tra canali adiacenti.
 - [ ] **CORE-AUDIT-RT-02:** eliminare heap allocation e `.unwrap()` da `routing_matrix.rs`, inclusi gli window buffer dell'`AutoPhaseAligner`.

@@ -53,7 +53,8 @@ task CORE-AUDIT-BUILD-01 — Ripristinare la build di analog_summing.rs dopo l'i
   4. Aggiungere test di regressione per costruzione, silenzio a riposo e somma stereo finita.
   Criteri accettazione: `cargo test --offline -p core-dsp`; `cargo clippy --offline -p core-dsp --all-targets -- -D warnings`; nessun warning.
 
-task CORE-AUDIT-RT-02 — Eliminare allocazioni e panic dall'AutoPhaseAligner e dal routing generico [NERO] [Cline]
+task CORE-AUDIT-RT-02 — ✅ COMPLETATO: allocazioni eliminate (buffer fissi [f64;WINDOW_SIZE] nei struct AutoPhaseAligner), zero panic, sanitizzazione NaN/Inf garantita in get_in_window/get_ref_window/process; `T::from(channels.len()).unwrap_or_else` in route_channels; test di regressione: silence (auto_phase_aligner_silence_is_exact), costante (auto_phase_aligner_constant_buffer_is_finite), NaN/Inf (auto_phase_aligner_nan_inf_are_sanitized), consecutive process senza panic (auto_phase_aligner_consecutive_process_without_panic). `cargo test --offline -p core-dsp` (321+6+1 PASS), `cargo clippy --offline -p core-dsp --all-targets -- -D warnings` 0 warning. Build release offline e plugin installati validati.
+
   File target: core-dsp/src/core_dsp_modules/routing_matrix.rs
   Azioni:
   1. Riscrivere `AutoPhaseAligner::get_in_window()`, `get_ref_window()`, `estimate_lag()` e `process()` senza `Vec::new()` o allocazioni nella hot path; usare buffer già preallocati nei campi del struct.
@@ -156,3 +157,69 @@ task GUI-PLUGIN-73-EMPTY-05 — Implementare le GUI vuote di greg-73-gain e greg
   3. Collegare i parametri a `GregGuiData::params`/`EditorData::params` e registrare ParamAccess per toolbar A/B/clipboard.
   4. Verificare che Mono/Stereo mostrino gli stessi controlli senza duplicazioni.
   Criteri accettazione: entrambe le GUI mostrano widget reali, i click modificano i parametri host e cargo check/clippy/plugin host PASS.
+
+task CHANNEL-STRIP-73-01 — Progettare e implementare il channel strip 73 [ROSSO] [Cline]
+  File target: plugins/greg-73-strip/Cargo.toml, plugins/greg-73-strip/src/lib.rs, Cargo.toml, docs/plugins/greg_73_strip.txt, docs/PLUGIN_CATALOG.md, TODO.md, ROADMAP.md
+  Obiettivo:
+  1. Creare il plugin `greg-73-strip` come channel strip monolite completo, distinto dai moduli autonomi `greg-73-gain`, `greg-73-eq` e `greg-73-comp`.
+  2. Usare esclusivamente nomi tecnici originali, mantenendo `greg_1073_strip` come riferimento catalogo documentale quando necessario.
+  3. Esporre CLAP/VST3 con ID stabile `com.greg.audio.greg-73-strip`.
+
+  Topologia f64 obbligatoria per canale:
+  1. Input gain/polarity + `DiscretePreamp`.
+  2. HPF 18 dB/oct.
+  3. EQ a induttori: LF shelf 35/60/110/220 Hz, MF bell 360/700/1600/3200/4800/7200 Hz, HF shelf 12 kHz.
+  4. Dinamica `VcaBusComp` con threshold, ratio, attack, release, knee, makeup e sidechain HPF.
+  5. Output gain, pan, fader/mix, bypass click-free e output transformer/AC coupling.
+
+  Parametri MAIN:
+  - Input Gain in dB
+  - Output Gain in dB
+  - HPF frequency
+  - Low Gain/Frequency
+  - Mid Gain/Frequency/Q
+  - High Gain
+  - Threshold/Ratio/Attack/Release/Makeup
+  - Pan
+  - Mix
+  - Bypass
+
+  Parametri ADVANCED:
+  - Revision: Rev 73 / Rev 81
+  - Oversampling 1x/2x/4x/8x
+  - Channel Setup: Auto/Mono/Stereo/LCR/Quad/5.0/5.1/7.0/7.1
+  - Stereo Link / Dual Mono
+  - External Sidechain + Sidechain Listen
+  - Sidechain HPF/LPF/Bell frequency, Q e gain
+  - Invert Left/Right
+  - Transformer/Iron amount
+  - Analog Drift
+  - Pre/EQ/Dyn routing order commutabile senza interrompere la latenza
+
+  Vincoli real-time:
+  - `#![forbid(unsafe_code)]`, f64 interno, no allocazioni/lock/I/O in `process()`.
+  - Un set preallocato di stati DSP per canale fino a 8 canali.
+  - NaN/Inf sanitizzati prima e dopo ogni stadio.
+  - Silenzio esatto in ingresso 0.0 -> 0.0 con rumori OFF.
+  - Bypass 5 ms con compensazione latenza oversampling.
+  - Supporto blocchi arbitrari e stato DSP per-canale completo.
+  - Sidechain mono su tutti i canali, sidechain stereo fino al canale corrispondente.
+
+  GUI:
+  - Tema Console Sage.
+  - Layout tre sezioni verticali: Preamp/HPF, EQ, Dynamics/Output.
+  - Manopole a ore 12 e toggle MAIn/ADV separati.
+  - Meter In/Out per canale e meter Gain Reduction.
+  - Nessuna GUI placeholder e nessun `move |_cx| {}`.
+  - `gui_layout.json` nella cartella plugin, oppure assenza esplicita se il layout è costruito interamente dal codice.
+
+  Criteri accettazione:
+  - Cargo workspace include il nuovo crate.
+  - `cargo build --offline --release -p greg-73-strip` PASS.
+  - `cargo test --offline -p greg-73-strip` PASS.
+  - `cargo clippy --offline -p greg-73-strip --all-targets -- -D warnings` PASS.
+  - Lifecycle Mono/Stereo/Surround 1-8 canali verificato.
+  - Silenzio 0.0 -> 0.0, NaN/Inf -> 0.0, reset, sample 44.1/48/96/192 kHz.
+  - Latenza dichiarata esattamente e bypass dry/wet allineato.
+  - `clap-signal-host` sul nuovo `.clap` senza warning.
+  - Catalogo, scheda tecnica, TODO e ROADMAP aggiornati.
