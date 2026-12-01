@@ -44,6 +44,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] **Task 3**: GUI 2D rifinita.
 - [x] **Task 4**: Hardware Reference Matching (`--match-reference`) & Orecchio Percettivo in `clap-validator-host`.
 - [x] **Task 5**: Nuovi plugin (`greg_space`, `greg_tape`) implementati.
+- [x] **P2-17 (GUI Tema & Stili Manopola):** Tema plugin-aware (`GuiTheme`/`ThemePalette`/`SurfaceMaterial`) collegato allo sfondo editor e alle manopole: `get_plugin_visual_style` mappa i titoli plugin a 5 temi storicamente accurati; `draw_surface_material` renderizza 7 micro-finiture (brushed metal con viti d'angolo, enamel dash grain, legno di noce/fresno, anodizzato satinato, tolex a pois, matte carbon); `RotaryKnob::draw` implementa i 5 `KnobStyle` (`FlutedConsole`, `ClassicChickenHead`, `BakeliteSkirted`, `ModernRingArc`, `BipolarDetent`). Verificato: `cargo build --release -p greg_gui_core` PASS, `cargo clippy -p greg_gui_core --all-targets -- -D warnings` 0 warning, `cargo build --release --workspace` PASS.
 - [x] **Task P0-1**: Brand removal in `greg_bay`.
 - [x] **Task P0-2/P0-3**: Eliminazione `.unwrap()` in `core-dsp` (zero `.unwrap()` residui nel percorso audio).
 

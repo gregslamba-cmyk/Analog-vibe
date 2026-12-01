@@ -12,6 +12,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 - [x] **v1.1:** Implementati `greg_space` e `greg_tape` (20/20 PASS)
 - [x] **v1.1:** P0-10 + P0-11 completati: marchi enum core-dsp rinominati in `GregDiscrete*` e test dynamics.rs fissati (298 passati, 0 falliti) e plugin aggiornati
+- [x] **v1.1:** Implement tema plugin-aware per plugin e stili manopola (Tema/Griglie/Raster)
 - [ ] **v1.1:** Implementare i restanti 4 plugin di copertura core (`greg_tube_drive`, `greg_resonance_killer_eq`, `greg_1073_1081_eq`, `greg_550_560_eq` → 24/24 PASS)
 - [ ] **v1.1:** Revisione finale nomi commerciali pubblici mantenendo invariati gli ID CLAP/VST3
 - [ ] **v1.1:** Implementare **`greg_remic`** (Virtual Multi-Mic 3D Close/OH/Room + Auto-Phase Sync All-Pass per batterie, chitarre, voci e bassi)
