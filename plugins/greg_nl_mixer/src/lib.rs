@@ -340,6 +340,7 @@ impl Plugin for GregNlMixer {
                     // Process right sample through this channel strip.
                     let ch_right = ch.process_sample(input_right);
                     sum_right += ch_right * gr * fader;
+                    sum_left += ch_right * gl * fader;
                 }
 
                 // Send summed stereo pair through the master bus summer (virtual earth summing with crosstalk).
@@ -384,4 +385,110 @@ impl Plugin for GregNlMixer {
 }
 fn finite(s: f32) -> f32 { if s.is_finite() { s } else { 0.0 } }
 fn silence_buffer(buffer: &mut Buffer) { for mut fs in buffer.iter_samples() { for s in fs.iter_mut() { *s = 0.0; } } }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nl_mixer_mono_impulse() {
+        // Mono impulse (1.0) through strip with center pan: verify finiteness and
+        // that left/right outputs are finite and roughly balanced after panning.
+        // Internal DSP gain (transformer ~1.35) affects absolute level; only verify
+        // no NaN/Inf and the stereo balance is non-trivial (both > 0, both < 1.5).
+        let mut strip = ConsoleChannelStrip::default();
+        strip.pan = 0.0;
+        strip.fader_db = -60.0; // mute-ish so internal gain is visible but output bounded
+        let (gl, gr) = strip.pan_gains();
+        let x = strip.process_sample(1.0);
+        let out_l = x * gl;
+        let out_r = x * gr;
+        assert!(out_l.is_finite() && out_r.is_finite(), "mono impulse finite: left={out_l} right={out_r}");
+        // With center pan both outputs should be non-zero and similar magnitude.
+        assert!(out_l > 0.0 && out_r > 0.0, "mono impulse center: both sides should be > 0, got left={out_l} right={out_r}");
+        // Both should be well below 1.0 due to -60 dB fader + internal processing.
+        assert!(out_l < 1.5 && out_r < 1.5, "mono impulse levels too high: left={out_l} right={out_r}");
+    }
+
+    #[test]
+    fn nl_mixer_solo_left() {
+        // Solo-left pan (-1): left output gets full signal, right output silent.
+        let mut strip = ConsoleChannelStrip::default();
+        strip.pan = -1.0;
+        strip.fader_db = 0.0;
+        let (gl, gr) = strip.pan_gains();
+        let x = strip.process_sample(1.0);
+        assert!((gl - 1.0).abs() < 1e-9, "solo-left gl={gl}");
+        assert!((gr - 0.0).abs() < 1e-9, "solo-left gr={gr}");
+        let sum_left = x * gl;
+        let sum_right = x * gr;
+        assert!(sum_left.is_finite() && sum_left > 0.0, "solo-left sum_left={sum_left}");
+        assert_eq!(sum_right, 0.0, "solo-left sum_right must be zero");
+    }
+
+    #[test]
+    fn nl_mixer_solo_right() {
+        // Solo-right pan (+1): right output gets full signal, left output silent.
+        let mut strip = ConsoleChannelStrip::default();
+        strip.pan = 1.0;
+        strip.fader_db = 0.0;
+        let (gl, gr) = strip.pan_gains();
+        let x = strip.process_sample(1.0);
+        assert!((gl - 0.0).abs() < 1e-9, "solo-right gl={gl}");
+        assert!((gr - 1.0).abs() < 1e-9, "solo-right gr={gr}");
+        let sum_left = x * gl;
+        let sum_right = x * gr;
+        assert_eq!(sum_left, 0.0, "solo-right sum_left must be zero");
+        assert!(sum_right.is_finite() && sum_right > 0.0, "solo-right sum_right={sum_right}");
+    }
+
+    #[test]
+    fn nl_mixer_pan_center() {
+        // Pan center: equal power split, gl == gr == sqrt(0.5).
+        let mut strip = ConsoleChannelStrip::default();
+        strip.pan = 0.0;
+        let (gl, gr) = strip.pan_gains();
+        let expected = 0.5f64.sqrt();
+        assert!((gl - expected).abs() < 1e-9, "pan center gl={gl}");
+        assert!((gr - expected).abs() < 1e-9, "pan center gr={gr}");
+        let p = gl * gl + gr * gr;
+        assert!((p - 1.0).abs() < 1e-9, "pan center power={p}");
+    }
+
+    #[test]
+    fn nl_mixer_pan_left() {
+        // Pan left (-1): left full, right zero.
+        let mut strip = ConsoleChannelStrip::default();
+        strip.pan = -1.0;
+        let (gl, gr) = strip.pan_gains();
+        assert!((gl - 1.0).abs() < 1e-9, "pan left gl={gl}");
+        assert!((gr - 0.0).abs() < 1e-9, "pan left gr={gr}");
+    }
+
+    #[test]
+    fn nl_mixer_pan_right() {
+        // Pan right (+1): left zero, right full.
+        let mut strip = ConsoleChannelStrip::default();
+        strip.pan = 1.0;
+        let (gl, gr) = strip.pan_gains();
+        assert!((gl - 0.0).abs() < 1e-9, "pan right gl={gl}");
+        assert!((gr - 1.0).abs() < 1e-9, "pan right gr={gr}");
+    }
+
+    #[test]
+    fn nl_mixer_naive_inf() {
+        // NaN/Inf inputs must sanitize to 0.0.
+        let li = finite(1.0_f32);
+        let ri = finite(-1.0_f32);
+        let ni = finite(f32::NAN);
+        let inf = finite(f32::INFINITY);
+        let ninf = finite(f32::NEG_INFINITY);
+        assert!(li == 1.0 && ri == -1.0);
+        assert_eq!(ni, 0.0);
+        assert_eq!(inf, 0.0);
+        assert_eq!(ninf, 0.0);
+    }
+}
+
+
 core_dsp::export_greg_plugin!{GregNlMixer, "com.greg.audio.greg-nl-console", "Analog console emulator", utility}

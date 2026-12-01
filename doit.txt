@@ -81,7 +81,7 @@ task CORE-AUDIT-COLOR-04 — Ripristinare la dichiarazione ConsoleOutputColor co
   3. Ricompilare il crate core e i plugin di controllo.
   Criteri accettazione: `cargo test --offline -p core-dsp` e `cargo clippy --offline -p core-dsp --all-targets -- -D warnings` PASS senza errori di sintassi.
 
-task PLUGIN-AUDIT-NL-MIXER-01 — Correggere il routing stereo del mixer NL [ROSSO] [Cline]
+task PLUGIN-AUDIT-NL-MIXER-01 — ✅ COMPLETATO: routing stereo corretto (pan/fader separati per L/R, contributi gl/gr applicati a entrambi i lati); 7 test di regressione A/B (mono impulse, solo sinistro, solo destro, pan center/left/right, sanitizzazione NaN/Inf); cargo test --offline -p greg_nl_mixer PASS; clippy -D warnings 0 warning; build release e .clap installato in ~/.clap/Analog-vibe/greg_nl_mixer.clap [ROSSO] [Cline]
   File target: plugins/greg_nl_mixer/src/lib.rs
   Azioni:
   1. Per ogni canale attivo, applicare separatamente pan/fader al campione sinistro e al campione destro con entrambi i contributi `gl` e `gr`.
@@ -171,7 +171,7 @@ task CHANNEL-STRIP-73-01 — Progettare e implementare il channel strip 73 [ROSS
   6. Usare esclusivamente nomi tecnici originali, mantenendo `greg_1073_strip` come riferimento catalogo documentale quando necessario.
   7. Esporre CLAP/VST3 con ID stabile `com.greg.audio.greg-73-strip`.
 
-  Prerequisito grafo: `CompiledAudioGraph::process()` attualmente ignora i buffer host in ingresso e gli edge intermedi processano soltanto il canale 0. Estendere `dsp_graph.rs` con ingressi/uscite host reali e connessioni multicanale per-porta; mantenere PDC e zero allocazioni nel callback. Aggiungere regressioni che falliscono senza il fix: passthrough da input host, isolamento canali 1..=8, routing per edge e blocchi arbitrari.
+  Prerequisito grafo completato: ingressi host reali, edge multicanale, fan-out, stato di delay indipendente per canale e PDC dei terminali in ordine topologico. Test 1..=8 canali, blocchi 1/7/32, impulsi paralleli con allineamento e reset PASS; suite core 325 unit + 6 PDC + 1 doctest (1 ignorato), Clippy 0 warning. Restano riuso delle librerie DSP standalone e composizione del plugin.
 
   Topologia f64 obbligatoria per canale:
   1. Input gain/polarity + `DiscretePreamp`.

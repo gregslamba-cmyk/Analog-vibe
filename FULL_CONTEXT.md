@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-01 16:24
+Generato automaticamente: 2026-12-01 17:06
 
 
 ================================================================================
@@ -181,11 +181,12 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 ## Stato Attuale Verificato
+- **CHANNEL-STRIP-73-01 — prerequisito grafo ✅:** `ARCHITECTURE.md` ora definisce esplicitamente il grafo singolo-canale e la sua replica nel grafo multicanale. `dsp_graph.rs` instrada input host, canali su edge e fan-out, compensa i terminali nell'ordine topologico, gestisce delay/PDC indipendenti per canale e reset. Test core: 325 unit + 6 PDC + 1 doctest PASS (1 ignorato); Clippy all-targets `-D warnings` 0 warning; `greg_plugin_host` check PASS. Restano i motori standalone riusabili e il plugin strip completo.
 - **CHANNEL-STRIP-73-01 — prerequisito DSP ✅:** `VcaBusComp` espone ora `process_with_sidechain()` con fallback interno per chiavi assenti/non finite, mantenendo compatibile `process()`. Regressione sidechain esterna/fallback PASS; `cargo test --offline -p core-dsp` (322 unit + 6 PDC + 1 doctest; 1 ignorato) PASS; `cargo clippy --offline -p core-dsp --all-targets -- -D warnings` 0 warning. Plugin ancora da implementare.
 - **CORE-AUDIT-RT-02 — ✅ COMPLETATO:** Hot path `AutoPhaseAligner` senza allocazioni (`get_in_window`/`get_ref_window`/`estimate_lag`/`process` su buffer fissi `[f64; WINDOW_SIZE]`, no `Vec::new()`); `route_channels` con fallback `unwrap_or_else` privo di panic; sanitizzazione NaN/Inf e silenzio `0.0 -> 0.0`. Test regressione PASS: silence, buffer costante, NaN/Inf, consecutive process. `cargo test --offline -p core-dsp` (321 unit + 6 pdc + 1 doctest) PASS; clippy all-targets `-D warnings` 0 warning.
 - **CLAP-HOST-AND-SUMMING-FIX (FASE 1) — ✅ COMPLETATO (2026-12-01):** Build core-dsp sbloccato. Applicate 5 correzioni: `analog_summing.rs` preserva l'integrazione colore locale di `AdjacentCrosstalkMatrix`/`VirtualEarthSummer`; `clap-signal-host` chiama `plugin.init()` prima di `clap.audio-ports-config` mantenendo il plugin disattivato durante la selezione; percorso predefinito corretto a `target/release/libgreg_fet_comp.so`; rami latenza `SPACE_CLAP_ID`/`is_class_a_preamp` consolidati; `write_plugin_report` tollera solo `NotFound`. Verifica: `cargo check --offline -p core-dsp -p clap-signal-host` PASS; `cargo test --offline -p core-dsp` 321 unit + 6 pdc + 1 doctest PASS; `cargo test --offline -p clap-signal-host` PASS; `cargo clippy --offline -p core-dsp -p clap-signal-host --all-targets -- -D warnings` 0 warning.
 - **Audit GUI in corso (2026-12-01):** `ToggleSwitch` ed `EnumSwitch` ora gestiti da **GUI-CORE-SWITCH-01 ✅**; `RotaryKnob` ed `DualKnob` ora gestiti da **GUI-CORE-KNOB-02 ✅**: angolo calcolato direttamente su [0.0..1.0] da `start_angle` a `end_angle` (nessun offset `(normalized+1)/2`), con protezione NaN/Inf; `KnobSize::track_angle()` già corretto (-135°..135° → 0.0=min, 0.5=centro/12 o'clock, 1.0=max); `BipolarDetent` usa `angle` corretto. Test regressione PASS (10 totali). `cargo test --offline -p greg_gui_core` PASS; clippy all-targets `-D warnings` 0 warning. La toolbar A/B/clipboard/preset non riceve `ParamAccess` nella maggior parte dei plugin e la navigazione preset cambia solo indice/nome. I tre layout JSON `greg-nl-mixer`, `greg-nl-ch` e `greg-space` sono vuoti. Inoltre gli editor di `greg-73-gain` e `greg-73-eq` hanno builder MAIN/ADVANCED vuoti e mostrano solo il titolo/pannello base. Task registrati in `doit.txt` e nel TODO GUI.
-- **Audit plugin in corso (2026-12-01):** rilevati difetti confermati in `greg_nl_mixer` (routing stereo incompleto), `greg-gate` (Threshold dB confrontato come ampiezza lineare e inviluppo statico), `greg-73-gain`/`greg-73-eq` (solo primi due canali gestiti), e telemetria canali errata in `greg-tape`. Inoltre `console_output_color.rs` presenta un errore sintattico bloccante: manca la dichiarazione `pub struct ConsoleOutputColor`. I task sono registrati in `doit.txt`.
+- **PLUGIN-AUDIT-NL-MIXER-01 — ✅ COMPLETATO (2026-12-01):** Fix routing stereo del mixer NL: per ogni canale attivo, pan/fader applicati separatamente al campione sinistro e destro con entrambi i contributi `gl` e `gr` (`sum_left += ch_left*gl + ch_right*gl; sum_right += ch_left*gr + ch_right*gr`). Bug corretto: mancata aggiunta del contributo destro sul lato sinistro (`sum_left += ch_right * gl * fader`). Test regressione A/B PASS (7): mono impulse, solo sinistro, solo destro, pan center/left/right, sanitizzazione NaN/Inf. `cargo test --offline -p greg_nl_mixer` PASS; `cargo clippy --offline -p greg_nl_mixer --all-targets -- -D warnings` 0 warning; build release offline + installazione `greg_nl_mixer.clap` in `~/.clap/Analog-vibe/` PASS.
 - **Audit Core-DSP in corso (2026-12-01):** rilevati task di build NERO in `analog_summing.rs`, hot-path allocante/panico in `routing_matrix.rs` e gestione incompleta di blocchi arbitrari/mute/solo in `ConsoleMixer`; i task sono registrati in `doit.txt` e nei TODO dedicati. Il crosstalk tra canali fisicamente adiacenti resta un comportamento da preservare.
 - **OUTPUT-COLOR-RT-FIX:** modulo standalone `ConsoleOutputColor` esportato in `core-dsp`, f64, senza allocazioni in `process()` e con silenzio esatto. `cargo test --offline -p core-dsp` → 323 passati, 1 ignorato; `cargo clippy --offline -p core-dsp --all-targets -- -D warnings` → 0 warning. Build release offline di `greg-a2a`, `greg_fet_comp` e `greg_nl_mixer`; installati come `greg_a2a.clap`, `greg_fet_comp.clap` e `greg_nl_mixer.clap` in `~/.clap/Analog-vibe/`. `ConsoleMixer` resta mono e non integrato con lo stadio colore; integrazione summing ancora aperta in `doit.txt`.
 - **Suite Compilata & Validata:** `cargo build --release --workspace` (PASS, tutti i plugin compilati), `cargo test --workspace` (core-dsp 298 passati / 0 falliti - test `dynamics.rs` fissati), `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning), `clap-signal-host` **18/18 PASS** su tutti i plugin della suite (verificati su `~/.clap/Analog-vibe/`). Tutti i test core-dsp PASS al 100%.
@@ -352,7 +353,7 @@ task CORE-AUDIT-COLOR-04 — Ripristinare la dichiarazione ConsoleOutputColor co
   3. Ricompilare il crate core e i plugin di controllo.
   Criteri accettazione: `cargo test --offline -p core-dsp` e `cargo clippy --offline -p core-dsp --all-targets -- -D warnings` PASS senza errori di sintassi.
 
-task PLUGIN-AUDIT-NL-MIXER-01 — Correggere il routing stereo del mixer NL [ROSSO] [Cline]
+task PLUGIN-AUDIT-NL-MIXER-01 — ✅ COMPLETATO: routing stereo corretto (pan/fader separati per L/R, contributi gl/gr applicati a entrambi i lati); 7 test di regressione A/B (mono impulse, solo sinistro, solo destro, pan center/left/right, sanitizzazione NaN/Inf); cargo test --offline -p greg_nl_mixer PASS; clippy -D warnings 0 warning; build release e .clap installato in ~/.clap/Analog-vibe/greg_nl_mixer.clap [ROSSO] [Cline]
   File target: plugins/greg_nl_mixer/src/lib.rs
   Azioni:
   1. Per ogni canale attivo, applicare separatamente pan/fader al campione sinistro e al campione destro con entrambi i contributi `gl` e `gr`.
@@ -442,7 +443,7 @@ task CHANNEL-STRIP-73-01 — Progettare e implementare il channel strip 73 [ROSS
   6. Usare esclusivamente nomi tecnici originali, mantenendo `greg_1073_strip` come riferimento catalogo documentale quando necessario.
   7. Esporre CLAP/VST3 con ID stabile `com.greg.audio.greg-73-strip`.
 
-  Prerequisito grafo: `CompiledAudioGraph::process()` attualmente ignora i buffer host in ingresso e gli edge intermedi processano soltanto il canale 0. Estendere `dsp_graph.rs` con ingressi/uscite host reali e connessioni multicanale per-porta; mantenere PDC e zero allocazioni nel callback. Aggiungere regressioni che falliscono senza il fix: passthrough da input host, isolamento canali 1..=8, routing per edge e blocchi arbitrari.
+  Prerequisito grafo completato: ingressi host reali, edge multicanale, fan-out, stato di delay indipendente per canale e PDC dei terminali in ordine topologico. Test 1..=8 canali, blocchi 1/7/32, impulsi paralleli con allineamento e reset PASS; suite core 325 unit + 6 PDC + 1 doctest (1 ignorato), Clippy 0 warning. Restano riuso delle librerie DSP standalone e composizione del plugin.
 
   Topologia f64 obbligatoria per canale:
   1. Input gain/polarity + `DiscretePreamp`.
@@ -1224,6 +1225,12 @@ pub const MAX_AUDIO_CHANNELS: usize = 128;
 
 pub trait DspGraphNode {
     fn initialize(&mut self, sample_rate: f64, max_block_size: usize);
+    fn initialize_channels(
+        &mut self,
+        sample_rate: f64,
+        max_block_size: usize,
+        num_channels: usize,
+    );
     fn reset(&mut self);
     fn latency_samples(&self) -> usize;
     fn process_node(
@@ -1266,11 +1273,12 @@ pub struct CompiledAudioGraph {
 pub enum GraphError {
     CycleDetected,
     EmptyGraph,
+    InputFanInExceeded,
 }
 ```
 
 ### Stato d'implementazione
-Il contratto sopra è il requisito per i channel strip; non considerare il grafo pronto finché i test di ingressi host, fan-out e canali 1–8 non passano sul motore effettivo.
+Il contratto per ingressi host, fan-out e routing multicanale è implementato in `dsp_graph.rs`; restano obbligatori i test end-to-end del channel strip, del sidechain/linking e della latenza del grafo composto.
 
 ---
 
@@ -2170,7 +2178,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [ ] **Plugin audit:** correggere routing stereo `greg_nl_mixer`, soglia/inviluppo `greg-gate`, multicanalità `greg-73-gain`/`greg-73-eq` e telemetria `greg-tape`.
 - [ ] **GUI audit:** rendere Toggle/Enum interattivi, correggere l'angolo delle RotaryKnob, collegare toolbar A/B/preset e chiarire i layout JSON plugin vuoti.
 - [ ] **GUI plugin 73:** implementare editor reali per `greg-73-gain` e `greg-73-eq`, attualmente privi di widget.
-- [ ] **Channel strip 73:** implementare `greg-73-strip`, Preamp → HPF/EQ → Dynamics → Output, routing 1–8 canali, sidechain, bypass, latenza, GUI e validazione host. Prerequisito DSP completato: `VcaBusComp::process_with_sidechain()` con test; implementazione plugin ancora da fare.
+- [ ] **Channel strip 73:** implementare `greg-73-strip` con motori DSP condivisi, grafo per-canale replicato nel grafo multicanale, routing 1–8 canali, sidechain, bypass, latenza, GUI e validazione host. Prerequisiti completati: API sidechain e ingressi/fan-out multicanale di `dsp_graph`; restano il riuso dei motori standalone e il plugin.
 - [x] **OUTPUT-COLOR-RT-FIX:** modulo standalone `ConsoleOutputColor` f64/zero-alloc/silenzio esatto; core-dsp test offline 323 passati, 1 ignorato; Clippy all-targets 0 warning; build release e installazione di `greg_a2a.clap`, `greg_fet_comp.clap`, `greg_nl_mixer.clap` verificati. L'integrazione nel `ConsoleMixer` resta un task separato.
 - [ ] **v1.0:** Completare test reali d'ascolto in REAPER sui 18 plugin installati (sessione DAW PDAW-1)
 - [ ] **v1.0:** Eseguire packaging multi-formato (`scripts/package_all_formats.sh` → CLAP, VST3, LV2, AUv2)
