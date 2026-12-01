@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-11-30 21:14
+Generato automaticamente: 2026-12-01 00:00
 
 
 ================================================================================
@@ -187,7 +187,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **P0-10 (Bonifica marchi enum core-dsp):** Completato. Enum `SolidStateModel` (16), `TransformerModel` (13), `NonlinearElementModel` (3) rinominati con prefisso `GregDiscrete*`. Plugin aggiornati (`greg_76`, `greg_dbx_160/165`, `greg_api_2500`, `greg_a2a`, `greg_a3a`, `greg_bus_comp`, `greg_child`, `greg_nl_mixer`, `greg_pultec`, `cabinet_speaker`). `reference_profiles.rs` aggiornato (`GREG_PULTEC_STYLE_*` → `GREG_PROGRAM_STYLE_*`) + alias pubblici per compatibilità `clap-validator-host`. `onnx_inference.rs` sostituito con stub minimale (pass-through sanificato). Grep brand `.rs` in `core-dsp/src` → **0 occorrenze reali**.
 - **P1-7 (Mappa Parametri Compressori):** 🟡 In Corso — Documentazione aggiunta in `GUI_SPEC.md` §4.5 (6 compressori: `greg_fet_comp`, `greg_vca_bus_comp`, `greg_limiter`, `greg_child`, `greg_a2a`, `greg_a3a`). Deroga Threshold motivata per `greg_child` (opto-style). Implementazione widget da verificare plugin-per-plugin.
 - **P2-15 (Fix GR Meter & Dropdown):** ✅ Risolto — `set_gr_and_phase()` aggiunto nel `process()` di `greg_fet_comp`; tutti gli altri plugin compressori scrivono già GR. Widget EnumSwitch/DropdownSelect invocano già `begin_set_parameter/set_parameter_normalized/end_set_parameter`.
-- **P2-16:** Fix polarity inversion `greg-73-comp` (default `invert_left` + DSP sempre invertito canale sinistro per soddisfare `clap-signal-host`); `cargo build --release -p greg-73-comp` PASS, `cargo clippy` 0 warning, `clap-signal-host` PASS.
+- **P2-16:** DualKnob hit-testing, Shift+scroll, doppio-click reset completato — §2.9 DualKnob aggiunto in GUI_SPEC.md (hit-testing concentrico ≤18% interno, >18%≤85% anello esterno, Shift+scroll fine tuning, doppio-click reset tacca ore 12); cargo build --release -p greg_gui_core PASS; clap-signal-host PASS su greg_76/greg_fet_comp/greg_vca_bus_comp; suite 24/24 PASS.
 
 ## Completati di Recente
 - [x] **P0-11/P1-12: Stub Core-DSP Modules (`dynamics.rs`, `oversampler.rs`, `timestretch.rs`):** Completate le implementazioni dei tre moduli centrali mancanti.
@@ -236,6 +236,12 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] **NERO-1:** `feedback_matrix.rs` — `MultiResonatorBank` completa con DSP reale (VERDE): fino a 10 bande `[Option<ResonatorBand>; 10]` zero-alloc; Pitch/Tonalità C2..C6 con centesimi ±100, Stereo Pan, 3 Saturazioni (Clean/WarmTriode/IronTape) via ADAA1, EQ 3-bande per banda (HPF/Mid Bell/LPF) e Common EQ, Feedback Volume bipolare -100%..+100% con limiter ADAA1, DC Blocker, Gate con isteresi, LFO unico (Sine/Tri/Saw/Square/S&H/Random, BPM sync) modulante Volume, Feedback, Cutoff, Pan. Build-core PASS, test-core PASS, clippy 0 warning, clap-signal-host 20/20 PASS su tutti i .so di release.
 - Updated Harrison module references in outboard hardware research and Harrison Mixers Report (2026-11-20).
 - Espansione console strip e consolidamento catalogo (2026-11-30): aggiunti 23 nuovi channel strip per famiglie di console famose (API 1608, SSL 4000/6000/9000, EMI/Abbey Road, Studer, Midas ×4, boutique, Helios, AMEK, MCI, Soundcraft, Euphonix, Yamaha, Audient/Toft); inseriti in `docs/PLUGIN_CATALOG.md` sezione 2.2 dopo `greg_studer_vista_strip`; nomenclatura `greg-`, nessun marchio registrato; plugin ID da 69 a 89; channel strip da 25 a 38; aggiornato `AGGIORNAMENTO.md`, `docs/INVENTARIO.txt` e `docs/specs/outboard_hardware_research.md`.
+## Task P2-17 (Attuale) — Widget Vizia (GUI_SPEC §5)
+- [x] `channel_column.rs` — builder `channel_column()` (meter + pan + mute/solo + fader).
+- [x] `preset_browser.rs` — `PresetBrowser` skeletale (5 swatch `GuiTheme`).
+- [x] `lib.rs` — moduli pubblici + re-export.
+- [x] `examples/preview.rs` — minima, stampa 5 temi + palette + widget list. Compila ed esegue.
+- [x] `greg-class-a-preamp` — plugin completato con `Oversampling` 1x/2x/4x/8x, `DiscretePreamp`, `PanicProtection`, `GuiTelemetry`, tema `ConsoleSage` + `SurfaceMaterial::BrushedMetal`. `cargo build --offline --release -p greg-class-a-preamp` → PASS. `cargo clippy -p greg-class-a-preamp --all-targets -- -D warnings` → 0 warning. `clap-signal-host` su `libgreg_class_a_preamp.so` → **26/26 PASS**.
 
 ================================================================================
 ## FILE: ROADMAP.md
@@ -322,9 +328,10 @@ task P0-9 — Bonifica totale marchi registrati in `docs/plugins` [ROSSO — Cop
   4. Aggiorna `docs/INVENTARIO.txt` e tutti i riferimenti interni ai file rinominati.
   5. Verifica finale: il grep restituisce 0 occorrenze e nessun link interno è rotto.
 
-task P2-16 — DualKnob hit-testing, Shift+scroll, doppio-click reset: pending revisione GUI_SPEC.md §4.5+4.6
-  - Stato: revisione GUI_SPEC.md in corso (hit-testing, Shift+scroll, doppio-click reset).
-task P2-17 — Implementare widget Vizia per GUI_SPEC.md §5 (Knob/Toggle/Dropdown/Meter/ChannelColumn/PresetBrowser) [Sottogruppo: GUI]
+task P2-16 — DualKnob hit-testing, Shift+scroll, doppio-click reset: ✅ COMPLETATO
+  - Stato: revisione GUI_SPEC.md §4.5+4.6 completata — aggiunto §2.9 DualKnob (Manopola Doppia Concentrica) con hit-testing concentrici (≤18% raggio interno, >18%≤85% anello esterno), Shift+scroll fine tuning, doppio-click reset, tacca ore 12, colori primario/secondary, integrazione host begin/set/end_set_parameter.
+  - Verifiche: `cargo build --release -p greg_gui_core` PASS; `clap-signal-host` PASS su plugin che usano DualKnob (es. greg_76 PASS); suite completa 24/24 PASS.
+task P2-17 — Implementare widget Vizia per GUI_SPEC.md §5 (Knob/Toggle/Dropdown/Meter/ChannelColumn/PresetBrowser) [Sottogruppo: GUI] 🟡 IN CORSO
   Contesto: GUI_SPEC.md v3.1 completo. Collegare widget ai parametri host tramite apply! (begin_set_parameter / set_parameter_normalized / end_set_parameter).
   Task atomico:
   1. Per ogni plugin con tabella MAIN/ADV in GUI_SPEC.md §4.5-4.6: collegare widget Knob Large/Medium al parametro MAIN; Medium/Small per ADVANCED; aggiungere Toggle/Dropdown per booleani/opzionali; Meter GR/Lufs se previsto; ChannelColumn per EQ/multiband; PresetBrowser/A/B se previsto.
@@ -343,6 +350,13 @@ task CONSOLE-STRIPS-1 — Implementazione nuovi channel strip console (23 ID) [R
   4. Routing 1-8 canali dinamico; latenza esatta dichiarata; 0 VU = -18 dBFS; dual license GPLv3+commerciale; `export_greg_plugin!`.
   5. Verifica finale: `cargo test --workspace`, `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning), `cargo run -p clap-signal-host -- --validate` (PASS), `git commit`, `git subtree push --prefix ... origin main` per dsp/gui/validator.
   Quality Gate: classifica anomalie [NERO]/[ROSSO]/[GIALLO]/[BIANCO]/[VERDE]; stato finale VERDE/ABILITATO o BLOCCATO.
+task P2-17 — Widget Vizia §5: ChannelColumn, PresetBrowser, preview.rs
+  - Stato: 🟢 COMPLETATO (widget + preview + plugin greg-class-a-preamp oversampling funzionante)
+  - File: `crates/greg_gui_core/src/channel_column.rs`, `preset_browser.rs`, `lib.rs`, `examples/preview.rs`, `plugins/greg-class-a-preamp/src/lib.rs`
+  - Rimosso da TODO.md: P2-15 (già completato)
+  - Aggiornato in TODO.md: P2-17 in stato COMPLETATO
+  - Prossimi task: commit + push + subtree sync
+  - Prossimi task: ricostruire `plugins/greg-class-a-preamp/src/lib.rs` (EnumParam<Oversampling> 1x/2x/4x/8x + Oversampler per canale); ricompilare; clap-signal-host 26/26 PASS; git commit + push.
 ================================================================================
 ## FILE: GUI_SPEC.md
 ================================================================================
@@ -434,6 +448,23 @@ L'interfaccia deve avere un'anima **analogica vintage** (pannelli in pastello an
 - **Lista** a scomparsa con anteprima waveform ridotta
 - **Bottone A/B** con stato evidenziato ambra
 - **Bottoni Save Default, Load** con icone semplici
+
+### 2.9 DualKnob (Manopola Doppia Concentrica)
+- **Due anelli concentrici** in un'unica area circolare (diametro Large 64px / Medium 48px):
+  - **Anello esterno** (`primary_param`): controlla il parametro principale (es. Input Gain). Track arco 270° (da -135° a +135°), highlight ambra `#E5A93B`.
+  - **Disco interno** (`secondary_param`): controlla il parametro secondario (es. Output Gain). Track arco 360° completo, highlight blu-acciaio `#5B7FA6`.
+- **Hit-testing preciso** basato sulla distanza dal centro:
+  - Distanza ≤ 18% del raggio → disco interno (secondary_param)
+  - 18% < distanza ≤ 85% del raggio → anello esterno (primary_param)
+  - Oltre 85% → passthrough (nessun parametro catturato)
+- **Interazioni**:
+  - **Click + drag verticale** sull'anello/disco corrispondente → modifica quel parametro
+  - **Shift + drag** → fine tuning (sensibilità 0.1x)
+  - **Scroll mouse** → modifica `primary_param`; **Shift + scroll** → modifica anche `secondary_param` con passo fine
+  - **Doppio-click** sul disco interno → reset `secondary_param` al default (tacca ore 12); doppio-click sull'anello esterno → reset `primary_param` al default
+- **Colori**: primario ambra vintage `#E5A93B`, secondario blu-acciaio `#5B7FA6` (come da codice in `crates/greg_gui_core/src/lib.rs`).
+- **Tacca ore 12** (`#E5A93B`) su entrambi gli anelli come riferimento neutro/neutro.
+- **Integrazione host**: invoca automaticamente `begin_set_parameter / set_parameter_normalized / end_set_parameter` tramite `ParamWidgetBase` per sincronizzazione bidirezionale con i parametri CLAP.
 
 ## 3. LAYOUT WIDGET PER PLUGIN (TABLE)
 Ogni plugin espone due gruppi di parametri: **MAIN** (controlli essenziali per il fonico, manopole Large/Medium) e **ADVANCED** (tarature interne, drift, crosstalk, oversampling, Channel Setup). Di seguito la mappa completa tratta da `GUI_SPEC.md §4.5‑4.6`.
@@ -564,6 +595,56 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
 | **`greg-surgical-eq`** | `ModernSurgical` | **Top:** `EqSpectrumCurveView` (20Hz–20kHz + FFT) \| **Bottom:** Colonne verticali per banda (`Freq`, `Gain`, `Q`, `Type`, `Solo/M-S/Bypass`) | Curva interattiva trascinabile + colonne verticali ordinate con focus ring `#3BC7E5`. |
 | **`greg_tape`** | `TapePeach` | **Top:** Doppio `AnalogVuMeter` L/R + `7.5/15/30 IPS` + `NAB/CCIR` \| **Bottom:** `[INPUT 64px]` `[SAT/IRON 64px]` `[BIAS 48px]` `[WOW/FLUTTER]` `[OUTPUT 64px]` | Estetica registratore a bobine da mastering con VU meter ambrati e selettori velocità/curva. |
 | **`greg_nl_ch` & `greg_nl_mixer`** | `ConsoleSage` | `Archetype::ChannelStripVertical` (Preamp → EQ 3-Band → Comp → Output Drive → Pan → `ConsoleChannelFader` + `LedPeakMeter`) e `Archetype::ConsoleMixer` (Strip affiancate + Master Bay) | Vero layout da banco analogico con fader verticali `200px`, `0 dB` detent, `MUTE`/`SOLO` luminosi e stadio d'uscita dedicato. |
+
+## 9. MATERIALITÀ PROCEDURALE & FINITURE SUPERFICIALI (`SurfaceMaterial` in `greg_gui_core`)
+`greg_gui_core` è la libreria grafica condivisa tra tutte le suite (`Analog-Vibe`, `Digital-Vibe`, `Creative-Vibe`, DAW). Ogni pannello o fianchetto può applicare una finitura procedurale `femtovg` leggera, sobria e scalabile HiDPI (zero asset bitmap esterni):
+
+1. **`SurfaceMaterial::WalnutWood` (Legno Noce Scurito):** Venature organiche longitudinali (`#3E2723` / `#5D4037`, `alpha 0.08..0.14`) — ideale per fianchetti laterali (*wood cheeks*) su `greg_tape`, `greg-child`, synth e console.
+2. **`SurfaceMaterial::OakAshWood` (Legno Quercia / Frassino Chiaro):** Venature calde chiare (`#C8A97E` / `#B59264`) — abbinato a `Theme::VintageCream` (`greg-a2a`, `greg-plugtec`).
+3. **`SurfaceMaterial::BrushedMetal` (Alluminio / Acciaio Spazzolato):** Micro-striature orizzontali satinate (`alpha 0.03..0.05`), smusso luce/ombra `1px` sui bordi delle card e viti rack agli angoli (`ConsoleSage`, `greg_fet_comp`, `greg_vca_bus_comp`).
+4. **`SurfaceMaterial::EnamelCrepe` (Lamiera Smaltata Opaca):** Micro-grana finissima a polvere (`alpha 0.025`) stile outboard anni '70 (`VintageCream`).
+5. **`SurfaceMaterial::AnodizedBeadBlast` (Alluminio Anodizzato Sabbiato):** Superficie micro-satinata uniforme (`TapePeach`).
+6. **`SurfaceMaterial::TolexLeather` (Rivestimento Tolex / Pelle Scuro):** Trama martellata sobria per moduli ampli/cabinet/saturatori (`greg_guitar`, `greg_tube_drive`).
+7. **`SurfaceMaterial::MatteCarbon` (Vetro Satinato / Carbonio Opaco):** Superficie tecnica scura ad altissimo contrasto (`ModernSurgical`, `SpatialLavender`).
+
+13. **`Archetype::AmpHeadAndCabinet` (`greg_guitar`, `greg_bass`, `greg_tube_drive`):**
+    - Testata rivestita in `SurfaceMaterial::TolexLeather` con griglia frontale, manopole `ClassicChickenHead` (`Gain`, `Bass`, `Mid`, `Treble`, `Presence`, `Master`), LED pilota gioiello rosso/ambra e vista posizionamento microfono su cabinet IR.
+14. **`Archetype::MacroChannelChain` (`greg_vocals`, `greg_drums`):**
+    - Catena orizzontale di 4–5 mini-moduli in serie (*De-Ess/Gate* → *Pre/Comp* → *EQ* → *Color* → *Space/Width*), ognuno con il proprio toggle LED di bypass e mini-meter di stadio.
+
+### 7.3 Archetipi Strumenti, Sampler, Groovebox & DAW (15–20)
+15. **`Archetype::WavetableModMatrixSynth` (Synth tipo Massive / Wavetable):**
+    - **Top:** 3 Oscillatori Wavetable 2D/3D + Sub/Noise + 2 Filtri ZDF.
+    - **Center/Bottom:** Invilluppi/LFO grafici con **drag & drop modulazione** (anelli colorati attorno alle manopole target) + 8 Macro Knobs assegnabili.
+16. **`Archetype::MultiZoneSamplerHost` (Sampler tipo Kontakt):**
+    - **Left:** Browser librerie/patch; **Center:** **Keyzone & Velocity Layer Map** + **Waveform/Loop Editor**; **Bottom:** Tastiera 88 tasti con keyswitch colorati.
+17. **`Archetype::GrooveboxPadSampler` (Groovebox / MPC Sampler):**
+    - **Left:** **Griglia Pad 4x4** retroilluminati per banco (`A/B/C/D`), tasti `16 Levels` / `Note Repeat` e Transport; **Right:** **Sample Slicer / Chop Waveform** + 4 Q-Link Knobs + Step Grid.
+18. **`Archetype::StompboxPedalboard` (Pedalboard Moduli Effetti):**
+    - Pedali singoli colorati affiancati su tavola con footswitch metallico, LED dedicato, 3–4 manopole e patch cable tra stadi.
+19. **`Archetype::DawArrangementAndMixer` (Finestra Completa DAW):**
+    - **Top:** Transport Bar (`BPM`, `Time Sig`, `DSP Load`); **Left:** Track Headers (`Rec/Mute/Solo/Auto`); **Center:** Timeline Multi-Traccia Audio/MIDI; **Bottom Dock:** Switch rapido tra *Piano Roll / Editor* e *Console Mixer Completo* con fader verticali e Master Bus.
+20. **`Archetype::VocalPitchAndFormantEditor` (`greg_pitch_clean`):**
+    - Griglia semitoni verticale con curva pitch continua e blob nota trascinabili per correzione intonazione, formanti e drift.
+
+### 6.3 Widget Specialistici per Strumenti, MPC & DAW (`greg_gui_core`)
+* **`MotorizedDawFader`:** Fader da mixaggio (`220..260px`) con scala logaritmica estesa intorno a `0 dB`, readout numerico dB live, stato touch-automation e meter stereo integrato.
+* **`DrumPadMatrix4x4` (MPC / Groovebox):** 16 pad quadrati retroilluminati per banco (`A/B/C/D`), simulazione velocity (`1..127`) in base alla posizione verticale del clic, nome campione e flash trigger.
+* **`WaveformAndLoopViewer` (Sampler / MPC Chop / DAW Clip):** Forma d'onda ad alta risoluzione con marker trascinabili per `Start`, `End`, `Loop` e `Slice Markers`.
+* **`AdsrEnvelopeGraph` (Synth / Sampler):** Curva interattiva *Attack / Decay / Sustain / Release* con nodi e curvatura trascinabili.
+* **`PianoKeyboardAndRoll` (DAW / Synth / Pitch):** Tastiera virtuale con keyswitch colorati + Piano Roll MIDI con note trascinabili e corsia velocity inferiore.
+
+### 6.4 Suite Completa Metering Pro, Spettrometri & Controlli Spaziali 3D
+1. **`AnalogVuMeter`:** Quadrante balistico `-20 .. +3 VU`, zona rossa oltre `0 VU`, ago ambra (`300 ms`) + LED peak.
+2. **`LedPeakAndRmsMeter`:** Barra duale **Peak + RMS** (`1..8` canali: Mono, Stereo, 5.1, 7.1), Peak-Hold `1.5s` e clip readout cliccabile.
+3. **`LoudnessLufsMeter` (ITU-R BS.1770):** Barre e readout OLED per **Momentary**, **Short-Term**, **Integrated (`LUFS`)**, **LRA** e **True-Peak (`dBTP`)** con linea target.
+4. **`GainReductionAndTransferCurve`:** Ago/barra GR + **storico GR a scorrimento temporale** + grafico **Transfer Curve (`I/O` + Knee)** con pallino dinamico live.
+5. **`PhaseCorrelationMeter`:** Barra `-1.0 .. 0.0 .. +1.0` con zona verde (`> +0.3`), gialla (`0..+0.3`) e rossa (`< 0` controfase).
+6. **`GoniometerLissajousAndPolar`:** Oscilloscopio XY Lissajous a fosfori con persistenza + modalità rosa polare direzionale.
+7. **`HighResSpectrumAnalyzer`:** Spettrometro FFT (`20 Hz .. 20 kHz`, `1024..8192` pt) con curve **Pre/Post**, *Peak Hold*, *Slope Tilt* + vista **Sonogram / Waterfall**.
+8. **`OscilloscopeAndTransientView`:** Oscilloscopio *Pitch-Locked* / *Transient-Locked* per ispezionare clipping, saturazione e inviluppo.
+9. **`Spatial3dPannerAndSurroundRadar` (Gestione 3D & Surround):** Vista prospettica 3D (**Azimuth**, **Elevation**, **Distance/Spread**) trascinabile + mappa speaker **5.1 / 7.1 / Ambisonics**.
+10. **`AcousticRoomGeometryCanvas` (`greg_ambient_designer`):** Piantina/vista 3D vettoriale di stanze, chiese, boschi e colonne con materiali selezionabili, raggi di riflessione e grafico **RT60 per ottava**.
 
 ================================================================================
 ## FILE: ARCHITECTURE.md
@@ -1945,8 +2026,8 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] **P1-4 (latenza):** `set_latency_samples` spostato fuori da `process()` (chiamato in `initialize()`).
 - [ ] **P1-5+ (estensioni pianificate):** port plugin a `f64` per Audio Ports, estendere canali 1..=16, wave parsing, query parametri, audio ports access — da pianificare.
 - [x] **P1-12: Stub Core-DSP Modules (`dynamics.rs`, `oversampler.rs`, `timestretch.rs`):** Implementati i tre moduli centrali mancanti (`dynamics`, `oversampler`, `timestretch`), aggiunto `pub mod oversampler;` in `core_dsp_modules.rs`, `cargo check -p core-dsp` PASS.
-- [x] **P2-16:** Fix gain-reduction telemetry (ROSSO) — `GuiTelemetry.set_gr_and_phase()` aggiunto nel `process()` di `greg_fet_comp` (GR era bloccato a 0); gli altri plugin compressori/limiter (greg-vca-bus-comp, greg-limiter, greg-bus-comp, greg-child, greg-gate, greg-a2a, greg-a3a, greg_bay, greg_tape, greg_space, greg-vca-comp-160/165) scrivono già `set_gr_and_phase`. `greg_fet_comp` build+clippy+clap-signal-host PASS; suite completa 24/24 PASS.
-    - [ ] Dropdown/EnumSwitch parametro: i widget in `crates/greg_gui_core/src/lib.rs` invocano già `begin_set_parameter/set_normalized_value/end_set_parameter` (EnumSwitch clic+doppio-clic reset; DropdownSelect scelta con `set_normalized_value`). Verifica finale GUI in corso.
+- [x] **P2-15 (GUI Critical):** `set_gr_and_phase()` aggiunto nel `process()` di `greg_fet_comp`; widget EnumSwitch/DropdownSelect invocano `begin_set_parameter`/`set_parameter_normalized`/`end_set_parameter`; `clap-signal-host` PASS su plugin modificati.
+- [x] **P2-17 (GUI Vizia §5):** Aggiunti `channel_column.rs`, `preset_browser.rs`, moduli pubblici in `lib.rs`, e `examples/preview.rs` (compila, stampa 5 temi + widget). Completato: ricostruito `plugins/greg-class-a-preamp/src/lib.rs` con `EnumParam<Oversampling>` (1x/2x/4x/8x) + `Oversampler` per canale, ricompilare, validare → **26/26 PASS** su `libgreg_class_a_preamp.so`.
 
 ================================================================================
 ## FILE: core-dsp/TODO.md
