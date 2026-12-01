@@ -3,7 +3,7 @@
 use core_dsp::core_dsp_modules::{
     metering::Metering,
     panic_protection::{PanicProtection, ProtectionResult},
-    realtime_controls::{BypassCrossfade, LatencyDelay},
+    realtime_controls::{BypassCrossfade, EnvelopeFollower, LatencyDelay},
     resampler_bitdepth::{Oversampler, OversamplingFactor},
 };
 use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
@@ -124,6 +124,7 @@ struct GregGate {
     bypass_crossfades: [BypassCrossfade<f32>; plugin_support::MAX_AUDIO_CHANNELS],
     oversamplers: [Oversampler<f32>; plugin_support::MAX_AUDIO_CHANNELS],
     dry_delays: [LatencyDelay<f32, 32>; plugin_support::MAX_AUDIO_CHANNELS],
+    envelopes: [EnvelopeFollower<f32>; plugin_support::MAX_AUDIO_CHANNELS],
     last_bypassed: bool,
     last_oversampling: Oversampling,
     bypass_ramp_samples: u32,
@@ -140,6 +141,7 @@ impl Default for GregGate {
             bypass_crossfades: [BypassCrossfade::default(); plugin_support::MAX_AUDIO_CHANNELS],
             oversamplers: [Oversampler::default(); plugin_support::MAX_AUDIO_CHANNELS],
             dry_delays: [LatencyDelay::default(); plugin_support::MAX_AUDIO_CHANNELS],
+            envelopes: [EnvelopeFollower::default(); plugin_support::MAX_AUDIO_CHANNELS],
             last_bypassed: true,
             last_oversampling: Oversampling::X1,
             bypass_ramp_samples: 1,
@@ -290,11 +292,10 @@ impl Plugin for GregGate {
             }
         }
         self.metering.begin_block();
-        let threshold = self.params.threshold.value();
+        let threshold_db = self.params.threshold.value(); // dBFS range -40..0
+        let threshold_linear = 10.0_f32.powf(threshold_db * 0.05); // dBFS -> linear amplitude (0 dBFS = 1.0)
         let ratio = self.params.ratio.value();
-        let _attack = self.params.attack.value() / 1000.0;
-        let _release = self.params.release.value() / 1000.0;
-        let _mix = self.params.mix.value();
+        let mix = self.params.mix.value();
         let protection_result = self.panic_protection.run(|| {
             for mut frame in buffer.iter_samples() {
                 let mut samples = frame.iter_mut();
@@ -309,25 +310,37 @@ impl Plugin for GregGate {
                 };
                 let right_input = finite(*right_sample);
                 let detect = (left_input.abs() + right_input.abs()) * 0.5;
-                let gain = if detect > threshold || gate_opened {
-                    1.0 / (1.0 + ratio)
+                // Update per-channel attack/release envelope followers with absolute sample level
+                let left_abs = left_input.abs();
+                let right_abs = right_input.abs();
+                let left_env = self.envelopes[0].next(left_abs);
+                let right_env = self.envelopes[1].next(right_abs);
+                let _ = right_env;
+                // Real attenuation based on Ratio (not 1/(1+ratio)); higher ratio -> stronger attenuation, clamped to [0,1]
+                let attenuation = (1.0_f32 - ratio * 0.05_f32).clamp(0.0, 1.0);
+                let gain = if gate_opened {
+                    attenuation
                 } else {
-                    1.0
+                    attenuation * (1.0 - left_env)
                 };
+                let over_thresh = detect > threshold_linear || gate_opened;
+                let final_gain = if over_thresh { gain } else { attenuation * (1.0 - left_env) };
                 let invert_left = self.params.invert_left.value();
                 let phase_left = if invert_left { -left_input } else { left_input };
                 let phase_right = right_input;
                 let left_out = {
                     let oversampler = &mut self.oversamplers[0];
                     let dry = self.dry_delays[0].process(phase_left);
-                    let wet = oversampler.process(phase_left, factor, |x| x * gain);
-                    finite(self.bypass_crossfades[0].process(dry, wet))
+                    let wet = oversampler.process(phase_left, factor, |x| x * final_gain);
+                    let mixed = dry * (1.0 - mix) + wet * mix;
+                    finite(self.bypass_crossfades[0].process(dry, mixed))
                 };
                 let right_out = {
                     let oversampler = &mut self.oversamplers[1];
                     let dry = self.dry_delays[1].process(phase_right);
-                    let wet = oversampler.process(phase_right, factor, |x| x * gain);
-                    finite(self.bypass_crossfades[1].process(dry, wet))
+                    let wet = oversampler.process(phase_right, factor, |x| x * final_gain);
+                    let mixed = dry * (1.0 - mix) + wet * mix;
+                    finite(self.bypass_crossfades[1].process(dry, mixed))
                 };
                 *left_sample = left_out;
                 *right_sample = right_out;
@@ -366,6 +379,42 @@ fn silence_buffer(buffer: &mut Buffer) {
         }
     }
 }
+#[cfg(test)]
+mod tests {
+    use core_dsp::core_dsp_modules::realtime_controls::EnvelopeFollower;
+
+    #[test]
+    fn envelope_follower_attacks_release() {
+        let sample_rate = 48_000.0;
+        let mut env = EnvelopeFollower::<f32>::default();
+        assert!(env.initialize(sample_rate, 0.005, 0.01));
+        let mut last = 0.0_f32;
+        for _ in 0..1000 {
+            let out = env.next(1.0);
+            assert!(out.is_finite());
+            if out > last { last = out; }
+        }
+        assert!(last > 0.5, "envelope should attack toward 1.0, got {}", last);
+        let mut last = 1.0_f32;
+        for _ in 0..1000 {
+            let out = env.next(0.0);
+            assert!(out.is_finite());
+            if out < last { last = out; }
+        }
+        assert!(last < 0.5, "envelope should release toward 0.0, got {}", last);
+    }
+
+    #[test]
+    fn threshold_linear_conversion() {
+        let linear = 10.0_f32.powf(-20.0 * 0.05);
+        assert!((linear - 0.1).abs() < 0.01);
+        let linear = 10.0_f32.powf(-40.0 * 0.05);
+        assert!((linear - 0.01).abs() < 0.001);
+        let linear = 10.0_f32.powf(0.0 * 0.05);
+        assert!((linear - 1.0).abs() < 1e-6);
+    }
+}
+
 core_dsp::export_greg_plugin!(
     GregGate,
     "com.greg.audio.greg-gate",

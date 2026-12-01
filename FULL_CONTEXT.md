@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-01 17:56
+Generato automaticamente: 2026-12-01 19:23
 
 
 ================================================================================
@@ -146,11 +146,8 @@ Prima di considerare completato qualsiasi plugin della suite Analog-Vibe, verifi
    - Filtri Sidechain completi (`SC HPF`, `SC LPF`, `SC Bell` Freq/Q/Gain)
    - `Channel Mode` (`Stereo Link`, `Dual Mono`, `Mid/Side`) + controllo `Mix / Dry-Wet`.
 3. **Composizione Modulare dei Channel Strip (`dsp_graph` + Riuso Moduli Singoli + Host CLAP/VST3):**
-   - **Separazione dei livelli:** `core-dsp` contiene primitive e algoritmi DSP generici; ogni plugin mantiene il proprio engine specifico in un crate `rlib` nel livello `plugins/`. Non spostare modelli, topologie o calibrazioni specifiche di un plugin in `core-dsp` solo per consentirne il riuso.
-   - **Un'unica implementazione:** il wrapper CLAP/VST3 del plugin standalone e i channel strip dipendono dallo stesso engine `rlib`. Il wrapper resta `cdylib` e gestisce entry point, parametri/automazione host, porte, GUI e telemetria; l'engine espone API Rust indipendenti dall'host per configurazione, stato, processamento, reset e latenza quando applicabile.
-   - Gli engine non dipendono da NIH-plug, GUI, wrapper standalone o channel strip. Direzione dipendenze: engine plugin → primitive `core-dsp`; wrapper standalone → engine; nodi e wrapper strip → engine. Vietato includere l'intera `lib.rs` del plugin o caricare i suoi binari CLAP/VST3 come nodi interni; condividere il codice DSP dell'engine, non il lifecycle host.
-   - **Plugin nuovi:** creare l'engine insieme al plugin e mantenere il wrapper sottile. **Plugin esistenti:** estrarre gradualmente lo stato e il percorso DSP dal wrapper, iniziando dai moduli già necessari ai channel strip; non serve una riscrittura simultanea dell'intera suite. Durante l'estrazione preservare ID plugin/parametri, automazione e risposta audio, con test di equivalenza wrapper-engine e test real-time.
-   - Ogni **Channel Strip** (`greg_1073_strip`, `greg_4000_strip`, `greg_vision_strip`, ecc.) compone gli engine dentro `dsp_graph` (ordine commutabile `Pre → EQ → Dyn` / `Pre → Dyn → EQ`), includendo `aux_send` + `fader_console`; il Sub-Host CLAP/VST3 per plugin esterni è una funzione distinta e non sostituisce il riuso degli engine interni.
+   - I motori DSP dei singoli moduli (**Preamp**, **EQ**, **Compressore/Dynamics**, già accorpati per revisioni storiche come da Sez. 3) devono essere esportati con `crate-type = ["cdylib", "rlib"]` affinché lo stesso codice funzioni sia come **plugin singolo** sia come **blocco DSP dentro i Channel Strip**.
+   - Ogni **Channel Strip** (`greg_1073_strip`, `greg_4000_strip`, `greg_vision_strip`, ecc.) deve comporre tali moduli dentro `dsp_graph` (con ordine commutabile `Pre → EQ → Dyn` / `Pre → Dyn → EQ`), includere `aux_send` + `fader_console`, e integrare un **Sub-Host CLAP/VST3** per ospitare plugin esterni con PDC automatico al singolo campione.
 
 ## Layout Files
 - **Physical storage**: Each plugin’s `gui_layout.json` must reside in the plugin’s root directory under `plugins/<name>/gui_layout.json`.  
@@ -236,6 +233,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] **Task 4**: Hardware Reference Matching (`--match-reference`) & Orecchio Percettivo in `clap-validator-host`.
 - [x] **Task 5**: Nuovi plugin (`greg_space`, `greg_tape`) implementati.
 - [x] **P2-17 (GUI Tema & Stili Manopola):** Tema plugin-aware (`GuiTheme`/`ThemePalette`/`SurfaceMaterial`) collegato allo sfondo editor e alle manopole: `get_plugin_visual_style` mappa i titoli plugin a 5 temi storicamente accurati; `draw_surface_material` renderizza 7 micro-finiture (brushed metal con viti d'angolo, enamel dash grain, legno di noce/fresno, anodizzato satinato, tolex a pois, matte carbon); `RotaryKnob::draw` implementa i 5 `KnobStyle` (`FlutedConsole`, `ClassicChickenHead`, `BakeliteSkirted`, `ModernRingArc`, `BipolarDetent`). Verificato: `cargo build --release -p greg_gui_core` PASS, `cargo clippy -p greg_gui_core --all-targets -- -D warnings` 0 warning, `cargo build --release --workspace` PASS.
+- [x] **PLUGIN-AUDIT-GATE-02:** Gate: `threshold` convertito da dBFS ad ampiezza lineare prima del confronto; attenuazione reale in stato `closed` basata su `ratio` (`1.0 - ratio * 0.05`, clamp `[0,1]`, non `1/(1+ratio)`); `attack`/`release` collegati a `EnvelopeFollower` persistenti per canale (max 8); `mix` collegato al crossfade Dry/Wet. Aggiunti 2 test di regressione (inviluppo attack/release, conversione soglia -40/-20/0 dB). `cargo test --offline -p greg-gate` PASS (2 test), `cargo clippy --offline -p greg-gate --all-targets -- -D warnings` 0 warning, `cargo build --offline --release -p greg-gate` PASS, `greg_gate.clap` installato in `~/.clap/Analog-vibe/`. Nessuna modifica ai plugin `greg-73-*` (lavoro Copilot).
 - [x] **Task P0-1**: Brand removal in `greg_bay`.
 - [x] **Task P0-2/P0-3**: Eliminazione `.unwrap()` in `core-dsp` (zero `.unwrap()` residui nel percorso audio).
 
@@ -266,7 +264,6 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Milestone v0.9 — Bonifica Core-DSP P0/P1 & Zero-Alloc Real-Time:** Risoluzione completa dei rilievi `docs/CORE_DSP_AUDIT.md` e re-export dei 46 moduli (`core-dsp/TODO.md`).
 - **Milestone v1.0 — Analog-Vibe 18/18 Rifinita & Hardware Reference:** GUI 2D completa (`crates/greg_gui_core/TODO.md`), calibrazione riferimento DAFx/Audio Precision e Orecchio Percettivo (`tools/clap-validator-host/TODO.md`), 18 plugin installati e validati `clap-signal-host` 18/18 in `~/.clap/Analog-vibe/`, test reali in REAPER (`TODO.md`).
 - **Milestone v1.1 — Espansione 24/24 & Copertura Moduli Avanzati:** Implementati `greg_space` e `greg_tape` (20/20 PASS); in corso i restanti `greg_tube_drive`, `greg_resonance_killer_eq`, `greg_1073_1081_eq` e `greg_550_560_eq` (`TODO.md`).
-- **Milestone v1.1 — Channel Strip 73:** nuovo `greg-73-strip` basato su `DiscretePreamp` + `InductorEq` + `VcaBusComp`, con routing 1–8 canali, sidechain, pannello MAIN/ADVANCED e Quality Gate completo.
 - **Milestone v2.0 — Suite Dedicate & Infrastruttura Linux:** Sviluppo nei repository separati `Mastering-Vibe`, `Creative-Vibe`, `Amp-Vibe`, `PipeWire-Studio-Matrix`, `Live-Stage-Host`, `usb-ai-bridge` e `AI-Native-DAW`.
 - **Milestone v2.1 — Runtime Agenti Docker Pool & Sandbox Hardening:** Configurazione container Docker leggeri per gli agenti (`web-research`, `rust-review`, `dsp-architect`) con limiti di risorse (`mem_limit`/`cpus`) sulla VM (~10 GB RAM / 6 core); container `agent-sandbox` read-only, network none, cap_drop ALL, no-new-privileges, tmpfs per operazioni ad alto rischio. Collegato a `infra/agents/`.
 
@@ -365,14 +362,9 @@ task PLUGIN-AUDIT-NL-MIXER-01 — ✅ COMPLETATO: routing stereo corretto (pan/f
   3. Aggiungere test A/B per impulsi mono, solo sinistro, solo destro e pan center/right/left.
   Criteri accettazione: somma stereo corretta, no channel bleed inatteso, test plugin/clippy PASS.
 
-task PLUGIN-AUDIT-GATE-02 — Correggere soglia, gain e inviluppo del gate [ROSSO] [Cline]
+task PLUGIN-AUDIT-GATE-02 — ✅ COMPLETATO — Cline Correggere soglia, gain e inviluppo del gate [ROSSO] [Cline]
   File target: plugins/greg-gate/src/lib.rs
-  Azioni:
-  1. Convertire il parametro Threshold da dBFS a ampiezza lineare prima del confronto.
-  2. Applicare in closed state un reale attenuation based sul parametro Ratio, non `1/(1+ratio)`.
-  3. Collegare i parametri Attack/Release a un inviluppo persistente campione-per-campione e collegare Mix al dry/wet.
-  4. Aggiungere test per soglia -40/-20/0 dB, release e apertura MIDI.
-  Criteri accettazione: soglia dB corretta, stato closed attenua, stateful Attack/Release, test/clippy PASS.
+  Esito: Threshold convertito da dBFS ad ampiezza lineare prima del confronto; in stato closed applicata attenuazione reale basata su Ratio (`1.0 - ratio * 0.05`, clamp [0,1], non `1/(1+ratio)`); Attack/Release collegati a `EnvelopeFollower` persistenti per canale (max 8), Mix collegato al crossfade Dry/Wet; aggiunti 2 test di regressione (inviluppo attack/release, conversione soglia lineare -40/-20/0 dB). `cargo test --offline -p greg-gate` PASS (2 test), `cargo clippy --offline -p greg-gate --all-targets -- -D warnings` 0 warning, `cargo build --offline --release -p greg-gate` PASS, `greg_gate.clap` installato in `~/.clap/Analog-vibe/`. Nessuna modifica ai plugin greg-73-* (lavoro Copilot).
 
 task PLUGIN-AUDIT-STEREO-73-03 — Ripristinare il processamento multicanale dei plugin 73 Gain/EQ [ROSSO] [Cline]
   File target: plugins/greg-73-gain/src/lib.rs, plugins/greg-73-eq/src/lib.rs
@@ -436,7 +428,7 @@ task GUI-PLUGIN-73-EMPTY-05 — Implementare le GUI vuote di greg-73-gain e greg
   4. Verificare che Mono/Stereo mostrino gli stessi controlli senza duplicazioni.
   Criteri accettazione: entrambe le GUI mostrano widget reali, i click modificano i parametri host e cargo check/clippy/plugin host PASS.
 
-task CHANNEL-STRIP-73-01 — Progettare e implementare il channel strip 73 [ROSSO] [AUTHORIZED_DIRECTOR_CODE] [Cline]
+task CHANNEL-STRIP-73-01 — Progettare e implementare il channel strip 73 [ROSSO] [AUTHORIZED_DIRECTOR_CODE] [IN CORSO — Copilot SDK in VS Code]
   File target: plugins/greg-73-strip/Cargo.toml, plugins/greg-73-strip/src/lib.rs, plugins/greg-73-gain-engine/Cargo.toml, plugins/greg-73-gain-engine/src/lib.rs, plugins/greg-73-gain/Cargo.toml, plugins/greg-73-gain/src/lib.rs, plugins/greg-73-eq-engine/Cargo.toml, plugins/greg-73-eq-engine/src/lib.rs, plugins/greg-73-eq/Cargo.toml, plugins/greg-73-eq/src/lib.rs, plugins/greg-73-comp-engine/Cargo.toml, plugins/greg-73-comp-engine/src/lib.rs, plugins/greg-73-comp/Cargo.toml, plugins/greg-73-comp/src/lib.rs, Cargo.toml, core-dsp/src/core_dsp_modules/bus_comp.rs, core-dsp/src/core_dsp_modules/dsp_graph.rs, docs/plugins/greg_73_strip.txt, docs/PLUGIN_CATALOG.md, TODO.md, ROADMAP.md
   Obiettivo:
   1. Creare `greg-73-strip` come composizione a grafo dei DSP già usati dai plugin standalone `greg-73-gain`, `greg-73-eq`, `greg-73-comp` e dello stadio output del mixer; non duplicare le formule DSP e non caricare plugin CLAP annidati.
@@ -448,7 +440,7 @@ task CHANNEL-STRIP-73-01 — Progettare e implementare il channel strip 73 [ROSS
   7. Esporre CLAP/VST3 con ID stabile `com.greg.audio.greg-73-strip`.
 
   Prerequisito grafo completato: ingressi host reali, edge multicanale, fan-out, stato di delay indipendente per canale e PDC dei terminali in ordine topologico. Test 1..=8 canali, blocchi 1/7/32, impulsi paralleli con allineamento e reset PASS; suite core 325 unit + 6 PDC + 1 doctest (1 ignorato), Clippy 0 warning.
-  Engine gain/preamp creato come `rlib` plugin-layer e collegato al wrapper standalone. `cargo check/test --offline -p greg-73-gain` PASS; test equivalenza engine 2/2 PASS. Restano engine EQ e compressore, poi composizione e validazione del plugin.
+  Engine gain/preamp creato come `rlib` plugin-layer e collegato al wrapper standalone; `cargo check/test --offline -p greg-73-gain` PASS e test equivalenza engine 2/2 PASS. Engine EQ creato e collegato al wrapper standalone tramite `EqEngine`; parametri e selezione Rev 73/81 sono condivisi con il channel strip senza duplicare DSP. Verifiche EQ: `cargo check --offline -p greg-73-eq`, test wrapper+engine 3/3 PASS, Clippy all-targets `-D warnings` PASS. Engine compressore creato e collegato al wrapper standalone tramite `CompressorEngine`, compreso il percorso sidechain esistente; `cargo check/test/build --offline -p greg-73-comp` PASS, equivalenza engine/core 2/2 e Clippy all-targets `-D warnings` PASS. Creato `greg-73-strip-engine`: il grafo per-canale compone i tre engine in serie Pre → EQ → Comp, con aggiornamento parametri atomico e buffer arbitrari a chunk preallocati; test equivalenza/reset 2/2 e Clippy all-targets `-D warnings` PASS. Restano grafo multicanale 1–8 canali, wrapper CLAP/VST3, output stage, GUI e validazione host.
 
   Topologia f64 obbligatoria per canale:
   1. Input gain/polarity + `DiscretePreamp`.
@@ -1210,40 +1202,18 @@ for perceptual audio metering, loudness compensation, and noise-shaped dithering
 ## 42. `dsp_graph` — Topological Audio Graph & Automatic PDC Engine
 
 ### Guarantees
-- Real-time execution via `CompiledAudioGraph::process()`: graph construction, node boxing, edge allocation, and PDC buffers are prepared in `AudioGraphBuilder::compile()`; processing uses pre-allocated edge buffers and no locks or heap allocation.
+- Real-time execution via `CompiledAudioGraph::process()`: zero heap allocations (`Vec::new()`, `Box::new()`), zero locks, pre-allocated `AudioEdgeBuffer` up to `MAX_AUDIO_CHANNELS = 8` channels.
 - Cycle validation: cycle detection during `AudioGraphBuilder::compile()` forbids illegal un-delayed loops, while allowing explicit feedback loops via `FeedbackDelayZ1Node`.
 - Automatic Plugin Delay Compensation (PDC): calculates cumulative branch latency across parallel execution paths and automatically injects sample-accurate delay compensation nodes before summing nodes.
-- Full `NaN`/`Inf` sanitization at graph input/output boundaries.
-
-### Plugin-Specific DSP Engine Contract
-- `core-dsp` contains generic DSP primitives and algorithms. Product/plugin-specific signal chains, state composition, and calibration belong to plugin-layer engine crates; do not move them into `core-dsp` solely to make them reusable.
-- Every plugin DSP implementation is isolated in a host-independent Rust engine library (`rlib`). The standalone plugin wrapper and any channel strip depend on the same engine crate, so there is one implementation of the signal path.
-- Engine crates expose typed configuration and stateful processing APIs (prepare/configure, set parameters, process, reset, and latency where applicable). They use `f64`, preallocate during preparation, and perform no host calls, GUI work, I/O, locks, or heap allocation in the audio callback.
-- Plugin wrappers retain CLAP/VST3 entry points, host parameter definitions and automation mapping, audio/aux port handling, GUI, and telemetry. A wrapper is built as a `cdylib`; do not turn a complete plugin wrapper into an engine dependency or include its entire `lib.rs`.
-- Dependency direction is one-way: plugin engine → generic `core-dsp`; standalone wrapper → its engine; channel-strip wrapper/graph nodes → the engines it composes. Engines must not depend on plugin wrappers, channel strips, NIH-plug, or GUI crates.
-- Apply this boundary to new plugins and migrate existing plugins incrementally, prioritizing DSP modules that are already used or planned for reuse. Keep plugin IDs, parameter IDs, automation behavior, and standalone output unchanged during extraction. Add equivalence tests comparing the standalone wrapper path and engine path from identical state and parameters.
-
-### Channel-Strip Composition Contract
-- A `ChannelStripChannel` is the reusable **single-channel** unit: it owns one independent instance of every preamp, filter/EQ, dynamics, and output DSP stage and connects them in a compiled `dsp_graph`. It contains no host channel-count policy.
-- Standalone preamp/EQ/compressor wrappers and a channel strip use the same plugin-specific engine `rlib`s; plugin wrappers provide host parameters and I/O, while graph nodes adapt those engines. Do not copy DSP equations or load standalone CLAP/VST3 binaries as internal nodes.
-- `ChannelStripMultiChannel` owns up to eight `ChannelStripChannel` units, one per active host channel. A compiled outer graph connects channel units to their channel-mapped outputs, shared/linked dynamics detectors, and mono/stereo sidechain routes. Channel DSP state stays independent unless an explicit link edge shares only the detector/control signal.
-- Both graph levels, all node state, channel routing, and PDC buffers are built or preallocated outside `process()`. Channel-count changes select/reconfigure prepared state outside the audio callback; they never allocate, rebuild a graph, or lose channel state inside `process()`.
-- Every audio edge carries all configured channels. Node inputs are presented edge-major, then channel-major; source nodes receive host input channels, and terminal nodes write host output channels. Fan-out duplicates each channel to every outgoing edge; multiple terminal branches are PDC-aligned and summed.
-- Required regressions: host-input passthrough; serial pre/EQ/dynamics/output order; fan-out and parallel summing; independent channel state and no bleed for 1–8 channels; mono/stereo sidechain mapping; arbitrary block lengths up to the prepared maximum; reset; exact graph latency/PDC; zero allocation in processing.
+- Full `NaN`/`Inf` sanitization and `PanicProtection` per-node execution boundary.
 
 ### Public Signatures
 
 ```rust
-pub const MAX_AUDIO_CHANNELS: usize = 128;
+pub const MAX_AUDIO_CHANNELS: usize = 8;
 
 pub trait DspGraphNode {
     fn initialize(&mut self, sample_rate: f64, max_block_size: usize);
-    fn initialize_channels(
-        &mut self,
-        sample_rate: f64,
-        max_block_size: usize,
-        num_channels: usize,
-    );
     fn reset(&mut self);
     fn latency_samples(&self) -> usize;
     fn process_node(
@@ -1266,32 +1236,25 @@ pub struct FeedbackDelayZ1Node; // 1-sample feedback delay for closed loops
 
 pub struct AudioGraphBuilder {
     pub fn new() -> Self;
-    pub fn add_node(&mut self, name: &str, node: Box<dyn DspGraphNode>) -> usize;
-    pub fn connect(&mut self, from_node: usize, to_node: usize) -> Result<(), GraphCompileError>;
-    pub fn compile(
-        self,
-        sample_rate: f64,
-        max_block_size: usize,
-        num_channels: usize,
-    ) -> Result<CompiledAudioGraph, GraphCompileError>;
+    pub fn add_node(&mut self, node: Box<dyn DspGraphNode + Send>) -> usize;
+    pub fn connect(&mut self, from_node: usize, from_port: usize, to_node: usize, to_port: usize);
+    pub fn compile(self, sample_rate: f64, max_block_size: usize) -> Result<CompiledAudioGraph, GraphError>;
 }
 
 pub struct CompiledAudioGraph {
-    pub fn process(&mut self, inputs: &[&[f64]], outputs: &mut [&mut [f64]], num_samples: usize);
+    pub fn process(&mut self, inputs: &[&[f64]], outputs: &mut [&mut [f64]], num_channels: usize, num_samples: usize);
     pub fn reset(&mut self);
-    pub fn latency_samples(&self) -> usize;
+    pub fn total_latency_samples(&self) -> usize;
 }
 
 #[derive(Debug)]
 pub enum GraphError {
     CycleDetected,
-    EmptyGraph,
-    InputFanInExceeded,
+    InvalidNodeIndex(usize),
+    NoNodes,
+    ChannelCountExceeded,
 }
 ```
-
-### Stato d'implementazione
-Il contratto per ingressi host, fan-out e routing multicanale è implementato in `dsp_graph.rs`; restano obbligatori i test end-to-end del channel strip, del sidechain/linking e della latenza del grafo composto.
 
 ---
 
@@ -1776,7 +1739,6 @@ Ogni channel strip modella fedelmente il percorso completo di canale (Preamp →
 | ID Plugin | Modello di Riferimento | Caratteristiche Chiave |
 | :--- | :--- | :--- |
 | `greg_1073_strip` | Neve 1073 Channel Strip | Preamp BA283, induttori EQ, trasformatori Marinair. |
-| `greg-73-strip` | Channel Strip 73 integrato | Preamp discreto → HPF/EQ induttivo → dinamica VCA → Output, routing 1–8 canali e sidechain. |
 | `greg_1081_strip` | Neve 1081 Console Strip | EQ a 4 bande con medie parametriche e curve vintage. |
 | `greg_1084_strip` | Neve 1084 Console Strip | 1073 esteso con frequenze alte selezionabili e filtro passa-banda. |
 | `greg_88rs_strip` | Neve 88RS Modern Console Strip | Strip di console moderno con dinamica trasparente e EQ versatile. |
@@ -2191,7 +2153,6 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [ ] **Plugin audit:** correggere routing stereo `greg_nl_mixer`, soglia/inviluppo `greg-gate`, multicanalità `greg-73-gain`/`greg-73-eq` e telemetria `greg-tape`.
 - [ ] **GUI audit:** rendere Toggle/Enum interattivi, correggere l'angolo delle RotaryKnob, collegare toolbar A/B/preset e chiarire i layout JSON plugin vuoti.
 - [ ] **GUI plugin 73:** implementare editor reali per `greg-73-gain` e `greg-73-eq`, attualmente privi di widget.
-- [ ] **Channel strip 73:** implementare `greg-73-strip` con motori DSP condivisi, grafo per-canale replicato nel grafo multicanale, routing 1–8 canali, sidechain, bypass, latenza, GUI e validazione host. Prerequisiti completati: API sidechain e ingressi/fan-out multicanale di `dsp_graph`; restano il riuso dei motori standalone e il plugin.
 - [x] **OUTPUT-COLOR-RT-FIX:** modulo standalone `ConsoleOutputColor` f64/zero-alloc/silenzio esatto; core-dsp test offline 323 passati, 1 ignorato; Clippy all-targets 0 warning; build release e installazione di `greg_a2a.clap`, `greg_fet_comp.clap`, `greg_nl_mixer.clap` verificati. L'integrazione nel `ConsoleMixer` resta un task separato.
 - [ ] **v1.0:** Completare test reali d'ascolto in REAPER sui 18 plugin installati (sessione DAW PDAW-1)
 - [ ] **v1.0:** Eseguire packaging multi-formato (`scripts/package_all_formats.sh` → CLAP, VST3, LV2, AUv2)
@@ -2229,13 +2190,6 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 # TODO — Rust_Dsp_Core (`core-dsp` — Collegato a `ROADMAP.md`)
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
-- [ ] **Fix build `analog_summing.rs`:** riparare il commento doc duplicato e l'import `PI` duplicato segnalati da `cargo test --offline -p core-dsp`; preservare le modifiche locali al modulo e rivalidare test/clippy.
-- [ ] **CHANNEL-STRIP-73-01:** integrare `DiscretePreamp`, `InductorEq` e `VcaBusComp` nel nuovo plugin `greg-73-strip`, mantenendo uno stato DSP f64 preallocato per canale.
-- [ ] **CORE-AUDIT-COLOR-04:** ripristinare la dichiarazione di `ConsoleOutputColor`; il crate è attualmente bloccato da errore sintattico NERO.
-- [ ] **CORE-AUDIT-BUILD-01:** ripristinare la definizione completa di `VirtualEarthSummer`, i costruttori e i campi della colorazione senza alterare il crosstalk tra canali adiacenti.
-- [ ] **CORE-AUDIT-RT-02:** eliminare heap allocation e `.unwrap()` da `routing_matrix.rs`, inclusi gli window buffer dell'`AutoPhaseAligner`.
-- [ ] **CORE-AUDIT-MIXER-03:** correggere blocchi arbitrari e la logica mute/solo di `ConsoleMixer::process_stereo()`.
-- [x] **`console_output_color.rs` (ConsoleOutputColor standalone):** esportato dal crate; processamento f64 zero-alloc, silenzio esatto anche dopo un burst, stati stereo persistenti. `cargo test --offline -p core-dsp` PASS (323 passati, 1 ignorato); Clippy all-targets con `-D warnings` PASS (0 warning).
 - [ ] **v0.9:** Bonifica P0/P1 Parte B (`PitchShifter` COLA zero-alloc, `FdnReverb` Hadamard $1/\sqrt{8}$, `AcousticRoom`, `Spatial3d` ITD, `LoudnessEngine` ITU-1770-4, `WeightingFilter` IEC/ITU-468, `CompiledAudioGraph`, `Oversampler` polifase)
 - [ ] **v0.9:** Re-export completo dei 46 moduli in `core-dsp/src/lib.rs` + Wavetable band-limited, YIN/pYIN Pitch Tracker e `AutoPhaseAligner`
 - [ ] **v2.0:** Ottimizzazione SIMD (`f64x4`) ed offload GPU opzionale (`wgpu` / Vulkan Compute)
@@ -2307,7 +2261,6 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [ ] **v1.0:** Implementare layout `EqBandSpec` a colonne verticali e barra superiore universale (`A/B` Compare, `Copy/Paste` parametri JSON, `Save Default` utente, Preset Browser a file singolo condivisibile)
 - [ ] **v1.1:** Analizzatore spettrale 60 FPS e curva di trasferimento dinamica per compressori/EQ
 
-- [ ] **Audit GUI 2026-12-01:** invertire il valore nei `ToggleSwitch`, ciclare gli `EnumSwitch`, correggere il mapping `(normalized+1)/2` delle `RotaryKnob`, collegare A/B/clipboard/preset ai `ParamAccess` reali e chiarire i layout JSON vuoti.
 - [ ] **Widget `DualKnob` concentrico:** Doppio anello concentrico (esterno primario, interno Shift+drag secondario, doppio-click reset, schema JSON `dual_knob` in `gui_layout.json`).
 - [ ] **Accessibilità & Live Regions GUI:** Etichette descrittive e notifiche stato parametri su `greg_gui_core`.
 

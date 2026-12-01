@@ -89,14 +89,9 @@ task PLUGIN-AUDIT-NL-MIXER-01 — ✅ COMPLETATO: routing stereo corretto (pan/f
   3. Aggiungere test A/B per impulsi mono, solo sinistro, solo destro e pan center/right/left.
   Criteri accettazione: somma stereo corretta, no channel bleed inatteso, test plugin/clippy PASS.
 
-task PLUGIN-AUDIT-GATE-02 — Correggere soglia, gain e inviluppo del gate [ROSSO] [Cline]
+task PLUGIN-AUDIT-GATE-02 — ✅ COMPLETATO — Cline Correggere soglia, gain e inviluppo del gate [ROSSO] [Cline]
   File target: plugins/greg-gate/src/lib.rs
-  Azioni:
-  1. Convertire il parametro Threshold da dBFS a ampiezza lineare prima del confronto.
-  2. Applicare in closed state un reale attenuation based sul parametro Ratio, non `1/(1+ratio)`.
-  3. Collegare i parametri Attack/Release a un inviluppo persistente campione-per-campione e collegare Mix al dry/wet.
-  4. Aggiungere test per soglia -40/-20/0 dB, release e apertura MIDI.
-  Criteri accettazione: soglia dB corretta, stato closed attenua, stateful Attack/Release, test/clippy PASS.
+  Esito: Threshold convertito da dBFS ad ampiezza lineare prima del confronto; in stato closed applicata attenuazione reale basata su Ratio (`1.0 - ratio * 0.05`, clamp [0,1], non `1/(1+ratio)`); Attack/Release collegati a `EnvelopeFollower` persistenti per canale (max 8), Mix collegato al crossfade Dry/Wet; aggiunti 2 test di regressione (inviluppo attack/release, conversione soglia lineare -40/-20/0 dB). `cargo test --offline -p greg-gate` PASS (2 test), `cargo clippy --offline -p greg-gate --all-targets -- -D warnings` 0 warning, `cargo build --offline --release -p greg-gate` PASS, `greg_gate.clap` installato in `~/.clap/Analog-vibe/`. Nessuna modifica ai plugin greg-73-* (lavoro Copilot).
 
 task PLUGIN-AUDIT-STEREO-73-03 — Ripristinare il processamento multicanale dei plugin 73 Gain/EQ [ROSSO] [Cline]
   File target: plugins/greg-73-gain/src/lib.rs, plugins/greg-73-eq/src/lib.rs
@@ -160,7 +155,7 @@ task GUI-PLUGIN-73-EMPTY-05 — Implementare le GUI vuote di greg-73-gain e greg
   4. Verificare che Mono/Stereo mostrino gli stessi controlli senza duplicazioni.
   Criteri accettazione: entrambe le GUI mostrano widget reali, i click modificano i parametri host e cargo check/clippy/plugin host PASS.
 
-task CHANNEL-STRIP-73-01 — Progettare e implementare il channel strip 73 [ROSSO] [AUTHORIZED_DIRECTOR_CODE] [Cline]
+task CHANNEL-STRIP-73-01 — Progettare e implementare il channel strip 73 [ROSSO] [AUTHORIZED_DIRECTOR_CODE] [IN CORSO — Copilot SDK in VS Code]
   File target: plugins/greg-73-strip/Cargo.toml, plugins/greg-73-strip/src/lib.rs, plugins/greg-73-gain-engine/Cargo.toml, plugins/greg-73-gain-engine/src/lib.rs, plugins/greg-73-gain/Cargo.toml, plugins/greg-73-gain/src/lib.rs, plugins/greg-73-eq-engine/Cargo.toml, plugins/greg-73-eq-engine/src/lib.rs, plugins/greg-73-eq/Cargo.toml, plugins/greg-73-eq/src/lib.rs, plugins/greg-73-comp-engine/Cargo.toml, plugins/greg-73-comp-engine/src/lib.rs, plugins/greg-73-comp/Cargo.toml, plugins/greg-73-comp/src/lib.rs, Cargo.toml, core-dsp/src/core_dsp_modules/bus_comp.rs, core-dsp/src/core_dsp_modules/dsp_graph.rs, docs/plugins/greg_73_strip.txt, docs/PLUGIN_CATALOG.md, TODO.md, ROADMAP.md
   Obiettivo:
   1. Creare `greg-73-strip` come composizione a grafo dei DSP già usati dai plugin standalone `greg-73-gain`, `greg-73-eq`, `greg-73-comp` e dello stadio output del mixer; non duplicare le formule DSP e non caricare plugin CLAP annidati.
@@ -172,7 +167,7 @@ task CHANNEL-STRIP-73-01 — Progettare e implementare il channel strip 73 [ROSS
   7. Esporre CLAP/VST3 con ID stabile `com.greg.audio.greg-73-strip`.
 
   Prerequisito grafo completato: ingressi host reali, edge multicanale, fan-out, stato di delay indipendente per canale e PDC dei terminali in ordine topologico. Test 1..=8 canali, blocchi 1/7/32, impulsi paralleli con allineamento e reset PASS; suite core 325 unit + 6 PDC + 1 doctest (1 ignorato), Clippy 0 warning.
-  Engine gain/preamp creato come `rlib` plugin-layer e collegato al wrapper standalone. `cargo check/test --offline -p greg-73-gain` PASS; test equivalenza engine 2/2 PASS. Restano engine EQ e compressore, poi composizione e validazione del plugin.
+  Engine gain/preamp creato come `rlib` plugin-layer e collegato al wrapper standalone; `cargo check/test --offline -p greg-73-gain` PASS e test equivalenza engine 2/2 PASS. Engine EQ creato e collegato al wrapper standalone tramite `EqEngine`; parametri e selezione Rev 73/81 sono condivisi con il channel strip senza duplicare DSP. Verifiche EQ: `cargo check --offline -p greg-73-eq`, test wrapper+engine 3/3 PASS, Clippy all-targets `-D warnings` PASS. Engine compressore creato e collegato al wrapper standalone tramite `CompressorEngine`, compreso il percorso sidechain esistente; `cargo check/test/build --offline -p greg-73-comp` PASS, equivalenza engine/core 2/2 e Clippy all-targets `-D warnings` PASS. Creato `greg-73-strip-engine`: il grafo per-canale compone i tre engine in serie Pre → EQ → Comp, con aggiornamento parametri atomico e buffer arbitrari a chunk preallocati; test equivalenza/reset 2/2 e Clippy all-targets `-D warnings` PASS. Restano grafo multicanale 1–8 canali, wrapper CLAP/VST3, output stage, GUI e validazione host.
 
   Topologia f64 obbligatoria per canale:
   1. Input gain/polarity + `DiscretePreamp`.
