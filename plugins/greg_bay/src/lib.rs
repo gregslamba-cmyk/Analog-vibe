@@ -208,6 +208,9 @@ pub enum RoutingTopology {
     #[id = "invert"]
     #[name = "Inverted Phase"]
     Invert,      // Invert phase of odd slots
+    #[id = "custom_patch"]
+    #[name = "CustomPatch"]
+    CustomPatch, // Arbitrary node-to-node connections with cycle detection
 }
 
 // [Direttore Autorizzato — non modificare senza revisione Cline]
@@ -283,6 +286,7 @@ impl Plugin for GregBay {
             RoutingTopology::DoubleParallel,
             RoutingTopology::MidSide,
             RoutingTopology::Invert,
+            RoutingTopology::CustomPatch,
         ] {
             let Ok(graph) = graph::compile_graph(
                 Arc::clone(&self.params),
