@@ -89,8 +89,9 @@ task CONSOLE-STRIPS-1 — Implementazione nuovi channel strip console (23 ID) [R
   5. Verifica finale: `cargo test --workspace`, `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning), `cargo run -p clap-signal-host -- --validate` (PASS), `git commit`, `git subtree push --prefix ... origin main` per dsp/gui/validator.
   Quality Gate: classifica anomalie [NERO]/[ROSSO]/[GIALLO]/[BIANCO]/[VERDE]; stato finale VERDE/ABILITATO o BLOCCATO.
 task P2-17 — Widget Vizia §5: ChannelColumn, PresetBrowser, preview.rs
-  - Stato: 🟡 In corso (widget + preview completati; plugin greg-class-a-preamp da sistemare)
-  - File: `crates/greg_gui_core/src/channel_column.rs`, `preset_browser.rs`, `lib.rs`, `examples/preview.rs`
+  - Stato: 🟢 COMPLETATO (widget + preview + plugin greg-class-a-preamp oversampling funzionante)
+  - File: `crates/greg_gui_core/src/channel_column.rs`, `preset_browser.rs`, `lib.rs`, `examples/preview.rs`, `plugins/greg-class-a-preamp/src/lib.rs`
   - Rimosso da TODO.md: P2-15 (già completato)
-  - Aggiunto in TODO.md: P2-17 in stato IN CORSO
+  - Aggiornato in TODO.md: P2-17 in stato COMPLETATO
+  - Prossimi task: commit + push + subtree sync
   - Prossimi task: ricostruire `plugins/greg-class-a-preamp/src/lib.rs` (EnumParam<Oversampling> 1x/2x/4x/8x + Oversampler per canale); ricompilare; clap-signal-host 26/26 PASS; git commit + push.

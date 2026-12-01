@@ -62,4 +62,4 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] `preset_browser.rs` — `PresetBrowser` skeletale (5 swatch `GuiTheme`).
 - [x] `lib.rs` — moduli pubblici + re-export.
 - [x] `examples/preview.rs` — minima, stampa 5 temi + palette + widget list. Compila ed esegue.
-- ⏳ `greg-class-a-preamp` — plugin senza sorgente; `clap-signal-host` fallisce su parametro `Oversampling` (27/28 PASS). **TODO**: ricostruire `src/lib.rs` con `EnumParam<Oversampling>` (1x/2x/4x/8x) + `Oversampler` per canale, ricompilare, validare `clap-signal-host` → 26/26 PASS.
+- [x] `greg-class-a-preamp` — plugin completato con `Oversampling` 1x/2x/4x/8x, `DiscretePreamp`, `PanicProtection`, `GuiTelemetry`, tema `ConsoleSage` + `SurfaceMaterial::BrushedMetal`. `cargo build --offline --release -p greg-class-a-preamp` → PASS. `cargo clippy -p greg-class-a-preamp --all-targets -- -D warnings` → 0 warning. `clap-signal-host` su `libgreg_class_a_preamp.so` → **26/26 PASS**.

@@ -1,0 +1,13 @@
+[package]
+name = "greg-class-a-preamp"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+core-dsp = { path = "../../core-dsp" }
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", default-features = false, features = ["assert_process_allocs", "vst3"] }
+nih_plug_vizia = { git = "https://github.com/robbert-vdh/nih-plug.git" }
+plugin-support = { path = "../../plugin-support" }
+greg_gui_core = { path = "../../crates/greg_gui_core" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
