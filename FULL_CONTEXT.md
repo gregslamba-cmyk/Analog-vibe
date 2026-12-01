@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-01 16:07
+Generato automaticamente: 2026-12-01 16:24
 
 
 ================================================================================
@@ -184,7 +184,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **CHANNEL-STRIP-73-01 — prerequisito DSP ✅:** `VcaBusComp` espone ora `process_with_sidechain()` con fallback interno per chiavi assenti/non finite, mantenendo compatibile `process()`. Regressione sidechain esterna/fallback PASS; `cargo test --offline -p core-dsp` (322 unit + 6 PDC + 1 doctest; 1 ignorato) PASS; `cargo clippy --offline -p core-dsp --all-targets -- -D warnings` 0 warning. Plugin ancora da implementare.
 - **CORE-AUDIT-RT-02 — ✅ COMPLETATO:** Hot path `AutoPhaseAligner` senza allocazioni (`get_in_window`/`get_ref_window`/`estimate_lag`/`process` su buffer fissi `[f64; WINDOW_SIZE]`, no `Vec::new()`); `route_channels` con fallback `unwrap_or_else` privo di panic; sanitizzazione NaN/Inf e silenzio `0.0 -> 0.0`. Test regressione PASS: silence, buffer costante, NaN/Inf, consecutive process. `cargo test --offline -p core-dsp` (321 unit + 6 pdc + 1 doctest) PASS; clippy all-targets `-D warnings` 0 warning.
 - **CLAP-HOST-AND-SUMMING-FIX (FASE 1) — ✅ COMPLETATO (2026-12-01):** Build core-dsp sbloccato. Applicate 5 correzioni: `analog_summing.rs` preserva l'integrazione colore locale di `AdjacentCrosstalkMatrix`/`VirtualEarthSummer`; `clap-signal-host` chiama `plugin.init()` prima di `clap.audio-ports-config` mantenendo il plugin disattivato durante la selezione; percorso predefinito corretto a `target/release/libgreg_fet_comp.so`; rami latenza `SPACE_CLAP_ID`/`is_class_a_preamp` consolidati; `write_plugin_report` tollera solo `NotFound`. Verifica: `cargo check --offline -p core-dsp -p clap-signal-host` PASS; `cargo test --offline -p core-dsp` 321 unit + 6 pdc + 1 doctest PASS; `cargo test --offline -p clap-signal-host` PASS; `cargo clippy --offline -p core-dsp -p clap-signal-host --all-targets -- -D warnings` 0 warning.
-- **Audit GUI in corso (2026-12-01):** `ToggleSwitch` ed `EnumSwitch` ora gestiti da **GUI-CORE-SWITCH-01 ✅**: Toggle imposta normalizzato 0.0 <-> 1.0 via `begin_set_parameter`/`set_normalized_value`/`end_set_parameter` con sanitizzazione NaN/Inf; EnumSwitch cicla alla prossima opzione con doppio-click reset al default, protezione NaN/Inf e mouse capture/release una sola volta per interazione. Test regressione PASS (5). `cargo test --offline -p greg_gui_core` PASS; clippy all-targets `-D warnings` 0 warning. RotaryKnob usa `(normalized+1)/2`, quindi il rendering ha un offset errato; la toolbar A/B/clipboard/preset non riceve `ParamAccess` nella maggior parte dei plugin e la navigazione preset cambia solo indice/nome. I tre layout JSON `greg-nl-mixer`, `greg-nl-ch` e `greg-space` sono vuoti. Inoltre gli editor di `greg-73-gain` e `greg-73-eq` hanno builder MAIN/ADVANCED vuoti e mostrano solo il titolo/pannello base. Task registrati in `doit.txt` e nel TODO GUI.
+- **Audit GUI in corso (2026-12-01):** `ToggleSwitch` ed `EnumSwitch` ora gestiti da **GUI-CORE-SWITCH-01 ✅**; `RotaryKnob` ed `DualKnob` ora gestiti da **GUI-CORE-KNOB-02 ✅**: angolo calcolato direttamente su [0.0..1.0] da `start_angle` a `end_angle` (nessun offset `(normalized+1)/2`), con protezione NaN/Inf; `KnobSize::track_angle()` già corretto (-135°..135° → 0.0=min, 0.5=centro/12 o'clock, 1.0=max); `BipolarDetent` usa `angle` corretto. Test regressione PASS (10 totali). `cargo test --offline -p greg_gui_core` PASS; clippy all-targets `-D warnings` 0 warning. La toolbar A/B/clipboard/preset non riceve `ParamAccess` nella maggior parte dei plugin e la navigazione preset cambia solo indice/nome. I tre layout JSON `greg-nl-mixer`, `greg-nl-ch` e `greg-space` sono vuoti. Inoltre gli editor di `greg-73-gain` e `greg-73-eq` hanno builder MAIN/ADVANCED vuoti e mostrano solo il titolo/pannello base. Task registrati in `doit.txt` e nel TODO GUI.
 - **Audit plugin in corso (2026-12-01):** rilevati difetti confermati in `greg_nl_mixer` (routing stereo incompleto), `greg-gate` (Threshold dB confrontato come ampiezza lineare e inviluppo statico), `greg-73-gain`/`greg-73-eq` (solo primi due canali gestiti), e telemetria canali errata in `greg-tape`. Inoltre `console_output_color.rs` presenta un errore sintattico bloccante: manca la dichiarazione `pub struct ConsoleOutputColor`. I task sono registrati in `doit.txt`.
 - **Audit Core-DSP in corso (2026-12-01):** rilevati task di build NERO in `analog_summing.rs`, hot-path allocante/panico in `routing_matrix.rs` e gestione incompleta di blocchi arbitrari/mute/solo in `ConsoleMixer`; i task sono registrati in `doit.txt` e nei TODO dedicati. Il crosstalk tra canali fisicamente adiacenti resta un comportamento da preservare.
 - **OUTPUT-COLOR-RT-FIX:** modulo standalone `ConsoleOutputColor` esportato in `core-dsp`, f64, senza allocazioni in `process()` e con silenzio esatto. `cargo test --offline -p core-dsp` → 323 passati, 1 ignorato; `cargo clippy --offline -p core-dsp --all-targets -- -D warnings` → 0 warning. Build release offline di `greg-a2a`, `greg_fet_comp` e `greg_nl_mixer`; installati come `greg_a2a.clap`, `greg_fet_comp.clap` e `greg_nl_mixer.clap` in `~/.clap/Analog-vibe/`. `ConsoleMixer` resta mono e non integrato con lo stadio colore; integrazione summing ancora aperta in `doit.txt`.
@@ -396,13 +396,14 @@ task GUI-CORE-SWITCH-01 — ✅ COMPLETATO: ToggleSwitch ed EnumSwitch reali int
   Criteri accettazione: tutti i toggle/enum dei plugin cambiano il parametro host e il widget visualizza il nuovo stato; clippy/test GUI PASS.
   Esito: ✅ FASE 1 COMPLETATA — `ToggleSwitch::event()` ora imposta il valore normalizzato (0.0 <-> 1.0) via `begin_set_parameter`/`set_normalized_value`/`end_set_parameter` con sanitizzazione NaN/Inf; `EnumSwitch::event()` ora cicla alla prossima opzione via `next_normalized_step` (wrap a 0.0) con reset doppio-click al default e protezione NaN/Inf. Test regressione PASS (5): toggle 0.0<->1.0, sanitizzazione NaN/Inf, ciclo enum con wrap, reset default. `cargo test --offline -p greg_gui_core` PASS (5 test), `cargo clippy --offline -p greg_gui_core --all-targets -- -D warnings` 0 warning.
 
-task GUI-CORE-KNOB-02 — Correggere il mapping visuale delle manopole [ROSSO] [Cline]
+task GUI-CORE-KNOB-02 — ✅ COMPLETATO: Mapping visuale manopole corretto [ROSSO] [Cline]
   File target: crates/greg_gui_core/src/lib.rs
   Azioni:
   1. In `RotaryKnob::draw()`, usare il valore normalizzato 0.0..1.0 direttamente per interpolare l'arco da `start_angle` a `end_angle`.
   2. Verificare anche `KnobSize::track_angle()`, stile BipolarDetent e manopole DualKnob affinché zero/min/max siano coerenti.
   3. Aggiungere test/regressione visuale per normalized 0.0, 0.5 e 1.0.
   Criteri accettazione: default neutro/min e max mostrano gli angoli corretti senza offset di ±135°; GUI build/clippy PASS.
+  Esito: ✅ COMPLETATO — `RotaryKnob::draw()` ora interpola direttamente su [0.0..1.0] da start_angle a end_angle (niente offset `(normalized+1)/2`); `DualKnob::draw()` corretto analogamente; `KnobSize::track_angle()` già corretto (-135°..135° per Large/Medium → 0.0=min, 0.5=centro/0°, 1.0=max); `BipolarDetent` usa `angle` corretto. Protezione NaN/Inf su entrambi i widget. Test regressione PASS (5 nuovi + 5 precedenti = 10 totali): angle 0.0→start, 0.5→center/12 o'clock, 1.0→end, sanitizzazione NaN/Inf, track Small bounds. `cargo test --offline -p greg_gui_core` PASS (10 test); `cargo clippy --offline -p greg_gui_core --all-targets -- -D warnings` 0 warning (solo future-incompat xcb).
 
 task GUI-CORE-TOOLBAR-03 — Collegare A/B, clipboard e preset alla registrazione parametri [ROSSO] [Cline]
   File target: crates/greg_gui_core/src/lib.rs
@@ -1203,15 +1204,23 @@ for perceptual audio metering, loudness compensation, and noise-shaped dithering
 ## 42. `dsp_graph` — Topological Audio Graph & Automatic PDC Engine
 
 ### Guarantees
-- Real-time execution via `CompiledAudioGraph::process()`: zero heap allocations (`Vec::new()`, `Box::new()`), zero locks, pre-allocated `AudioEdgeBuffer` up to `MAX_AUDIO_CHANNELS = 8` channels.
+- Real-time execution via `CompiledAudioGraph::process()`: graph construction, node boxing, edge allocation, and PDC buffers are prepared in `AudioGraphBuilder::compile()`; processing uses pre-allocated edge buffers and no locks or heap allocation.
 - Cycle validation: cycle detection during `AudioGraphBuilder::compile()` forbids illegal un-delayed loops, while allowing explicit feedback loops via `FeedbackDelayZ1Node`.
 - Automatic Plugin Delay Compensation (PDC): calculates cumulative branch latency across parallel execution paths and automatically injects sample-accurate delay compensation nodes before summing nodes.
-- Full `NaN`/`Inf` sanitization and `PanicProtection` per-node execution boundary.
+- Full `NaN`/`Inf` sanitization at graph input/output boundaries.
+
+### Channel-Strip Composition Contract
+- A `ChannelStripChannel` is the reusable **single-channel** unit: it owns one independent instance of every preamp, filter/EQ, dynamics, and output DSP stage and connects them in a compiled `dsp_graph`. It contains no host channel-count policy.
+- Standalone preamp/EQ/compressor plugins and a channel strip call the same exported Rust DSP engines (`cdylib` + `rlib`); plugin wrappers provide host parameters and I/O, while graph nodes adapt the shared engines. Do not copy DSP equations or load the standalone CLAP binaries as internal nodes.
+- `ChannelStripMultiChannel` owns up to eight `ChannelStripChannel` units, one per active host channel. A compiled outer graph connects channel units to their channel-mapped outputs, shared/linked dynamics detectors, and mono/stereo sidechain routes. Channel DSP state stays independent unless an explicit link edge shares only the detector/control signal.
+- Both graph levels, all node state, channel routing, and PDC buffers are built or preallocated outside `process()`. Channel-count changes select/reconfigure prepared state outside the audio callback; they never allocate, rebuild a graph, or lose channel state inside `process()`.
+- Every audio edge carries all configured channels. Node inputs are presented edge-major, then channel-major; source nodes receive host input channels, and terminal nodes write host output channels. Fan-out duplicates each channel to every outgoing edge; multiple terminal branches are PDC-aligned and summed.
+- Required regressions: host-input passthrough; serial pre/EQ/dynamics/output order; fan-out and parallel summing; independent channel state and no bleed for 1–8 channels; mono/stereo sidechain mapping; arbitrary block lengths up to the prepared maximum; reset; exact graph latency/PDC; zero allocation in processing.
 
 ### Public Signatures
 
 ```rust
-pub const MAX_AUDIO_CHANNELS: usize = 8;
+pub const MAX_AUDIO_CHANNELS: usize = 128;
 
 pub trait DspGraphNode {
     fn initialize(&mut self, sample_rate: f64, max_block_size: usize);
@@ -1237,25 +1246,31 @@ pub struct FeedbackDelayZ1Node; // 1-sample feedback delay for closed loops
 
 pub struct AudioGraphBuilder {
     pub fn new() -> Self;
-    pub fn add_node(&mut self, node: Box<dyn DspGraphNode + Send>) -> usize;
-    pub fn connect(&mut self, from_node: usize, from_port: usize, to_node: usize, to_port: usize);
-    pub fn compile(self, sample_rate: f64, max_block_size: usize) -> Result<CompiledAudioGraph, GraphError>;
+    pub fn add_node(&mut self, name: &str, node: Box<dyn DspGraphNode>) -> usize;
+    pub fn connect(&mut self, from_node: usize, to_node: usize) -> Result<(), GraphCompileError>;
+    pub fn compile(
+        self,
+        sample_rate: f64,
+        max_block_size: usize,
+        num_channels: usize,
+    ) -> Result<CompiledAudioGraph, GraphCompileError>;
 }
 
 pub struct CompiledAudioGraph {
-    pub fn process(&mut self, inputs: &[&[f64]], outputs: &mut [&mut [f64]], num_channels: usize, num_samples: usize);
+    pub fn process(&mut self, inputs: &[&[f64]], outputs: &mut [&mut [f64]], num_samples: usize);
     pub fn reset(&mut self);
-    pub fn total_latency_samples(&self) -> usize;
+    pub fn latency_samples(&self) -> usize;
 }
 
 #[derive(Debug)]
 pub enum GraphError {
     CycleDetected,
-    InvalidNodeIndex(usize),
-    NoNodes,
-    ChannelCountExceeded,
+    EmptyGraph,
 }
 ```
+
+### Stato d'implementazione
+Il contratto sopra è il requisito per i channel strip; non considerare il grafo pronto finché i test di ingressi host, fan-out e canali 1–8 non passano sul motore effettivo.
 
 ---
 

@@ -125,13 +125,14 @@ task GUI-CORE-SWITCH-01 — ✅ COMPLETATO: ToggleSwitch ed EnumSwitch reali int
   Criteri accettazione: tutti i toggle/enum dei plugin cambiano il parametro host e il widget visualizza il nuovo stato; clippy/test GUI PASS.
   Esito: ✅ FASE 1 COMPLETATA — `ToggleSwitch::event()` ora imposta il valore normalizzato (0.0 <-> 1.0) via `begin_set_parameter`/`set_normalized_value`/`end_set_parameter` con sanitizzazione NaN/Inf; `EnumSwitch::event()` ora cicla alla prossima opzione via `next_normalized_step` (wrap a 0.0) con reset doppio-click al default e protezione NaN/Inf. Test regressione PASS (5): toggle 0.0<->1.0, sanitizzazione NaN/Inf, ciclo enum con wrap, reset default. `cargo test --offline -p greg_gui_core` PASS (5 test), `cargo clippy --offline -p greg_gui_core --all-targets -- -D warnings` 0 warning.
 
-task GUI-CORE-KNOB-02 — Correggere il mapping visuale delle manopole [ROSSO] [Cline]
+task GUI-CORE-KNOB-02 — ✅ COMPLETATO: Mapping visuale manopole corretto [ROSSO] [Cline]
   File target: crates/greg_gui_core/src/lib.rs
   Azioni:
   1. In `RotaryKnob::draw()`, usare il valore normalizzato 0.0..1.0 direttamente per interpolare l'arco da `start_angle` a `end_angle`.
   2. Verificare anche `KnobSize::track_angle()`, stile BipolarDetent e manopole DualKnob affinché zero/min/max siano coerenti.
   3. Aggiungere test/regressione visuale per normalized 0.0, 0.5 e 1.0.
   Criteri accettazione: default neutro/min e max mostrano gli angoli corretti senza offset di ±135°; GUI build/clippy PASS.
+  Esito: ✅ COMPLETATO — `RotaryKnob::draw()` ora interpola direttamente su [0.0..1.0] da start_angle a end_angle (niente offset `(normalized+1)/2`); `DualKnob::draw()` corretto analogamente; `KnobSize::track_angle()` già corretto (-135°..135° per Large/Medium → 0.0=min, 0.5=centro/0°, 1.0=max); `BipolarDetent` usa `angle` corretto. Protezione NaN/Inf su entrambi i widget. Test regressione PASS (5 nuovi + 5 precedenti = 10 totali): angle 0.0→start, 0.5→center/12 o'clock, 1.0→end, sanitizzazione NaN/Inf, track Small bounds. `cargo test --offline -p greg_gui_core` PASS (10 test); `cargo clippy --offline -p greg_gui_core --all-targets -- -D warnings` 0 warning (solo future-incompat xcb).
 
 task GUI-CORE-TOOLBAR-03 — Collegare A/B, clipboard e preset alla registrazione parametri [ROSSO] [Cline]
   File target: crates/greg_gui_core/src/lib.rs
