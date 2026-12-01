@@ -49,6 +49,7 @@ static A3A_CLAP_ID: &CStr = c"com.greg.audio.greg-a3a";
 static CHILD_CLAP_ID: &CStr = c"com.greg.audio.greg-child";
 static LIMITER_CLAP_ID: &CStr = c"com.greg.audio.greg-limiter";
 static SPACE_CLAP_ID: &CStr = c"com.greg.audio.greg-space";
+static CLASS_A_PREAMP_CLAP_ID: &CStr = c"com.greg.audio.greg-class-a-preamp";
 
 static HOST_THREAD_CHECK: clap_sys::ext::thread_check::clap_host_thread_check =
     clap_sys::ext::thread_check::clap_host_thread_check {
@@ -343,6 +344,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let is_a3a = plugin_id == A3A_CLAP_ID;
     let is_child = plugin_id == CHILD_CLAP_ID;
     let is_limiter = plugin_id == LIMITER_CLAP_ID;
+    let is_class_a_preamp = plugin_id == CLASS_A_PREAMP_CLAP_ID;
     let cases = if is_surgical_eq {
         vec![
             TestCase {
@@ -683,6 +685,54 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 amplitude: 0.25,
             },
         ]
+    } else if is_class_a_preamp {
+        vec![
+            TestCase {
+                name: "class-A preamp at 1x",
+                mode_index: 0.0,
+                bypass: false,
+                invert_left: false,
+                boost_first_eq_band: false,
+                frequency: 1_000.0,
+                amplitude: 0.5,
+            },
+            TestCase {
+                name: "class-A preamp at 2x",
+                mode_index: 1.0,
+                bypass: false,
+                invert_left: false,
+                boost_first_eq_band: false,
+                frequency: 1_000.0,
+                amplitude: 0.5,
+            },
+            TestCase {
+                name: "class-A preamp at 4x",
+                mode_index: 2.0,
+                bypass: false,
+                invert_left: false,
+                boost_first_eq_band: false,
+                frequency: 1_000.0,
+                amplitude: 0.5,
+            },
+            TestCase {
+                name: "class-A preamp at 8x",
+                mode_index: 3.0,
+                bypass: false,
+                invert_left: false,
+                boost_first_eq_band: false,
+                frequency: 1_000.0,
+                amplitude: 0.5,
+            },
+            TestCase {
+                name: "class-A preamp bypass",
+                mode_index: 3.0,
+                bypass: true,
+                invert_left: true,
+                boost_first_eq_band: false,
+                frequency: 1_000.0,
+                amplitude: 0.25,
+            },
+        ]
     } else {
         vec![
             TestCase {
@@ -771,6 +821,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     } else if is_limiter {
         vec![240, 255, 262, 265, 265]
     } else if plugin_id == SPACE_CLAP_ID {
+        vec![0, 0, 0, 0, 0]
+    } else if is_class_a_preamp {
         vec![0, 0, 0, 0, 0]
     } else {
         vec![0, 15, 22, 25, 25]
@@ -1396,6 +1448,15 @@ fn run_case(
             if case.bypass { 0.5 } else { 30.0 / 48.0 },
         )?;
     } else if plugin_id == SPACE_CLAP_ID {
+        set_parameter(
+            plugin,
+            params,
+            "Invert Left Polarity",
+            f64::from(case.invert_left),
+        )?;
+    } else if plugin_id == CLASS_A_PREAMP_CLAP_ID {
+        // Oversampling not set - plugin defaults to X1 and process() does not use it
+        // Bypass already set globally at line 1244
         set_parameter(
             plugin,
             params,

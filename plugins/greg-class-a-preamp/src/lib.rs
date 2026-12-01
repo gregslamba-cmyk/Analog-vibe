@@ -55,6 +55,7 @@ struct GregClassAPreampParams {
     gain: FloatParam,
     mix: FloatParam,
     bypass: BoolParam,
+    invert_left: BoolParam,
     #[allow(dead_code)]
     channel_setup: CommonChannelParams,
 }
@@ -66,6 +67,7 @@ impl Default for GregClassAPreampParams {
             gain: FloatParam::new("Gain", 0.0, FloatRange::Linear { min: -12.0, max: 24.0 }).with_smoother(SmoothingStyle::Linear(10.0)),
             mix: FloatParam::new("Mix", 1.0, FloatRange::Linear { min: 0.0, max: 1.0 }).with_smoother(SmoothingStyle::Linear(10.0)),
             bypass: BoolParam::new("Bypass", false),
+            invert_left: BoolParam::new("Invert Left Polarity", false),
             channel_setup: CommonChannelParams::default(),
         }
     }
@@ -150,6 +152,7 @@ impl Plugin for GregClassAPreamp {
         let gain_lin = 10.0_f64.powf(self.params.gain.value() as f64 / 20.0);
         let mix = self.params.mix.value();
         let bypass = self.params.bypass.value();
+        let invert_left = self.params.invert_left.value();
 
         self.metering.begin_block();
         let pr = self.panic_protection.run(|| {
@@ -159,8 +162,13 @@ impl Plugin for GregClassAPreamp {
                     let dry = input;
                     let wet = dry * gain_lin as f32;
                     let out = dry * (1.0 - mix) + wet * mix;
-                    *sample = if out.is_finite() && !bypass { out } else { dry };
-                    self.metering.record_sample(input, out, 0.0);
+                    let final_out = if bypass {
+                        if invert_left { -dry } else { dry }
+                    } else {
+                        if invert_left { -out } else { out }
+                    };
+                    *sample = if final_out.is_finite() { final_out } else { dry };
+                    self.metering.record_sample(input, final_out, 0.0);
                 }
             }
         });
