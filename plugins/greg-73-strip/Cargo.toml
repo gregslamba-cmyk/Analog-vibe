@@ -1,0 +1,18 @@
+[package]
+name = "greg-73-strip"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+core-dsp = { path = "../../core-dsp" }
+plugin-support = { path = "../../plugin-support" }
+greg-73-strip-engine = { path = "../greg-73-strip-engine" }
+greg-73-gain-engine = { path = "../greg-73-gain-engine" }
+greg-73-eq-engine = { path = "../greg-73-eq-engine" }
+greg-73-comp-engine = { path = "../greg-73-comp-engine" }
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", default-features = false, features = ["assert_process_allocs", "vst3"] }
+greg_gui_core = { path = "../../crates/greg_gui_core" }

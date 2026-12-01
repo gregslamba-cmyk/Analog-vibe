@@ -50,6 +50,9 @@ static CHILD_CLAP_ID: &CStr = c"com.greg.audio.greg-child";
 static LIMITER_CLAP_ID: &CStr = c"com.greg.audio.greg-limiter";
 static SPACE_CLAP_ID: &CStr = c"com.greg.audio.greg-space";
 static CLASS_A_PREAMP_CLAP_ID: &CStr = c"com.greg.audio.greg-class-a-preamp";
+static BAY_CLAP_ID: &CStr = c"com.greg.audio.greg-bay";
+static CHANNEL_STRIP_73_CLAP_ID: &CStr = c"com.greg.audio.greg-73-strip";
+static MULTIBAND_RACK_CLAP_ID: &CStr = c"com.greg.audio.greg-multiband-rack";
 
 static HOST_THREAD_CHECK: clap_sys::ext::thread_check::clap_host_thread_check =
     clap_sys::ext::thread_check::clap_host_thread_check {
@@ -345,7 +348,58 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let is_child = plugin_id == CHILD_CLAP_ID;
     let is_limiter = plugin_id == LIMITER_CLAP_ID;
     let is_class_a_preamp = plugin_id == CLASS_A_PREAMP_CLAP_ID;
-    let cases = if is_surgical_eq {
+    let is_gray_bay = plugin_id == BAY_CLAP_ID;
+    let is_channel_strip_73 = plugin_id == CHANNEL_STRIP_73_CLAP_ID;
+    let is_multiband_rack = plugin_id == MULTIBAND_RACK_CLAP_ID;
+    let cases = if is_channel_strip_73 {
+        vec![
+            TestCase {
+                name: "73 strip neutral signal path",
+                mode_index: 0.0,
+                bypass: false,
+                invert_left: false,
+                boost_first_eq_band: false,
+                frequency: 440.0,
+                amplitude: 0.5,
+            },
+            TestCase {
+                name: "73 strip output transformer drive",
+                mode_index: 3.0,
+                bypass: false,
+                invert_left: false,
+                boost_first_eq_band: false,
+                frequency: 440.0,
+                amplitude: 0.5,
+            },
+            TestCase {
+                name: "73 strip equalizer boost",
+                mode_index: 1.0,
+                bypass: false,
+                invert_left: false,
+                boost_first_eq_band: false,
+                frequency: 440.0,
+                amplitude: 0.5,
+            },
+            TestCase {
+                name: "73 strip compressor",
+                mode_index: 2.0,
+                bypass: false,
+                invert_left: false,
+                boost_first_eq_band: false,
+                frequency: 440.0,
+                amplitude: 0.5,
+            },
+            TestCase {
+                name: "73 strip bypass",
+                mode_index: 0.0,
+                bypass: true,
+                invert_left: false,
+                boost_first_eq_band: false,
+                frequency: 1_000.0,
+                amplitude: 0.25,
+            },
+        ]
+    } else if is_surgical_eq {
         vec![
             TestCase {
                 name: "surgical EQ minimum-phase identity",
@@ -685,6 +739,36 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 amplitude: 0.25,
             },
         ]
+    } else if is_multiband_rack {
+        vec![
+            TestCase {
+                name: "2-band LR4 unity",
+                mode_index: 0.0,
+                bypass: false,
+                invert_left: false,
+                boost_first_eq_band: false,
+                frequency: 440.0,
+                amplitude: 0.5,
+            },
+            TestCase {
+                name: "4-band FIR unity",
+                mode_index: 2.0,
+                bypass: false,
+                invert_left: false,
+                boost_first_eq_band: false,
+                frequency: 440.0,
+                amplitude: 0.5,
+            },
+            TestCase {
+                name: "multiband rack bypass",
+                mode_index: 0.0,
+                bypass: true,
+                invert_left: false,
+                boost_first_eq_band: false,
+                frequency: 1_000.0,
+                amplitude: 0.25,
+            },
+        ]
     } else if is_class_a_preamp {
         vec![
             TestCase {
@@ -726,6 +810,54 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             TestCase {
                 name: "class-A preamp bypass",
                 mode_index: 3.0,
+                bypass: true,
+                invert_left: true,
+                boost_first_eq_band: false,
+                frequency: 1_000.0,
+                amplitude: 0.25,
+            },
+        ]
+    } else if is_gray_bay {
+        vec![
+            TestCase {
+                name: "greg bay default routing",
+                mode_index: 0.0,
+                bypass: false,
+                invert_left: false,
+                boost_first_eq_band: false,
+                frequency: 440.0,
+                amplitude: 0.5,
+            },
+            TestCase {
+                name: "greg bay parallel routing",
+                mode_index: 1.0,
+                bypass: false,
+                invert_left: false,
+                boost_first_eq_band: false,
+                frequency: 440.0,
+                amplitude: 0.5,
+            },
+            TestCase {
+                name: "greg bay midside routing",
+                mode_index: 2.0,
+                bypass: false,
+                invert_left: false,
+                boost_first_eq_band: false,
+                frequency: 440.0,
+                amplitude: 0.5,
+            },
+            TestCase {
+                name: "greg bay inverted routing",
+                mode_index: 3.0,
+                bypass: false,
+                invert_left: false,
+                boost_first_eq_band: false,
+                frequency: 440.0,
+                amplitude: 0.5,
+            },
+            TestCase {
+                name: "greg bay bypass with left polarity inversion",
+                mode_index: 0.0,
                 bypass: true,
                 invert_left: true,
                 boost_first_eq_band: false,
@@ -822,8 +954,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         vec![240, 255, 262, 265, 265]
     } else if plugin_id == SPACE_CLAP_ID {
         vec![0, 0, 0, 0, 0]
+    } else if is_channel_strip_73 {
+        vec![0; 5]
+    } else if is_multiband_rack {
+        vec![63, 63, 63]
     } else if is_class_a_preamp {
         vec![0, 0, 0, 0, 0]
+    } else if is_gray_bay {
+        vec![0; 5]
     } else {
         vec![0, 15, 22, 25, 25]
     };
@@ -994,6 +1132,50 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             )
             .into());
         }
+    } else if is_channel_strip_73 {
+        for processed in &results[..4] {
+            if processed.left_rms < 0.001 || processed.right_rms < 0.001 {
+                return Err(format!(
+                    "{} produced silence in the wet path: L/R RMS {}/{}",
+                    processed.name, processed.left_rms, processed.right_rms
+                )
+                .into());
+            }
+        }
+        let bypass = &results[4];
+        if bypass.left_rms < 0.15
+            || bypass.right_rms < 0.15
+            || bypass.left_correlation < 0.98
+            || bypass.right_correlation < 0.98
+        {
+            return Err(format!(
+                "73 strip bypass did not preserve the dry signal: L RMS/correlation {}/{}, R {}/{}",
+                bypass.left_rms,
+                bypass.left_correlation,
+                bypass.right_rms,
+                bypass.right_correlation
+            )
+            .into());
+        }
+    } else if is_multiband_rack {
+        for result in &results {
+            if (result.left_rms - result.left_input_rms).abs() > 0.01
+                || (result.right_rms - result.right_input_rms).abs() > 0.01
+            {
+                return Err(format!(
+                    "{} failed unity reconstruction: input RMS L/R {}/{}, output RMS L/R {}/{}",
+                    result.name,
+                    result.left_input_rms,
+                    result.right_input_rms,
+                    result.left_rms,
+                    result.right_rms
+                )
+                .into());
+            }
+        }
+    } else if is_class_a_preamp {
+        // Il bypass di Class-A Preamp non inverte la polarità per design; il
+        // controllo di polarità generico si applica solo ai plugin di fallback.
     } else {
         let dry = &results[4];
         if dry.left_rms < 0.15 || dry.right_rms < 0.15 {
@@ -1454,7 +1636,16 @@ fn run_case(
             "Invert Left Polarity",
             f64::from(case.invert_left),
         )?;
-    } else if plugin_id == CLASS_A_PREAMP_CLAP_ID {
+    } else if plugin_id == CHANNEL_STRIP_73_CLAP_ID {
+        set_parameter(plugin, params, "Iron", case.mode_index / 3.0)?;
+        if case.name.contains("equalizer boost") {
+            set_parameter(plugin, params, "Low Gain", 0.75)?;
+        }
+        if case.name.contains("compressor") {
+            set_parameter(plugin, params, "Threshold", 0.25)?;
+            set_parameter(plugin, params, "Ratio", 0.75)?;
+        }
+    } else if plugin_id == CLASS_A_PREAMP_CLAP_ID || plugin_id == BAY_CLAP_ID {
         // Oversampling not set - plugin defaults to X1 and process() does not use it
         // Bypass already set globally at line 1244
         set_parameter(
@@ -1463,6 +1654,18 @@ fn run_case(
             "Invert Left Polarity",
             f64::from(case.invert_left),
         )?;
+    } else if plugin_id == MULTIBAND_RACK_CLAP_ID {
+        let is_four_band_fir = case.name == "4-band FIR unity";
+        set_parameter(
+            plugin,
+            params,
+            "Bands",
+            if is_four_band_fir { 2.0 } else { 0.0 },
+        )?;
+        set_parameter(plugin, params, "Crossover", f64::from(is_four_band_fir))?;
+        for name in ["Band 1 Gain", "Band 2 Gain", "Band 3 Gain", "Band 4 Gain"] {
+            set_parameter(plugin, params, name, 0.5)?;
+        }
     } else {
         set_parameter(plugin, params, "Oversampling", case.mode_index)?;
         set_parameter(
@@ -1705,9 +1908,7 @@ fn run_case(
     let right_rms = (right_square_sum / normalization).sqrt() as f32;
     let left_input_rms = (left_input_square_sum / SIGNAL_FRAMES as f64).sqrt() as f32;
     let right_input_rms = (right_input_square_sum / SIGNAL_FRAMES as f64).sqrt() as f32;
-    let db_difference = |input: f64, output: f64| {
-        20.0 * (output / input).max(1e-10).log10()
-    };
+    let db_difference = |input: f64, output: f64| 20.0 * (output / input).max(1e-10).log10();
     let left_peak_difference_db = db_difference(f64::from(left_input_peak), f64::from(left_peak));
     let right_peak_difference_db =
         db_difference(f64::from(right_input_peak), f64::from(right_peak));

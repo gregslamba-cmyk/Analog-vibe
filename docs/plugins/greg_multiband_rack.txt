@@ -1,0 +1,43 @@
+ID proposto: greg_multiband_rack
+Nome: Greg Multiband Rack
+Categoria: crossover e rack di effetti multibanda
+Stato: prototipo DSP/plugin parziale; hosting CLAP e configurazione libera non implementati
+
+Scopo
+- Dividere il segnale in bande e processare ogni banda con una catena indipendente di plugin CLAP ospitati.
+- Lasciare `greg_multiband_comp` come processore dinamico dedicato e `greg_bay` come patchbay generale.
+
+Stato implementato
+- Plugin CLAP prototipo con 2–4 bande, crossover LR4 minimo-fase o FIR lineare, gain per banda e bypass.
+- Split FIR ricostruisce l'impulso ritardato; la somma LR4 è compensata per mantenere ampiezza unitaria ed è testata su dieci frequenze.
+- Latenza dichiarata fissa di 63 campioni in entrambe le modalità; il percorso LR4 e il dry vengono ritardati per allinearsi al FIR senza aggiornare la latenza nel callback.
+- `greg_plugin_host` ora dispone di un backend CLAP reale, ma il rack non istanzia ancora catene indipendenti per banda. Le frequenze di crossover sono fisse e non esiste ancora editor di catena.
+
+Decisioni concordate
+- Modi crossover selezionabili: Linkwitz-Riley LR4 minimo-fase e FIR a fase lineare.
+- Numero di bande e istanze plugin senza limite artificiale nel software; RAM e CPU restano limiti pratici e gli errori di risorse devono essere espliciti.
+- Collaudare almeno 20 istanze plugin attive in ogni catena host di banda.
+- Implementare CLAP per primo, VST3 in una fase successiva.
+- Usare l'editor nativo del plugin hosted, gestito fuori dal thread audio.
+- Ogni banda possiede istanze e stato plugin indipendenti; le uscite vengono ricombinate con PDC prima dell'uscita master.
+
+Riuso previsto
+- `crates/greg_plugin_host`: backend CLAP riusabile con lifecycle, porte principali, processing f32/f64, parametri/eventi, stato, latenza e nodo `DspGraphNode`; provato con 20 istanze e un nodo nel grafo. GUI nativa e routing di sidechain restano da integrare.
+- `core-dsp`: grafo con ingressi nominati, fan-out, somma multi-input, porte multiple in uscita, canali indipendenti e PDC. Il crossover presente è locale al plugin e non ancora generalizzato nel core.
+- Nuovo splitter minimo-fase Linkwitz-Riley LR4, configurato fuori dal callback; buffer e filtri preallocati.
+- `greg_bay` e `greg_multiband_rack` riusano lo stesso host e i nodi plugin, senza duplicare loader o FFI.
+
+Vincoli real-time
+- Nessun caricamento, chiusura, ricompilazione del grafo, I/O, lock o allocazione dell'host nel callback audio.
+- Preparare la nuova configurazione fuori dal callback e pubblicarla al confine di blocco; distruggere le vecchie istanze su un thread non-audio.
+- Propagare per ciascun plugin porte audio, layout, parametri e latenza effettiva; gestire gli errori senza silenziarli o convertirli in successi.
+- Dichiarare la latenza del crossover FIR e compensare le differenze di latenza tra le catene delle bande.
+- L'host non è una sandbox: plugin di terze parti operano nello stesso processo e i loro costi interni non sono sotto il controllo dell'host.
+
+Prerequisiti e verifiche
+- `greg_plugin_host` è oggi uno stub, non un host eseguibile.
+- Il prerequisito di grafo/host CLAP base è implementato; restano validazione PDC su blocchi irregolari, crossover configurabile e integrazione delle catene nel rack.
+- `LinearPhaseCrossover` copre oggi 2, 3 e 4 bande; serve un numero dinamico di bande configurato fuori dal thread audio.
+- Per FIR, verificare che la somma delle bande ricostruisca l'ingresso ritardato della latenza dichiarata; per LR4, verificare risposta di ampiezza piatta e fase all-pass della somma senza imporre identità campione per campione.
+- Verificare anche silenzio/NaN/Inf, blocchi irregolari, sample rate e ricombinazione con catene di latenza diversa.
+- Test host: almeno 20 istanze per catena, stato indipendente tra bande, apertura/chiusura dell'editor nativo e salvataggio/ripristino della configurazione.

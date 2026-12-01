@@ -47,8 +47,8 @@ pub const SURROUND_IO_LAYOUTS: [AudioIOLayout; 8] = [
     layout(CHANNELS[7]),
 ];
 
-/// Layout per plugin dinamici (con sidechain) — Stereo first, then Mono, Quad, 5.0, 5.1, 7.0, 7.1, each with MONO or STEREO aux sidechain.
-pub const DYNAMICS_IO_LAYOUTS: [AudioIOLayout; 21] = [
+/// Layout per plugin dinamici (con sidechain), covering 1..=8 main channels.
+pub const DYNAMICS_IO_LAYOUTS: [AudioIOLayout; 24] = [
     // Stereo
     layout(CHANNELS[1]),
     layout_with_aux(CHANNELS[1], &MONO_SIDECHAIN),
@@ -77,6 +77,10 @@ pub const DYNAMICS_IO_LAYOUTS: [AudioIOLayout; 21] = [
     layout(CHANNELS[7]),
     layout_with_aux(CHANNELS[7], &MONO_SIDECHAIN),
     layout_with_aux(CHANNELS[7], &STEREO_SIDECHAIN),
+    // LCR appended to preserve the existing layout ordering.
+    layout(CHANNELS[2]),
+    layout_with_aux(CHANNELS[2], &MONO_SIDECHAIN),
+    layout_with_aux(CHANNELS[2], &STEREO_SIDECHAIN),
 ];
 
 pub const MAX_AUDIO_CHANNELS: usize = 128;

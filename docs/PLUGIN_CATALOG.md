@@ -28,7 +28,7 @@ La suite Analog-Vibe comprende **18 plugin CLAP + VST3 nativi**, tutti con elabo
 | `greg-phase` | Correttore e allineatore di polarità/fase per-canale o linkato con delay di fase. | Utility / Fase | **Implementato** (Alpha) |
 | `greg_nl_ch` | Non-Linear Console Channel Strip (Neve 8078 / SSL 4000G / API 1608 channel models). | Console / Canale | **Integrazione P2** |
 | `greg_nl_mixer` | Non-Linear Analog Summing Console (16 Stereo Inputs / 32ch, Virtual Earth bus & crosstalk). | Console / Sommatore | **Integrazione P2** |
-| `greg_bay` | Modular Audio Patchbay & Channel Rack (4 slot DSP, 6 topologie, PDC automatico). | Modulare / Routing | **Integrazione P2** |
+| `greg_bay` | Patchbay modulare a grafo libero con istanze CLAP ospitate e PDC. | Modulare / Routing | **Prototipo parziale: backend CLAP riusabile disponibile, integrazione hosted e patchbay libera mancanti** |
 
 ---
 
@@ -54,6 +54,7 @@ La suite Analog-Vibe comprende **18 plugin CLAP + VST3 nativi**, tutti con elabo
 | `greg_massive_eq` | EQ passivo valvolare Massive Passive | Filtri passivi paralleli con make-up a valvole e trasformatori. |
 | `greg_vari_mu_comp` | Compressore valvolare Variable Mu | Accorpa le versioni Standard e Mastering con selettore di versione. |
 | `greg_multiband_comp`| Compressore multibanda a 4 bande | Crossover Linkwitz-Riley a fase lineare/minima e detector indipendenti. |
+| `greg_multiband_rack` | Rack multibanda generico con crossover e plugin CLAP per banda | **Prototipo parziale:** crossover LR4/FIR, gain e bypass per 2–4 bande; backend CLAP riusabile disponibile ma catene indipendenti e split configurabili mancanti. |
 | `greg_deesser` | De-Esser trasparente e musicale | Rilevamento dinamico delle sibilanti e filtro split-band / wideband. |
 | `greg_depop` | Soppressore dinamico di pop e rumble microfonici | Rilevamento plosive ad alta velocità con attenuazione selettiva LF. |
 | `greg_eq_match` | Equalizzatore a corrispondenza spettrale | Apprendimento curva target via sidechain ed estrapolazione FIR. |
@@ -70,6 +71,7 @@ Ogni channel strip modella fedelmente il percorso completo di canale (Preamp →
 
 | ID Plugin | Modello di Riferimento | Caratteristiche Chiave |
 | :--- | :--- | :--- |
+| `greg-73-strip` | Strip analogico modulare 73 | Engine condivisi preamp/EQ/compressore, grafo per canale, routing 1–8 canali; **Alpha, controlli avanzati e wrapper standalone da completare**. |
 | `greg_1073_strip` | Neve 1073 Channel Strip | Preamp BA283, induttori EQ, trasformatori Marinair. |
 | `greg_1081_strip` | Neve 1081 Console Strip | EQ a 4 bande con medie parametriche e curve vintage. |
 | `greg_1084_strip` | Neve 1084 Console Strip | 1073 esteso con frequenze alte selezionabili e filtro passa-banda. |

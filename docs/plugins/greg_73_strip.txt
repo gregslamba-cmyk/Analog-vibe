@@ -1,0 +1,27 @@
+ID: greg-73-strip
+Nome: Greg 73 Strip
+Categoria: channel strip analogico modulare
+Stato: Alpha; non pronto al rilascio.
+ID CLAP/VST3: com.greg.audio.greg-73-strip
+
+Architettura:
+- `greg-73-gain-engine`, `greg-73-eq-engine` e `greg-73-comp-engine` sono engine Rust riusabili senza dipendenze host/GUI.
+- Un `ChannelStripChannel` compone Preamp → HPF/EQ → Compressor → OutputColor in un grafo precompilato.
+- `ChannelStripMultiChannel` replica lo stato indipendente per canale e instrada da 1 a 8 canali.
+- Il wrapper CLAP/VST3 non carica plugin annidati. I buffer di conversione sono allocati in `initialize()`.
+
+Verifiche attuali:
+- `cargo test --offline -p core-dsp -p greg-73-strip-engine -p greg-73-strip -p clap-signal-host`: PASS; core-dsp 324 unit test e 6 test PDC.
+- `cargo clippy --offline -p core-dsp -p greg-73-strip-engine -p greg-73-strip -p plugin-support -p clap-signal-host --all-targets -- -D warnings`: PASS.
+- `cargo build --offline --release -p greg-73-strip`: PASS.
+- `clap-signal-host` sul binario release: 5 casi PASS, con uscita wet non nulla, bypass dry e latenza zero.
+- `AcCoupling` usa il coefficiente passa-alto bilineare corretto; regressione 440 Hz/DC PASS.
+
+Limiti ancora aperti:
+- I wrapper standalone `greg-73-gain`, `greg-73-eq` e `greg-73-comp` non dipendono ancora dagli engine condivisi.
+- Nessun oversampling configurabile nella strip; la latenza attuale è zero.
+- Mancano linking stereo/dual-mono, sidechain LPF/Bell e ascolto filtrato, inversione L/R, controllo Analog Drift e cambio d'ordine dei moduli.
+- Il test host corrente copre la configurazione stereo e non sostituisce test di lifecycle per ogni layout 1–8, sample rate e DAW.
+- La colorazione e la risposta circuitale non sono state ancora validate rispetto a misure hardware di riferimento.
+
+Consultare `doit.txt` per i criteri di completamento e le attività rimanenti.

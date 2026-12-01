@@ -6,3 +6,7 @@ Requisiti: crossover configurabile, threshold/ratio/tempi per banda, linking int
 Vincoli: allocare filtri e buffer fuori dal thread audio; dichiarare fase e latenza del crossover.
 Riutilizzare: filtri, envelope follower, sidechain_processor e smoothing.
 Da documentare all'implementazione: schema bande, controlli, latenza e test di ricombinazione.
+
+Questo plugin resta un compressore multibanda dedicato. Il rack generico che ospita
+catene CLAP indipendenti dopo ogni banda è un prodotto distinto pianificato come
+`greg_multiband_rack`; la patchbay a grafo libero resta `greg_bay`.

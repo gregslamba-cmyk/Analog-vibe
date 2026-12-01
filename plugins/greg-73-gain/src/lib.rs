@@ -24,29 +24,31 @@ use core_dsp::core_dsp_modules::{
     resampler_bitdepth::{Oversampler, OversamplingFactor},
     routing_matrix::{RoutingMatrix, RoutingMode},
 };
-use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, ParamDef};
+use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
 use plugin_support::{CommonChannelParams, SURROUND_IO_LAYOUTS, multichannel::ChannelSetup};
 
 #[derive(Clone, Lens)]
 struct EditorData {
+    #[allow(dead_code)]
     params: Arc<GregNeveGainParams>,
 }
 
 impl Model for EditorData {}
 
-#[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
+#[derive(Enum, Debug, PartialEq, Eq, Clone, Copy, Default)]
 enum PreampVersion {
     #[id = "v73"]
     #[name = "Rev 73"]
+    #[default]
     V73,
     #[id = "v81"]
     #[name = "Rev 81"]
     V81,
 }
 
-impl Default for PreampVersion { fn default() -> Self { PreampVersion::V73 } }
+
 
 #[derive(Params)]
 struct GregNeveGainParams {
@@ -72,10 +74,11 @@ struct GregNeveGainParams {
     channel_setup: CommonChannelParams,
 }
 
-#[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
+#[derive(Enum, Debug, PartialEq, Eq, Clone, Copy, Default)]
 enum Oversampling {
     #[id = "1x"]
     #[name = "1x"]
+    #[default]
     X1,
     #[id = "2x"]
     #[name = "2x"]
@@ -88,9 +91,7 @@ enum Oversampling {
     X8,
 }
 
-impl Default for Oversampling {
-    fn default() -> Self { Oversampling::X1 }
-}
+
 
 impl From<Oversampling> for OversamplingFactor {
     fn from(value: Oversampling) -> Self {

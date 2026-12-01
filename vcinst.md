@@ -140,6 +140,8 @@ Prima di considerare completato qualsiasi plugin della suite Analog-Vibe, verifi
 3. **Composizione Modulare dei Channel Strip (`dsp_graph` + Riuso Moduli Singoli + Host CLAP/VST3):**
    - I motori DSP dei singoli moduli (**Preamp**, **EQ**, **Compressore/Dynamics**, già accorpati per revisioni storiche come da Sez. 3) devono essere esportati con `crate-type = ["cdylib", "rlib"]` affinché lo stesso codice funzioni sia come **plugin singolo** sia come **blocco DSP dentro i Channel Strip**.
    - Ogni **Channel Strip** (`greg_1073_strip`, `greg_4000_strip`, `greg_vision_strip`, ecc.) deve comporre tali moduli dentro `dsp_graph` (con ordine commutabile `Pre → EQ → Dyn` / `Pre → Dyn → EQ`), includere `aux_send` + `fader_console`, e integrare un **Sub-Host CLAP/VST3** per ospitare plugin esterni con PDC automatico al singolo campione.
+   - Un engine per modulo è un `rlib` plugin-layer senza GUI/host; il wrapper standalone e il channel strip chiamano lo stesso engine. L'unità mono conserva tutto lo stato del canale, poi viene replicata e collegata nel router multicanale preallocato. Non caricare plugin CLAP/VST3 annidati per riusare DSP.
+   - Riferimento implementativo iniziale: `ChannelStripChannel` e `ChannelStripMultiChannel` in `plugins/greg-73-strip-engine`; l'integrazione dei wrapper standalone e le funzionalità ancora mancanti restano task aperti in `doit.txt`.
 
 ## Layout Files
 - **Physical storage**: Each plugin’s `gui_layout.json` must reside in the plugin’s root directory under `plugins/<name>/gui_layout.json`.  

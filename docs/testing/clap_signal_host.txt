@@ -13,6 +13,9 @@ Segnali fase/polarita': il plugin `greg_phase` verifica inversione L, inversione
 Segnali opto: `greg_a2a` verifica riduzione di guadagno a 1x/2x/4x/8x, latenza 0/15/22/25 campioni e bypass compensato con inversione L.
 Segnali opto solido: `greg_a3a` verifica gain reduction a 1x/2x/4x/8x, modo Limit con sidechain esterna, bypass compensato con inversione L e latenza dichiarata.
 Segnali Vari-Mu: `greg_child` verifica sei selettori, differenza tra detector stereo-link e dual mono, Sidechain Listen esterna e latenza.
+Channel Strip 73: verifica percorso wet con parametri neutri, colorazione output, boost EQ, compressione, bypass dry, RMS non nullo e latenza dichiarata pari a zero; non copre ancora oversampling né tutti i layout multicanale.
+Multiband Rack: verifica ricostruzione RMS con LR4 a 2 bande, FIR a 4 bande e bypass dry, tutti con 63 campioni dichiarati; eseguibile anche a 8 canali con blocchi variabili (es. `--channels 8 --variable-blocks --block-size 17`).
+Host riusabile: dopo `cargo build --offline --release -p greg_fet_comp`, eseguire `GREG_CLAP_TEST_PLUGIN=/percorso/target/release/libgreg_fet_comp.so cargo test --offline -p greg_plugin_host --test clap_integration -- --ignored`. La prova carica 20 istanze simultanee, testa blocchi 1/7/17/64 campioni, stato se disponibile, parametri e adattamento di un'istanza al grafo.
 Controlli di latenza: confronta i valori dichiarati con 0/15/22/25 campioni per 1x/2x/4x/8x; verifica la correlazione del segnale bypassato compensato e latenza EQ 0/128 campioni.
 Eventi parametri: invia valori secondo la codifica CLAP/NIH-plug (float normalizzati, enum e booleani discreti) e controlla che il valore sia stato accettato.
 Limiti: harness minimale senza GUI, clock hardware, MIDI, trasporto o misure del round-trip ADC/DAC; non sostituisce i test in DAW e i test DSP numerici.

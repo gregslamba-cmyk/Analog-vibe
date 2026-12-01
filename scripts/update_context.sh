@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -e
-cd /home/greg/analog-vibes
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR/.."
 
 OUT="FULL_CONTEXT.md"
 {

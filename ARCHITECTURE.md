@@ -415,8 +415,16 @@ pub const MAX_AUDIO_CHANNELS: usize = 8;
 
 pub trait DspGraphNode {
     fn initialize(&mut self, sample_rate: f64, max_block_size: usize);
+    fn initialize_with_channels(
+        &mut self,
+        sample_rate: f64,
+        max_block_size: usize,
+        num_channels: usize,
+    );
     fn reset(&mut self);
     fn latency_samples(&self) -> usize;
+    fn output_port_count(&self) -> usize;
+    fn take_process_error(&mut self) -> bool;
     fn process_node(
         &mut self,
         inputs: &[&[f64]],
@@ -446,6 +454,7 @@ pub struct CompiledAudioGraph {
     pub fn process(&mut self, inputs: &[&[f64]], outputs: &mut [&mut [f64]], num_channels: usize, num_samples: usize);
     pub fn reset(&mut self);
     pub fn total_latency_samples(&self) -> usize;
+    pub fn take_process_errors(&mut self) -> Vec<&'static str>;
 }
 
 #[derive(Debug)]
@@ -456,6 +465,16 @@ pub enum GraphError {
     ChannelCountExceeded,
 }
 ```
+
+---
+
+## Channel Strip modulare e riuso degli engine
+
+- Ogni engine plugin-specifico (`greg-73-gain-engine`, `greg-73-eq-engine`, `greg-73-comp-engine`) è un crate `rlib` senza dipendenze host o GUI; il wrapper del plugin resta `cdylib`.
+- `ChannelStripChannel` rappresenta un singolo canale con stato DSP indipendente e grafo precompilato `Preamp → EQ/HPF → Compressor → OutputColor`.
+- `ChannelStripMultiChannel` replica il canale in stato indipendente e prepara il routing host da 1 a 8 canali fuori dal callback audio. Sidechain e parametri raggiungono i nodi attraverso buffer preallocati e valori atomici.
+- Il wrapper non carica plugin CLAP/VST3 annidati: invoca gli engine Rust direttamente e comunica con la DAW tramite le normali porte plugin.
+- Stato: la strip usa gli engine condivisi; i wrapper standalone non sono ancora migrati. Le funzioni avanzate e i limiti correnti sono registrati in `doit.txt` e nella scheda tecnica `docs/plugins/greg_73_strip.txt`.
 
 ---
 
@@ -610,10 +629,17 @@ impl SynthEngine {
 
 ---
 
-## Crate Host Multi-Formato (`crates/greg_plugin_host`)
-- **Motivazione:** Mantiene `core-dsp` puro (`#![forbid(unsafe_code)]`), isolando il caricamento dinamico FFI (`libloading`) in una crate dedicata riutilizzabile da `greg_bay`, `greg_nl_mixer` e dai Channel Strip.
-- **Formati supportati:** **CLAP** (priorità 1, multi-piattaforma), **LV2 / LADSPA** (Linux nativo), **VST3** (COM ABI) e **AUv2** (`#[cfg(target_os = "macos")]`).
-- **Integrazione Grafo:** Ogni istanza implementerà il trait `DspGraphNode` di `core-dsp`, garantendo PDC automatico al singolo campione, isolamento nel thread non-audio per allocazioni/scansione e serializzazione dello stato binario.
+## Host riusabile di plugin (`crates/greg_plugin_host`)
+
+- **Decisione:** riusare ed estendere questa crate; non crearne una seconda e non spostare il caricamento dinamico in `core-dsp`.
+- **Stato verificato:** `greg_plugin_host` carica CLAP reali tramite `clap-sys-wrapper`, espone descrittori e selezione per ID, lifecycle, porte/layout, processing f32/f64 preallocato, parametri/eventi, stato, latenza e adapter `DspGraphNode`. La prova d'integrazione con `greg_fet_comp` mantiene attive 20 istanze e verifica un nodo CLAP nel grafo con blocchi irregolari. `greg_bay` non usa ancora l'host: mantiene topologie interne predefinite e non offre editing libero della patchbay.
+- **Confine FFI:** il codice unsafe resta confinato a un adattatore CLAP riusabile, sul modello di `tools/clap-sys-wrapper`; `greg_plugin_host` e `core-dsp` espongono API safe e mantengono `#![forbid(unsafe_code)]`.
+- **Fasi formato:** CLAP reale per primo; VST3 come backend successivo dietro la stessa API. LV2, LADSPA e AUv2 non fanno parte del perimetro approvato corrente.
+- **Adattatore grafo:** l'istanza hosted processa il segnale effettivo, legge la latenza CLAP e riporta gli errori senza allocare nel callback; i guasti del nodo sono consultabili fuori dal callback tramite `take_process_errors()`. `ParameterControlHandle` usa atomiche per accodare eventi al blocco successivo. Lo stato si salva/carica fuori dal callback. È gestita la porta audio principale; gli ingressi ausiliari ricevono silenzio e le uscite ausiliarie vengono ignorate, quindi il sidechain esterno non è ancora instradabile.
+- **Real-time e scalabilità:** nessun limite artificiale al numero di istanze; il collaudo minimo è 20 plugin attivi per catena/host, con limiti pratici dettati da CPU e memoria. Caricamento, chiusura, editor nativo e sostituzione del grafo avvengono fuori dal thread audio; le istanze CLAP non sono sandbox e il codice del plugin può avere costi real-time propri.
+- **Grafo attuale:** `dsp_graph` supporta ingressi nominati, fan-out, mixer multi-input, uscite multiple indicizzate, routing multicanale e PDC per-edge/per-terminale. Il compile passa il layout canali ai nodi e gli errori di processing si interrogano sul thread di controllo.
+- **Prodotti distinti:** `greg_bay` è ancora su topologie predefinite e non integra nodi hosted; `greg_multiband_rack` resta un prototipo LR4/FIR per 2–4 bande, con gain/bypass, tagli fissi e senza catene hosted. Il backend host è ora disponibile come prerequisito. `greg_multiband_comp` resta un compressore multibanda dedicato.
+- **Limiti backend CLAP corrente:** caricamento dinamico implementato per librerie Unix; il layout esposto al grafo è la porta principale, senza routing selezionabile delle porte ausiliarie. Le richieste di rescan, restart e modifica stato sono segnalate al controllo host, ma non ricompilano automaticamente il grafo. Gli eventi plugin in uscita non supportati sono rifiutati esplicitamente. MIDI/trasporto e editor nativo CLAP non sono implementati; la gestione GUI resta sul thread principale da integrare.
 
 ---
 

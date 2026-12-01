@@ -35,11 +35,11 @@ formato compreso tra 1 e 8 canali:
      Utilizzata dai plugin di utilita', EQ e saturazione privi di ingresso
      sidechain ausiliario (es. greg-surgical-eq, greg-pultec, greg-phase,
      greg-ms-encoder, greg-ms-decoder).
-  2. DYNAMICS_IO_LAYOUTS (21 elementi):
-     Utilizzata da tutti i plugin di dinamica (compressori, limiter, gate).
-     Espone per ogni formato audio principale una porta ausiliaria "Sidechain"
-     configurabile come MONO o STEREO (es. Stereo + Mono Sidechain, Stereo +
-     Stereo Sidechain, 5.1 + Stereo Sidechain, ecc.).
+  2. DYNAMICS_IO_LAYOUTS (24 elementi):
+     Utilizzata dai plugin di dinamica (compressori, limiter, gate). Include
+     Mono, Stereo, LCR, Quad, 5.0, 5.1, 7.0 e 7.1, ciascuno con layout senza
+     sidechain e con sidechain MONO o STEREO. I tre layout LCR sono appesi in
+     coda per preservare l'ordine degli elementi preesistenti.
 
 
 --------------------------------------------------------------------------------

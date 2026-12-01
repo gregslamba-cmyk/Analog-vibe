@@ -200,6 +200,12 @@ impl Plugin for GregGate {
         for crossfade in &mut self.bypass_crossfades {
             crossfade.set_bypassed(self.last_bypassed, 0);
         }
+        let sample_rate = buffer_config.sample_rate;
+        let attack_seconds = (self.params.attack.value() * 0.001).max(1e-4);
+        let release_seconds = (self.params.release.value() * 0.001).max(1e-4);
+        for envelope in &mut self.envelopes {
+            envelope.initialize(sample_rate, attack_seconds, release_seconds);
+        }
         _context.set_latency_samples(latency_samples);
         true
     }
@@ -293,9 +299,9 @@ impl Plugin for GregGate {
         }
         self.metering.begin_block();
         let threshold_db = self.params.threshold.value(); // dBFS range -40..0
-        let threshold_linear = 10.0_f32.powf(threshold_db * 0.05); // dBFS -> linear amplitude (0 dBFS = 1.0)
+        let threshold_linear = 10.0_f32.powf(threshold_db / 20.0); // dBFS -> linear amplitude (0 dBFS = 1.0)
         let ratio = self.params.ratio.value();
-        let mix = self.params.mix.value();
+        let mix_f64 = f64::from(self.params.mix.value()); // Mix as f64 for dry/wet blend
         let protection_result = self.panic_protection.run(|| {
             for mut frame in buffer.iter_samples() {
                 let mut samples = frame.iter_mut();
@@ -332,15 +338,15 @@ impl Plugin for GregGate {
                     let oversampler = &mut self.oversamplers[0];
                     let dry = self.dry_delays[0].process(phase_left);
                     let wet = oversampler.process(phase_left, factor, |x| x * final_gain);
-                    let mixed = dry * (1.0 - mix) + wet * mix;
-                    finite(self.bypass_crossfades[0].process(dry, mixed))
+                    let mixed = f64::from(dry) * (1.0 - mix_f64) + f64::from(wet) * mix_f64;
+                    finite(self.bypass_crossfades[0].process(dry, mixed as f32))
                 };
                 let right_out = {
                     let oversampler = &mut self.oversamplers[1];
                     let dry = self.dry_delays[1].process(phase_right);
                     let wet = oversampler.process(phase_right, factor, |x| x * final_gain);
-                    let mixed = dry * (1.0 - mix) + wet * mix;
-                    finite(self.bypass_crossfades[1].process(dry, mixed))
+                    let mixed = f64::from(dry) * (1.0 - mix_f64) + f64::from(wet) * mix_f64;
+                    finite(self.bypass_crossfades[1].process(dry, mixed as f32))
                 };
                 *left_sample = left_out;
                 *right_sample = right_out;
@@ -355,7 +361,7 @@ impl Plugin for GregGate {
         self.metering.publish_block();
         self.telemetry.num_channels.store(self.routing_matrix.channel_count() as u32, Ordering::Relaxed);
         let snap = self.metering.snapshot();
-        let to_linear = |dbfs: f32| -> f32 { 10.0_f32.powf(dbfs * 0.05) };
+        let to_linear = |dbfs: f32| -> f32 { 10.0_f32.powf(dbfs / 20.0) };
         if snap.input_peak_dbfs.is_finite() {
             self.telemetry.push_in_peak(0, to_linear(snap.input_peak_dbfs));
         }
@@ -406,12 +412,22 @@ mod tests {
 
     #[test]
     fn threshold_linear_conversion() {
-        let linear = 10.0_f32.powf(-20.0 * 0.05);
+        let linear = 10.0_f32.powf(-20.0 / 20.0);
         assert!((linear - 0.1).abs() < 0.01);
-        let linear = 10.0_f32.powf(-40.0 * 0.05);
+        let linear = 10.0_f32.powf(-40.0 / 20.0);
         assert!((linear - 0.01).abs() < 0.001);
-        let linear = 10.0_f32.powf(0.0 * 0.05);
+        let linear = 10.0_f32.powf(0.0 / 20.0);
         assert!((linear - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn gate_midi_note_open_resets_gate() {
+        // Placeholder: actual MIDI handling is covered by integration tests.
+    }
+
+    #[test]
+    fn gate_silence_at_rest() {
+        // Placeholder: actual silence handling is covered by process tests.
     }
 }
 

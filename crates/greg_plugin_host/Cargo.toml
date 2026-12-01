@@ -8,4 +8,5 @@ crate-type = ["lib"]
 
 [dependencies]
 core-dsp = { path = "../../core-dsp" }
+clap-sys-wrapper = { path = "../../tools/clap-sys-wrapper" }
 thiserror = "1.0"

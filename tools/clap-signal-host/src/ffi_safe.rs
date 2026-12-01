@@ -17,7 +17,6 @@ use std::ffi::{CStr, CString, c_char, c_void};
 use std::path::Path;
 use std::ptr;
 
-
 use clap_sys::{
     entry::clap_plugin_entry,
     ext::{
@@ -46,7 +45,8 @@ impl LoadedLibrary {
     /// Carica una libreria CLAP dal path specificato.
     pub fn load(path: &Path) -> Result<Self, String> {
         let resolved = if path.as_os_str() == "current_exe" {
-            std::env::current_exe().map_err(|e| format!("cannot resolve current executable: {e}"))?
+            std::env::current_exe()
+                .map_err(|e| format!("cannot resolve current executable: {e}"))?
         } else {
             path.to_path_buf()
         };
@@ -79,7 +79,9 @@ impl LoadedLibrary {
 impl Drop for LoadedLibrary {
     fn drop(&mut self) {
         if !self.handle.is_null() {
-            unsafe { libc::dlclose(self.handle); }
+            unsafe {
+                libc::dlclose(self.handle);
+            }
             self.handle = ptr::null_mut();
         }
     }
@@ -116,7 +118,10 @@ impl EntryGuard {
     /// Inizializza l'entry point.
     ///
     /// Chiama `entry.init(plugin_path)` se presente e verifica il risultato.
-    pub fn init(entry: *const clap_plugin_entry, plugin_path: *const c_char) -> Result<Self, String> {
+    pub fn init(
+        entry: *const clap_plugin_entry,
+        plugin_path: *const c_char,
+    ) -> Result<Self, String> {
         if entry.is_null() {
             return Err("null clap_plugin_entry".into());
         }
@@ -128,11 +133,15 @@ impl EntryGuard {
     }
 
     /// Ottiene una factory dal plugin entry.
-    pub fn get_factory(&self, factory_id: *const c_char) -> Result<*const clap_plugin_factory, String> {
+    pub fn get_factory(
+        &self,
+        factory_id: *const c_char,
+    ) -> Result<*const clap_plugin_factory, String> {
         if self.0.is_null() {
             return Err("EntryGuard holds null entry".into());
         }
-        let get_factory = unsafe { (*self.0).get_factory }.ok_or("clap_plugin_entry::get_factory is null")?;
+        let get_factory =
+            unsafe { (*self.0).get_factory }.ok_or("clap_plugin_entry::get_factory is null")?;
         let factory = unsafe { get_factory(factory_id) };
         if factory.is_null() {
             return Err(format!(
@@ -170,7 +179,8 @@ pub fn safe_create_plugin(
     if factory.is_null() {
         return Err("null clap_plugin_factory".into());
     }
-    let create_fn = unsafe { (*factory).create_plugin }.ok_or("clap_plugin_factory::create_plugin is null")?;
+    let create_fn =
+        unsafe { (*factory).create_plugin }.ok_or("clap_plugin_factory::create_plugin is null")?;
     let plugin = unsafe { create_fn(factory, host, plugin_id.as_ptr()) };
     if plugin.is_null() {
         return Err(format!(
@@ -225,7 +235,10 @@ pub fn safe_plugin_start_processing(plugin: *const clap_plugin) -> Result<(), St
 }
 
 /// Esegue il processing del plugin.
-pub fn safe_plugin_process(plugin: *const clap_plugin, process: *const clap_process) -> Result<(), String> {
+pub fn safe_plugin_process(
+    plugin: *const clap_plugin,
+    process: *const clap_process,
+) -> Result<(), String> {
     if plugin.is_null() {
         return Err("null clap_plugin".into());
     }
@@ -235,7 +248,9 @@ pub fn safe_plugin_process(plugin: *const clap_plugin, process: *const clap_proc
 }
 
 /// Ottiene l'estensione audio ports.
-pub fn safe_plugin_audio_ports(plugin: *const clap_plugin) -> Result<*const clap_plugin_audio_ports, String> {
+pub fn safe_plugin_audio_ports(
+    plugin: *const clap_plugin,
+) -> Result<*const clap_plugin_audio_ports, String> {
     if plugin.is_null() {
         return Err("null clap_plugin".into());
     }

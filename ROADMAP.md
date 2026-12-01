@@ -1,6 +1,8 @@
 # ROADMAP — Ecosistema Analog-Vibe & Core-DSP
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
+- **Host e routing modulari — in corso, parziale:** il grafo supporta fan-out, somma, porte multiple in uscita, routing multicanale e PDC. Il backend CLAP base è implementato e validato con 20 istanze e un nodo nel grafo; restano editor nativo, sidechain/porte ausiliarie, crossover configurabile, catene per banda e patchbay libera in `greg_bay`. VST3 resta successivo.
+- **Milestone Channel Strip 73 — in corso:** engine per modulo + grafo di canale e routing 1–8 canali implementati; rimangono la migrazione dei wrapper standalone, i controlli DSP avanzati e la validazione completa dei layout.
 - **Milestone v0.9 — Bonifica Core-DSP P0/P1 & Zero-Alloc Real-Time:** Risoluzione completa dei rilievi `docs/CORE_DSP_AUDIT.md` e re-export dei 46 moduli (`core-dsp/TODO.md`).
 - **Milestone v1.0 — Analog-Vibe 18/18 Rifinita & Hardware Reference:** GUI 2D completa (`crates/greg_gui_core/TODO.md`), calibrazione riferimento DAFx/Audio Precision e Orecchio Percettivo (`tools/clap-validator-host/TODO.md`), 18 plugin installati e validati `clap-signal-host` 18/18 in `~/.clap/Analog-vibe/`, test reali in REAPER (`TODO.md`).
 - **Milestone v1.1 — Espansione 24/24 & Copertura Moduli Avanzati:** Implementati `greg_space` e `greg_tape` (20/20 PASS); in corso i restanti `greg_tube_drive`, `greg_resonance_killer_eq`, `greg_1073_1081_eq` e `greg_550_560_eq` (`TODO.md`).

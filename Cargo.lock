@@ -625,6 +625,7 @@ name = "clap-sys-wrapper"
 version = "0.1.0"
 dependencies = [
  "clap-sys",
+ "libc",
 ]
 
 [[package]]
@@ -1477,6 +1478,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "greg-73-comp-engine"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+]
+
+[[package]]
 name = "greg-73-eq"
 version = "0.1.0"
 dependencies = [
@@ -1487,6 +1495,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "greg-73-eq-engine"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+]
+
+[[package]]
 name = "greg-73-gain"
 version = "0.1.0"
 dependencies = [
@@ -1494,6 +1509,37 @@ dependencies = [
  "greg_gui_core",
  "nih_plug",
  "plugin-support",
+]
+
+[[package]]
+name = "greg-73-gain-engine"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+]
+
+[[package]]
+name = "greg-73-strip"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+ "greg-73-comp-engine",
+ "greg-73-eq-engine",
+ "greg-73-gain-engine",
+ "greg-73-strip-engine",
+ "greg_gui_core",
+ "nih_plug",
+ "plugin-support",
+]
+
+[[package]]
+name = "greg-73-strip-engine"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+ "greg-73-comp-engine",
+ "greg-73-eq-engine",
+ "greg-73-gain-engine",
 ]
 
 [[package]]
@@ -1689,6 +1735,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "greg_multiband_rack"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+ "greg_gui_core",
+ "nih_plug",
+ "nih_plug_vizia",
+ "plugin-support",
+]
+
+[[package]]
 name = "greg_nl_ch"
 version = "0.1.0"
 dependencies = [
@@ -1714,6 +1771,7 @@ dependencies = [
 name = "greg_plugin_host"
 version = "0.1.0"
 dependencies = [
+ "clap-sys-wrapper",
  "core-dsp",
  "thiserror",
 ]

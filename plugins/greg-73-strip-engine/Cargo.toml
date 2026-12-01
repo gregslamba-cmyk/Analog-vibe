@@ -1,0 +1,14 @@
+[package]
+name = "greg-73-strip-engine"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+core-dsp = { path = "../../core-dsp" }
+greg-73-gain-engine = { path = "../greg-73-gain-engine" }
+greg-73-eq-engine = { path = "../greg-73-eq-engine" }
+greg-73-comp-engine = { path = "../greg-73-comp-engine" }

@@ -12,27 +12,41 @@ pub mod ffi {
         audio_buffer::clap_audio_buffer,
         entry::clap_plugin_entry,
         events::{
-            CLAP_CORE_EVENT_SPACE_ID, CLAP_EVENT_PARAM_VALUE, clap_event_header,
-            clap_event_param_value, clap_input_events, clap_output_events,
+            CLAP_CORE_EVENT_SPACE_ID, CLAP_EVENT_IS_LIVE, CLAP_EVENT_PARAM_VALUE,
+            clap_event_header, clap_event_param_value, clap_input_events, clap_output_events,
         },
         ext::{
-            audio_ports::{CLAP_EXT_AUDIO_PORTS, clap_audio_port_info, clap_plugin_audio_ports},
+            audio_ports::{
+                CLAP_AUDIO_PORT_IS_MAIN, CLAP_AUDIO_PORT_SUPPORTS_64BITS, CLAP_EXT_AUDIO_PORTS,
+                clap_audio_port_info, clap_host_audio_ports, clap_plugin_audio_ports,
+            },
             audio_ports_config::{
-                CLAP_EXT_AUDIO_PORTS_CONFIG, clap_audio_ports_config, clap_plugin_audio_ports_config,
+                CLAP_EXT_AUDIO_PORTS_CONFIG, clap_audio_ports_config,
+                clap_host_audio_ports_config, clap_plugin_audio_ports_config,
             },
             latency::{CLAP_EXT_LATENCY, clap_plugin_latency, clap_host_latency},
-            params::{CLAP_EXT_PARAMS, clap_param_info, clap_plugin_params, clap_host_params},
+            params::{
+                CLAP_EXT_PARAMS, CLAP_PARAM_IS_READONLY, clap_param_info, clap_plugin_params,
+                clap_host_params,
+            },
+            state::{CLAP_EXT_STATE, clap_host_state, clap_plugin_state},
             thread_check::{CLAP_EXT_THREAD_CHECK, clap_host_thread_check},
         },
         factory::plugin_factory::{CLAP_PLUGIN_FACTORY_ID, clap_plugin_factory},
         host::clap_host,
         plugin::clap_plugin,
-        process::clap_process,
-        version::CLAP_VERSION,
+        process::{
+            CLAP_PROCESS_CONTINUE, CLAP_PROCESS_CONTINUE_IF_NOT_QUIET, CLAP_PROCESS_ERROR,
+            CLAP_PROCESS_SLEEP, CLAP_PROCESS_TAIL, clap_process,
+        },
+        version::{CLAP_VERSION, clap_version_is_compatible},
         stream::{clap_istream, clap_ostream},
         string_sizes::{CLAP_NAME_SIZE, CLAP_PATH_SIZE},
     };
 }
+
+/// Safe lifecycle and audio-processing wrapper for CLAP plugins.
+pub mod host_runtime;
 
 /// Host-side static data and unsafe callback implementations used by
 /// `clap-signal-host` and `clap-validator-host`.
