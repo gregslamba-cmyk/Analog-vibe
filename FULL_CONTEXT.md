@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-01 15:39
+Generato automaticamente: 2026-12-01 16:07
 
 
 ================================================================================
@@ -181,9 +181,10 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 ## Stato Attuale Verificato
+- **CHANNEL-STRIP-73-01 — prerequisito DSP ✅:** `VcaBusComp` espone ora `process_with_sidechain()` con fallback interno per chiavi assenti/non finite, mantenendo compatibile `process()`. Regressione sidechain esterna/fallback PASS; `cargo test --offline -p core-dsp` (322 unit + 6 PDC + 1 doctest; 1 ignorato) PASS; `cargo clippy --offline -p core-dsp --all-targets -- -D warnings` 0 warning. Plugin ancora da implementare.
 - **CORE-AUDIT-RT-02 — ✅ COMPLETATO:** Hot path `AutoPhaseAligner` senza allocazioni (`get_in_window`/`get_ref_window`/`estimate_lag`/`process` su buffer fissi `[f64; WINDOW_SIZE]`, no `Vec::new()`); `route_channels` con fallback `unwrap_or_else` privo di panic; sanitizzazione NaN/Inf e silenzio `0.0 -> 0.0`. Test regressione PASS: silence, buffer costante, NaN/Inf, consecutive process. `cargo test --offline -p core-dsp` (321 unit + 6 pdc + 1 doctest) PASS; clippy all-targets `-D warnings` 0 warning.
 - **CLAP-HOST-AND-SUMMING-FIX (FASE 1) — ✅ COMPLETATO (2026-12-01):** Build core-dsp sbloccato. Applicate 5 correzioni: `analog_summing.rs` preserva l'integrazione colore locale di `AdjacentCrosstalkMatrix`/`VirtualEarthSummer`; `clap-signal-host` chiama `plugin.init()` prima di `clap.audio-ports-config` mantenendo il plugin disattivato durante la selezione; percorso predefinito corretto a `target/release/libgreg_fet_comp.so`; rami latenza `SPACE_CLAP_ID`/`is_class_a_preamp` consolidati; `write_plugin_report` tollera solo `NotFound`. Verifica: `cargo check --offline -p core-dsp -p clap-signal-host` PASS; `cargo test --offline -p core-dsp` 321 unit + 6 pdc + 1 doctest PASS; `cargo test --offline -p clap-signal-host` PASS; `cargo clippy --offline -p core-dsp -p clap-signal-host --all-targets -- -D warnings` 0 warning.
-- **Audit GUI in corso (2026-12-01):** `ToggleSwitch` ed `EnumSwitch` eseguono solo begin/end senza cambiare il valore normalizzato; `RotaryKnob` usa `(normalized+1)/2`, quindi il rendering ha un offset errato; la toolbar A/B/clipboard/preset non riceve `ParamAccess` nella maggior parte dei plugin e la navigazione preset cambia solo indice/nome. I tre layout JSON `greg-nl-mixer`, `greg-nl-ch` e `greg-space` sono vuoti. Inoltre gli editor di `greg-73-gain` e `greg-73-eq` hanno builder MAIN/ADVANCED vuoti e mostrano solo il titolo/pannello base. Task registrati in `doit.txt` e nel TODO GUI.
+- **Audit GUI in corso (2026-12-01):** `ToggleSwitch` ed `EnumSwitch` ora gestiti da **GUI-CORE-SWITCH-01 ✅**: Toggle imposta normalizzato 0.0 <-> 1.0 via `begin_set_parameter`/`set_normalized_value`/`end_set_parameter` con sanitizzazione NaN/Inf; EnumSwitch cicla alla prossima opzione con doppio-click reset al default, protezione NaN/Inf e mouse capture/release una sola volta per interazione. Test regressione PASS (5). `cargo test --offline -p greg_gui_core` PASS; clippy all-targets `-D warnings` 0 warning. RotaryKnob usa `(normalized+1)/2`, quindi il rendering ha un offset errato; la toolbar A/B/clipboard/preset non riceve `ParamAccess` nella maggior parte dei plugin e la navigazione preset cambia solo indice/nome. I tre layout JSON `greg-nl-mixer`, `greg-nl-ch` e `greg-space` sono vuoti. Inoltre gli editor di `greg-73-gain` e `greg-73-eq` hanno builder MAIN/ADVANCED vuoti e mostrano solo il titolo/pannello base. Task registrati in `doit.txt` e nel TODO GUI.
 - **Audit plugin in corso (2026-12-01):** rilevati difetti confermati in `greg_nl_mixer` (routing stereo incompleto), `greg-gate` (Threshold dB confrontato come ampiezza lineare e inviluppo statico), `greg-73-gain`/`greg-73-eq` (solo primi due canali gestiti), e telemetria canali errata in `greg-tape`. Inoltre `console_output_color.rs` presenta un errore sintattico bloccante: manca la dichiarazione `pub struct ConsoleOutputColor`. I task sono registrati in `doit.txt`.
 - **Audit Core-DSP in corso (2026-12-01):** rilevati task di build NERO in `analog_summing.rs`, hot-path allocante/panico in `routing_matrix.rs` e gestione incompleta di blocchi arbitrari/mute/solo in `ConsoleMixer`; i task sono registrati in `doit.txt` e nei TODO dedicati. Il crosstalk tra canali fisicamente adiacenti resta un comportamento da preservare.
 - **OUTPUT-COLOR-RT-FIX:** modulo standalone `ConsoleOutputColor` esportato in `core-dsp`, f64, senza allocazioni in `process()` e con silenzio esatto. `cargo test --offline -p core-dsp` → 323 passati, 1 ignorato; `cargo clippy --offline -p core-dsp --all-targets -- -D warnings` → 0 warning. Build release offline di `greg-a2a`, `greg_fet_comp` e `greg_nl_mixer`; installati come `greg_a2a.clap`, `greg_fet_comp.clap` e `greg_nl_mixer.clap` in `~/.clap/Analog-vibe/`. `ConsoleMixer` resta mono e non integrato con lo stadio colore; integrazione summing ancora aperta in `doit.txt`.
@@ -385,7 +386,7 @@ task PLUGIN-AUDIT-TAPE-04 — Correggere il telemetria canali di greg-tape [GIAL
   3. Aggiungere test o verifica host per Mono/Stereo/Surround.
   Criteri accettazione: telemetria coerente con il layout effettivo e host PASS.
 
-task GUI-CORE-SWITCH-01 — Rendere ToggleSwitch ed EnumSwitch realmente interattivi [NERO] [Cline]
+task GUI-CORE-SWITCH-01 — ✅ COMPLETATO: ToggleSwitch ed EnumSwitch reali interattivi [NERO] [Cline]
   File target: crates/greg_gui_core/src/lib.rs
   Azioni:
   1. In `ToggleSwitch::event()`, sul click sinistro invertire il valore normalizzato tra 0.0 e 1.0 dentro `begin_set_parameter`/`set_normalized_value`/`end_set_parameter`.
@@ -393,6 +394,7 @@ task GUI-CORE-SWITCH-01 — Rendere ToggleSwitch ed EnumSwitch realmente interat
   3. Gestire mouse capture/release una sola volta per interazione e proteggere valori normalizzati non finiti.
   4. Aggiungere test widget o test unitari per default, toggle, ciclaggio enum e doppio-click reset.
   Criteri accettazione: tutti i toggle/enum dei plugin cambiano il parametro host e il widget visualizza il nuovo stato; clippy/test GUI PASS.
+  Esito: ✅ FASE 1 COMPLETATA — `ToggleSwitch::event()` ora imposta il valore normalizzato (0.0 <-> 1.0) via `begin_set_parameter`/`set_normalized_value`/`end_set_parameter` con sanitizzazione NaN/Inf; `EnumSwitch::event()` ora cicla alla prossima opzione via `next_normalized_step` (wrap a 0.0) con reset doppio-click al default e protezione NaN/Inf. Test regressione PASS (5): toggle 0.0<->1.0, sanitizzazione NaN/Inf, ciclo enum con wrap, reset default. `cargo test --offline -p greg_gui_core` PASS (5 test), `cargo clippy --offline -p greg_gui_core --all-targets -- -D warnings` 0 warning.
 
 task GUI-CORE-KNOB-02 — Correggere il mapping visuale delle manopole [ROSSO] [Cline]
   File target: crates/greg_gui_core/src/lib.rs
@@ -428,18 +430,25 @@ task GUI-PLUGIN-73-EMPTY-05 — Implementare le GUI vuote di greg-73-gain e greg
   4. Verificare che Mono/Stereo mostrino gli stessi controlli senza duplicazioni.
   Criteri accettazione: entrambe le GUI mostrano widget reali, i click modificano i parametri host e cargo check/clippy/plugin host PASS.
 
-task CHANNEL-STRIP-73-01 — Progettare e implementare il channel strip 73 [ROSSO] [Cline]
-  File target: plugins/greg-73-strip/Cargo.toml, plugins/greg-73-strip/src/lib.rs, Cargo.toml, docs/plugins/greg_73_strip.txt, docs/PLUGIN_CATALOG.md, TODO.md, ROADMAP.md
+task CHANNEL-STRIP-73-01 — Progettare e implementare il channel strip 73 [ROSSO] [AUTHORIZED_DIRECTOR_CODE] [Cline]
+  File target: plugins/greg-73-strip/Cargo.toml, plugins/greg-73-strip/src/lib.rs, plugins/greg-73-gain/Cargo.toml, plugins/greg-73-gain/src/lib.rs, plugins/greg-73-eq/Cargo.toml, plugins/greg-73-eq/src/lib.rs, plugins/greg-73-comp/Cargo.toml, plugins/greg-73-comp/src/lib.rs, Cargo.toml, core-dsp/src/core_dsp_modules/bus_comp.rs, core-dsp/src/core_dsp_modules/dsp_graph.rs, docs/plugins/greg_73_strip.txt, docs/PLUGIN_CATALOG.md, TODO.md, ROADMAP.md
   Obiettivo:
-  1. Creare il plugin `greg-73-strip` come channel strip monolite completo, distinto dai moduli autonomi `greg-73-gain`, `greg-73-eq` e `greg-73-comp`.
-  2. Usare esclusivamente nomi tecnici originali, mantenendo `greg_1073_strip` come riferimento catalogo documentale quando necessario.
-  3. Esporre CLAP/VST3 con ID stabile `com.greg.audio.greg-73-strip`.
+  1. Creare `greg-73-strip` come composizione a grafo dei DSP già usati dai plugin standalone `greg-73-gain`, `greg-73-eq`, `greg-73-comp` e dello stadio output del mixer; non duplicare le formule DSP e non caricare plugin CLAP annidati.
+  2. Estrarre/esporre da ciascun plugin standalone un motore DSP riusabile come libreria Rust (`crate-type = ["cdylib", "rlib"]`); il wrapper CLAP/VST3 standalone e il channel strip devono richiamare la stessa implementazione DSP e conservare parametri/risposta coerenti.
+  3. Modellare un singolo canale come unità di stato autonoma (`ChannelStripChannel`) composta da nodi del grafo: preamp → HPF/EQ → dynamics → output. Ogni istanza possiede stati DSP indipendenti per tutti i nodi.
+  4. Replicare l'unità per-canale in un contenitore preallocato da 1 a 8 canali; un grafo multicanale esterno collega le istanze, il linking stereo, i bus sidechain e le porte host senza condividere accidentalmente gli stati dei canali.
+  5. Compilare/preallocare entrambi i livelli di grafo fuori dal callback audio. Automazioni e cambi di ordine/routing non devono allocare, ricostruire il grafo o interrompere latenza/stato; se servono grafi alternativi, prepararli prima dell'elaborazione.
+  6. Usare esclusivamente nomi tecnici originali, mantenendo `greg_1073_strip` come riferimento catalogo documentale quando necessario.
+  7. Esporre CLAP/VST3 con ID stabile `com.greg.audio.greg-73-strip`.
+
+  Prerequisito grafo: `CompiledAudioGraph::process()` attualmente ignora i buffer host in ingresso e gli edge intermedi processano soltanto il canale 0. Estendere `dsp_graph.rs` con ingressi/uscite host reali e connessioni multicanale per-porta; mantenere PDC e zero allocazioni nel callback. Aggiungere regressioni che falliscono senza il fix: passthrough da input host, isolamento canali 1..=8, routing per edge e blocchi arbitrari.
 
   Topologia f64 obbligatoria per canale:
   1. Input gain/polarity + `DiscretePreamp`.
   2. HPF 18 dB/oct.
   3. EQ a induttori: LF shelf 35/60/110/220 Hz, MF bell 360/700/1600/3200/4800/7200 Hz, HF shelf 12 kHz.
   4. Dinamica `VcaBusComp` con threshold, ratio, attack, release, knee, makeup e sidechain HPF.
+  Prerequisito completato: `VcaBusComp::process_with_sidechain()` aggiunto con fallback interno e test, senza modificare il comportamento di `process()`. Verifica: `cargo check --offline -p core-dsp`, 322 test unit + 6 PDC + 1 doctest (1 ignorato), Clippy all-targets `-D warnings` → 0 warning. Resta da implementare il plugin completo.
   5. Output gain, pan, fader/mix, bypass click-free e output transformer/AC coupling.
 
   Parametri MAIN:
@@ -468,7 +477,7 @@ task CHANNEL-STRIP-73-01 — Progettare e implementare il channel strip 73 [ROSS
 
   Vincoli real-time:
   - `#![forbid(unsafe_code)]`, f64 interno, no allocazioni/lock/I/O in `process()`.
-  - Un set preallocato di stati DSP per canale fino a 8 canali.
+  - Stato DSP per un canale contenuto in un'unità riusabile; istanze replicate e collegate nel grafo multicanale fino a 8 canali.
   - NaN/Inf sanitizzati prima e dopo ogni stadio.
   - Silenzio esatto in ingresso 0.0 -> 0.0 con rumori OFF.
   - Bypass 5 ms con compensazione latenza oversampling.
@@ -485,6 +494,9 @@ task CHANNEL-STRIP-73-01 — Progettare e implementare il channel strip 73 [ROSS
 
   Criteri accettazione:
   - Cargo workspace include il nuovo crate.
+  - Le tre parti standalone e il channel strip usano le stesse API DSP riusabili; un test di equivalenza verifica che ciascun blocco produce lo stesso risultato standalone e nel grafo con parametri/stato iniziale uguali.
+  - I due livelli di grafo (per-canale e multicanale) ricevono e restituiscono i buffer host corretti; test 1..=8 canali, isolamento, sidechain mono/stereo e linking.
+  - Il grafo non alloca in `process()`, gestisce blocchi arbitrari e dichiara/compensa la latenza effettiva.
   - `cargo build --offline --release -p greg-73-strip` PASS.
   - `cargo test --offline -p greg-73-strip` PASS.
   - `cargo clippy --offline -p greg-73-strip --all-targets -- -D warnings` PASS.
@@ -2143,7 +2155,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [ ] **Plugin audit:** correggere routing stereo `greg_nl_mixer`, soglia/inviluppo `greg-gate`, multicanalità `greg-73-gain`/`greg-73-eq` e telemetria `greg-tape`.
 - [ ] **GUI audit:** rendere Toggle/Enum interattivi, correggere l'angolo delle RotaryKnob, collegare toolbar A/B/preset e chiarire i layout JSON plugin vuoti.
 - [ ] **GUI plugin 73:** implementare editor reali per `greg-73-gain` e `greg-73-eq`, attualmente privi di widget.
-- [ ] **Channel strip 73:** implementare `greg-73-strip`, Preamp → HPF/EQ → Dynamics → Output, routing 1–8 canali, sidechain, bypass, latenza, GUI e validazione host.
+- [ ] **Channel strip 73:** implementare `greg-73-strip`, Preamp → HPF/EQ → Dynamics → Output, routing 1–8 canali, sidechain, bypass, latenza, GUI e validazione host. Prerequisito DSP completato: `VcaBusComp::process_with_sidechain()` con test; implementazione plugin ancora da fare.
 - [x] **OUTPUT-COLOR-RT-FIX:** modulo standalone `ConsoleOutputColor` f64/zero-alloc/silenzio esatto; core-dsp test offline 323 passati, 1 ignorato; Clippy all-targets 0 warning; build release e installazione di `greg_a2a.clap`, `greg_fet_comp.clap`, `greg_nl_mixer.clap` verificati. L'integrazione nel `ConsoleMixer` resta un task separato.
 - [ ] **v1.0:** Completare test reali d'ascolto in REAPER sui 18 plugin installati (sessione DAW PDAW-1)
 - [ ] **v1.0:** Eseguire packaging multi-formato (`scripts/package_all_formats.sh` → CLAP, VST3, LV2, AUv2)
