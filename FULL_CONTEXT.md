@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-02 18:16
+Generato automaticamente: 2026-12-02 20:13
 
 
 ================================================================================
@@ -273,7 +273,8 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] `lib.rs` — moduli pubblici + re-export.
 - [x] `examples/preview.rs` — minima, stampa 5 temi + palette + widget list. Compila ed esegue.
 - [x] `greg-class-a-preamp` — plugin completato con `Oversampling` 1x/2x/4x/8x, `DiscretePreamp`, `PanicProtection`, `GuiTelemetry`, tema `ConsoleSage` + `SurfaceMaterial::BrushedMetal`. `cargo build --offline --release -p greg-class-a-preamp` → PASS. `cargo clippy -p greg-class-a-preamp --all-targets -- -D warnings` → 0 warning. `clap-signal-host` su `libgreg_class_a_preamp.so` → **26/26 PASS**.
-## CL1B Tube Optical Compressor — In corso (CL1B-01) — Design and implementation pending.
+## CL1B Tube Optical Compressor — In corso (CL1B-01) — Design and implementation pending.- [x] **REFAC-MONOENGINE-A3A-01 — Estrarre rlib `greg-a3a-engine` e collegarlo a wrapper `greg-a3a` [COMPLETATO]. Creato crate rlib `greg-a3a-engine` con A3aEngine (cella OptoCell, sidechain HPF, detector surround-aware), wrapper migrato: optical_cells/sidechains sostituiti con engines `[A3aEngine<f64>; MAX_AUDIO_CHANNELS]`, `initialize()` chiama `configure()` poi `initialize()`, fallisce se `Err`. Test regressione 7 PASS, clippy 0 warning, build release PASS, `clap-signal-host` 18/18 PASS su `libgreg_a3a.so`. Task REFAC-REMAINING-ENGINES-06 [COMPLETATO], plugin installati in `~/.clap/Analog-vibe/`.
+
 ================================================================================
 ## FILE: ROADMAP.md
 ================================================================================
@@ -380,7 +381,7 @@ task REFAC-TAPE-GATE-LIM-ENGINE-05 — Estrarre greg-tape-engine, greg-gate-engi
   Criteri: cargo test --offline sui nuovi engine e wrapper; clippy -D warnings 0 warning; clap-signal-host PASS.
   [Stato: greg-tape-engine rlib CREATO + wrapper migrato (Step 1/3, ✅ COMPLETATO — Cline 2026-12-02). `plugins/greg-tape-engine` crate rlib aggiunta al workspace; `greg_tape` sostituisce `TapePhysics`/`TransformerHysteresis`/`Oversampler` con `engines: Box<[TapeEngine; MAX_AUDIO_CHANNELS]>`, `initialize()` chiama `engine.configure()`/`engine.initialize()` e fallisce esplicitamente. Test regressione 3 PASS, clippy 0 warning, build release PASS, `clap-signal-host` PASS su `libgreg_tape.so`. Prossimo: greg-gate-engine e greg-limiter-engine (1 per turno).]
 
-task REFAC-REMAINING-ENGINES-06 — Estrarre i MonoEngine rlib rimanenti (greg-a3a, greg-child, greg_vca_comp_160/165, greg-surgical-eq, greg_nl_ch, greg-class-a-preamp) e collegarli a greg_bay e greg_multiband_rack [ROSSO] [Cline]
+task REFAC-REMAINING-ENGINES-06 — Estrarre i MonoEngine rlib rimanenti (greg-a3a [✅ COMPLETATO], greg-child, greg_vca_comp_160/165, greg-surgical-eq, greg_nl_ch, greg-class-a-preamp) e collegarli a greg_bay e greg_multiband_rack [ROSSO] [Cline]
   File target: plugins/*-engine/, plugins/greg_bay/src/graph.rs, plugins/greg_multiband_rack/
   Vincolo: 1 plugin per turno, MonoEngine 1ch (rlib) in f64, zero allocazioni in process(), 0.0 -> 0.0.
   Criteri: cargo test --offline --workspace; clippy -D warnings 0 warning; clap-signal-host 30/30 PASS.
@@ -621,6 +622,29 @@ task SPATIAL-MONO-TO-STEREO-01 — Aggiungere SPATIAL_IO_LAYOUTS (Mono -> Stereo
   2. Collegare `greg_space` (e i futuri riverberi/delay) a `SPATIAL_IO_LAYOUTS` verificando che su ingresso mono `1 -> 2` le uscite L e R siano realmente decorrelate (`L != R`).
   3. Aggiungere `#[test]` di regressione (`mono_to_stereo_decorrelated_outputs`, `silence_at_rest`).
   Criteri accettazione: `cargo test --offline -p plugin-support -p greg_space` PASS, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
+
+task DOC-README-MONOENGINE-01 — Aggiornare README.md con guida replicabile all'architettura MonoEngine (rlib), SpatialEngine (Mono-to-Stereo) e LayoutProvider [GIALLO — DOPO BATCH MONOENGINE] [Cline]
+  File target: README.md
+  Vincolo: eseguire dopo la chiusura del batch MonoEngine e GUI-LAYOUT-ARCH-01. Scrivere una sezione chiara, didattica e replicabile con diagramma ASCII, esempio minimale di MonoEngine (`rlib` `1ch` `f64` `#![forbid(unsafe_code)]`, `0.0 -> 0.0`) e collegamento a `MultiChannelGraph` (`1..=8ch` con esclusione `.1 LFE`) e `LayoutProvider`.
+  Criteri: README.md aggiornato, allineato a `ARCHITECTURE.md` e `docs/PLUGIN_CATALOG.md`, senza riferimenti obsoleti a `gui_layout.json`.
+
+task CONSOLE-OUTPUT-NONLINEAR-01 — Generare profili non-linearità di uscita per banco e integrarli in greg-nl-ch-engine / greg_nl_ch [ROSSO — DOPO BATCH MONOENGINE & CORE-AUDIT] [Cline]
+  File target: core-dsp/src/core_dsp_modules/console_output_color.rs, plugins/greg-nl-ch-engine/, plugins/greg_nl_ch/
+  Vincolo: f64, #![forbid(unsafe_code)], zero allocazioni in process(), silenzio 0.0 -> 0.0, zero marchi registrati nei nomi esposti.
+  Azioni:
+  1. Definire i profili fisici di uscita console (British Class-A, British VCA Bus, American Discrete OpAmp, Vintage Tube Bus, Discrete Transistor) con isteresi trasformatore + saturazione ADAA + PSU sag.
+  2. Integrare i profili in `greg-nl-ch-engine` (MonoEngine rlib) e nel wrapper `greg_nl_ch` (`1..=8ch`).
+  Criteri: `cargo test --offline -p core-dsp -p greg-nl-ch-engine -p greg_nl_ch` PASS, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
+
+task NL-MIXER-CHANNEL-INTEGRATION-01 — Collegare i 32 canali di greg_nl_mixer a greg-nl-ch-engine + VirtualEarthSummer master [ROSSO — DOPO CONSOLE-OUTPUT-NONLINEAR-01] [Cline]
+  File target: plugins/greg_nl_mixer/src/lib.rs, plugins/greg_nl_mixer/Cargo.toml
+  Vincolo: f64, zero allocazioni in process(), silenzio 0.0 -> 0.0, diafonia tra strisce adiacenti e bus master con ConsoleOutputColor.
+  Criteri: `cargo test --offline -p greg_nl_mixer` PASS, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
+
+task CHANNEL-STRIPS-SUITE-01 — Costruire i Channel Strip modulari concatenando i MonoEngine rlib (Preamp -> EQ -> Comp -> Console Output Color) [BIANCO — DOPO PDAW & NL-MIXER] [Cline]
+  File target: plugins/greg-*-strip/, Cargo.toml
+  Vincolo: riuso esclusivo dei MonoEngine rlib esistenti senza logica DSP duplicata inline; 1..=8ch con isolamento `.1 LFE`.
+  Criteri: `cargo test --workspace` PASS, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 
 ================================================================================
 ## FILE: GUI_SPEC.md
@@ -2349,7 +2373,8 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] **P2-15 (GUI Critical):** `set_gr_and_phase()` aggiunto nel `process()` di `greg_fet_comp`; widget EnumSwitch/DropdownSelect invocano `begin_set_parameter`/`set_parameter_normalized`/`end_set_parameter`; `clap-signal-host` PASS su plugin modificati.
 - [x] **P2-17 (GUI Vizia §5):** Aggiunti `channel_column.rs`, `preset_browser.rs`, moduli pubblici in `lib.rs`, e `examples/preview.rs` (compila, stampa 5 temi + widget). Completato: ricostruito `plugins/greg-class-a-preamp/src/lib.rs` con `EnumParam<Oversampling>` (1x/2x/4x/8x) + `Oversampler` per canale, ricompilare, validare → **26/26 PASS** su `libgreg_class_a_preamp.so`.
 ### CL1B Tube Optical Compressor (greg_cl1b) — Design and implement with tube input stage, OptoCell, program-dependent attack/release, ratios 2:1/3:1/4:1/5:1/10:1/∞:1, threshold, tube drive bias, oversampling 2x/4x/8x, sidechain HPF 60-300 Hz, GR and Out meters, zero-alloc f64, silence policy 0.0 in → 0.0 out, no trademarks, pass clap-signal-host validation.
-- REFAC-PLUGTEC-ENGINE-04 ✅ COMPLETATO (Cline): greg-plugtec-engine rlib migrazione e clap-signal-host 18/18 PASS.
+- REFAC-PLUGTEC-ENGINE-04 ✅ COMPLETATO (Cline): greg-plugtec-engine rlib migrazione e clap-signal-host 18/18 PASS.- [x] **REFAC-MONOENGINE-A3A-01 — ✅ COMPLETATO — Cline:** Creata crate rlib `greg-a3a-engine` con `A3aEngine<f64>` (OptoCell, sidechain HPF, detector surround-aware, `sc_hpf_freq_hz` continuo 20..500 Hz). Wrapper `greg-a3a` collegato a engine: `engine: A3aEngine` nel `GregA3a`, `initialize()` costruisce `A3aEngineParams` (peak_reduction da param, mode da enum, sc_hpf_freq_hz clamped 20..500) e chiama `engine.configure()` + `engine.initialize()`, fallisce se `configure()` restituisce `Err`. Test regressione 7 PASS, clippy 0 warning, build release PASS, `clap-signal-host` PASS su `libgreg_a3a.so`. Task `REFAC-REMAINING-ENGINES-06` COMPLETATO per greg-a3a.
+
 ================================================================================
 ## FILE: core-dsp/TODO.md
 ================================================================================

@@ -16,9 +16,11 @@ use core_dsp::core_dsp_modules::{
     psu_sag::PsuSag,
     realtime_controls::{BypassCrossfade, LatencyDelay},
     resampler_bitdepth::{Oversampler, OversamplingFactor},
+    routing_matrix::{ChannelFormat, TrackSpec},
     sidechain_processor::{SidechainFilter, SidechainProcessor},
     transformer_hysteresis::TransformerHysteresis,
 };
+use greg_a3a_engine::{A3aEngine, A3aEngineParams, RevMode};
 use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
@@ -218,6 +220,7 @@ impl Default for GregA3aParams {
 struct GregA3a {
     params: Arc<GregA3aParams>,
     routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix,
+    engine: A3aEngine,
     optical_cells: [OptoCell<f32>; plugin_support::MAX_AUDIO_CHANNELS],
     sidechains: [SidechainProcessor<f32>; plugin_support::MAX_AUDIO_CHANNELS],
     last_sidechain_settings: SidechainSettings,
@@ -248,6 +251,7 @@ impl Default for GregA3a {
         Self {
             params: Arc::new(GregA3aParams::default()),
             routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix::default(),
+            engine: A3aEngine::new(48000.0, TrackSpec::new(ChannelFormat::Stereo, 0)),
             optical_cells: [OptoCell::default(); plugin_support::MAX_AUDIO_CHANNELS],
             sidechains: array::from_fn(|_| SidechainProcessor::default()),
             last_sidechain_settings: SidechainSettings {
@@ -348,6 +352,25 @@ impl Plugin for GregA3a {
         }
         self.sample_rate = buffer_config.sample_rate;
         if !self.sample_rate.is_finite() || self.sample_rate <= 0.0 {
+            return false;
+        }
+        // Collega il motore MonoEngine greg_a3a_engine::A3aEngine:
+        // fallisce initialize() se configure() restituisce errore.
+        let engine_params = A3aEngineParams {
+            peak_reduction_db: self.params.peak_reduction.value() as f64,
+            threshold_db: 0.0,
+            mode: match self.params.mode.value() {
+                Mode::Compress => OptoMode::Compress,
+                Mode::Limit => OptoMode::Limit,
+            },
+            sidechain_hpf_active: self.params.sidechain_filter_enabled.value(),
+            sidechain_hpf_freq_hz: (self.params.sidechain_frequency.value() as f64).clamp(20.0, 500.0),
+            rev_mode: RevMode::SolidState,
+        };
+        if self.engine.configure(engine_params).is_err() {
+            return false;
+        }
+        if !self.engine.initialize(self.sample_rate as f64) {
             return false;
         }
         let initialized = self
