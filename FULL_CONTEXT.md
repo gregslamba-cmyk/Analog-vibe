@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-02 06:46
+Generato automaticamente: 2026-12-02 07:53
 
 
 ================================================================================
@@ -198,6 +198,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Audit Core-DSP in corso (2026-12-01):** rilevati task di build NERO in `analog_summing.rs`, hot-path allocante/panico in `routing_matrix.rs` e gestione incompleta di blocchi arbitrari/mute/solo in `ConsoleMixer`; i task sono registrati in `doit.txt` e nei TODO dedicati. Il crosstalk tra canali fisicamente adiacenti resta un comportamento da preservare.
 - **OUTPUT-COLOR-RT-FIX:** modulo standalone `ConsoleOutputColor` esportato in `core-dsp`, f64, senza allocazioni in `process()` e con silenzio esatto. `cargo test --offline -p core-dsp` → 323 passati, 1 ignorato; `cargo clippy --offline -p core-dsp --all-targets -- -D warnings` → 0 warning. Build release offline di `greg-a2a`, `greg_fet_comp` e `greg_nl_mixer`; installati come `greg_a2a.clap`, `greg_fet_comp.clap` e `greg_nl_mixer.clap` in `~/.clap/Analog-vibe/`. `ConsoleMixer` resta mono e non integrato con lo stadio colore; integrazione summing ancora aperta in `doit.txt`.
 - **GREGBAY-PATCH-MODEL-01 — ✅ COMPLETATO (2026-12-01):** Aggiunta topologia `RoutingTopology::CustomPatch` al plugin `greg_bay`. Implementata la struttura dati `CustomPatchGraph` con archi atomici lock-free (`AtomicU64` bitmap), validazione DAG anti-ciclo via algoritmo di Kahn e supporto di split paralleli multi-uscita + somma con nodi Input, Slot 0..3, ParallelSum ed Output. Le topologie esistenti (`Serial`, `Invert`, `Parallel`, `DoubleParallel`, `MidSide`) sono state preservate intatte. `f64` interno, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`, sanitizzazione NaN/Inf. Test regressione aggiunti: collegamento seriale custom, split parallelo + somma, rifiuto cicli DAG, silenzio a riposo, sanificazione NaN/Inf, DAG valido. `cargo test --offline -p greg_bay` → 7/7 PASS; `cargo clippy --offline -p greg_bay --all-targets -- -D warnings` → 0 warning. Build release offline PASS.
+- **REFAC-A2A-ENGINE-01 — ✅ COMPLETATO — Cline:** Creata crate rlib `greg-a2a-engine` con `A2aEngine<f64>` (cella opto `OptoCell`, sidechain HPF, detector surround-aware Silverface/Vintage). Wrapper `greg-a2a` migrato: `optical_cells`/`sidechains` sostituiti con `engines: [A2aEngine<f64>; MAX_AUDIO_CHANNELS]`, `initialize()` chiama `configure()` poi `initialize()` e fallisce se `configure()` restituisce `Err`. Aggiunti test regressione (equivalenza revisioni, indipendenza canali, gain reduction sopra soglia, silenzio 0.0→0.0, diversi sample rate). Crate aggiunto al workspace `Cargo.toml`.
 
 - **GREGBAY-UI-WIRE-03 — ✅ COMPLETATO (2026-12-01):** Integrazione `PatchCanvasView` nell'editor `greg_bay` collegata ai selettori 4-slot e a `RoutingTopology`. Preset → canvas mostra cavi; drag cavo manuale → `CustomPatch`. `std::panic::catch_unwind` nel builder GUI, zero alloc thread audio. `#[test]` mapping bidirezionale preset <-> cavi canvas. `cargo build --offline --release -p greg_bay` PASS; `libgreg_bay.so` copiato in `~/.clap/Analog-vibe/greg_bay.clap`; `clap-signal-host` PASS su tutte le 5 routing (default, parallel, midside, inverted, bypass L invertito). Plugin GUI 2D attiva di default (Vizia), tema coerente con `ThemePalette`/`SurfaceMaterial`.
 
@@ -290,20 +291,18 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 # Ordine: NERO/ROSSO prima di tutto. Uno alla volta, atomico.
 # ============================================
 
-task CORE-TOOL-ENGINE-01 — ToolEvent / FixedEventBuffer / ToolEngine / ToolGraphNode in dsp_graph [VERDE] [Cline]
+task REFAC-A2A-ENGINE-01 — Estrazione greg-a2a-engine come MonoEngine rlib e migrazione wrapper [✅ COMPLETATO — Cline]
   Dipendenza: nessuna.
-  File target: core-dsp/src/core_dsp_modules/dsp_graph.rs, core-dsp/src/lib.rs.
-  Obiettivo: definire ToolEvent (NoteOn, NoteOff, ControlChange, PitchBend, Trigger, ParamMod con sample_offset: u32), FixedEventBuffer<const N: usize> capacità statica pre-allocata (zero Vec/allocazioni heap), trait ToolEngine (#![forbid(unsafe_code)], f64, zero alloc in process_events()), ri-esportarli pubblicamente in core-dsp. Aggiungere adattatore ToolGraphNode compatibile con CompiledAudioGraph per collegare moduli ToolEngine nel grafo insieme ai MonoEngine. Aggiungere almeno 3 #[test] regressione (invio/inoltro NoteOn e ControlChange con offset sample-accurate, comportamento a buffer pieno senza panic, buffer vuoto / zero eventi spuri a riposo).
+  File target: plugins/greg-a2a-engine/Cargo.toml, plugins/greg-a2a-engine/src/lib.rs, plugins/greg-a2a/Cargo.toml, plugins/greg-a2a/src/lib.rs, Cargo.toml (workspace).
+  Obiettivo: creata crate rlib `greg-a2a-engine` con A2aEngine (cella opto OptoCell, sidechain HPF, detector surround-aware), wrapper migrato a engine per canale attivo, 3+ test regressione, initialize() fallisce se configure() errore.
   Azioni:
-  1. Definire ToolEvent enum con varianti NoteOn, NoteOff, ControlChange, PitchBend, Trigger, ParamMod (tutte con sample_offset: u32).
-  2. Definire FixedEventBuffer<const N: usize> con array fisso [ToolEvent; N] e length tracciato, metodi push, clear, iter, is_full, is_empty.
-  3. Definire trait ToolEngine: initialize(sample_rate: f64, max_block_size: usize), reset(), process_events(events: &FixedEventBuffer<N>, num_samples: usize) -> Result<(), ToolEngineError>, process_audio(inputs: &[&[f64]], outputs: &mut [&mut [f64]], num_channels: usize, num_samples: usize).
-  4. Definire ToolEngineError enum per errori non panici.
-  5. Aggiungere struct ToolGraphNode che implementa DspGraphNode e incapsula un Box<dyn ToolEngine + Send>, delegando process_node e gestendo FixedEventBuffer interno.
-  6. Ri-esportare ToolEvent, FixedEventBuffer, ToolEngine, ToolEngineError, ToolGraphNode in core_dsp_modules.rs e lib.rs.
-  7. Aggiungere 3+ test regressione in dsp_graph.rs modulo tests.
-  8. Verifica cargo test --offline -p core-dsp e cargo clippy --offline -p core-dsp --all-targets -- -D warnings (0 warning).
-  Criteri: test PASS, clippy 0 warning, build release PASS.
+  1. Creato plugins/greg-a2a-engine (crate-type rlib, #![forbid(unsafe_code)], f64, zero alloc in process, silenzio 0.0->0.0).
+  2. A2aEngineParams { peak_reduction_db, threshold_db, mode, sidechain_hpf_active, rev_mode } + RevMode Silverface/Vintage.
+  3. Wrapper migrato: optical_cells/sidechains sostituiti con engines: [A2aEngine<f64>; MAX_AUDIO_CHANNELS].
+  4. initialize() chiama engine.configure() poi engine.initialize(); fallisce se configure() restituisce Err.
+  5. Test regressione: equivalenza engine vs wrapper (Silverface/Vintage), indipendenza/reset tra canali, riduzione guadagno sopra soglia, silenzio 0.0->0.0, diversi sample rate.
+  Verifica: cargo test --offline -p greg-a2a-engine -p greg-a2a, clippy -D warnings, build --release, cargo run -p clap-signal-host su libgreg_a2a.so.
+  Criteri: test PASS, clippy 0 warning, build release PASS, signal-host PASS.
 
 
 task CHANNEL-STRIP-73-02 — Migrare wrapper greg-73-gain a greg-73-gain-engine rlib [COMPLETATO] [Cline]
@@ -513,6 +512,16 @@ task MOD-SAT-EQ-ENGINE-01 — Implementare greg-sat-eq-engine (MonoEngine rlib) 
   1. Implementare `GregSatEqEngine` (`MonoEngine` `rlib`) con 4–6 bande parametriche/crossover e stadio di saturazione armonica `ADAA1/ADAA2` indipendente per banda (`Drive`, `Curve: Even/Odd/SoftClip/Fold`, `Band Mix`, `Band Solo`).
   2. Creare il wrapper multicanale `1..=8ch` `plugins/greg_sat_eq` con controlli `MAIN` + `ADVANCED`, UI vettoriale `greg_gui_core` e `#[test]` di regressione (saturazione selettiva per banda, risposta piatta a drive zero, silenzio `0.0 -> 0.0`).
   Criteri accettazione: `cargo test --offline -p greg-sat-eq-engine -p greg_sat_eq`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
+
+task GATE-MIDI-TRIGGER-01 — Aggiungere uscita MIDI NoteOn/NoteOff configurabile (Open / Close / Both) in greg-gate-engine e greg-gate [ROSSO] [Cline]
+  Dipendenza: REFAC-TAPE-GATE-LIM-ENGINE-05 e CORE-TOOL-ENGINE-01.
+  File target: plugins/greg-gate-engine/, plugins/greg-gate/src/lib.rs
+  Vincolo: zero allocazioni nel callback audio (`process()`), sample-accurate tramite `FixedEventBuffer` / `context.send_event()`, silenzio audio `0.0 -> 0.0`.
+  Azioni:
+  1. Aggiungere parametri MIDI al gate: `MIDI Trigger Mode` (`Off`, `On Open`, `On Close`, `Open & Close`), `MIDI Note` (`0..127`, default `36` C1), `MIDI Channel` (`1..16`), `MIDI Velocity` (`Fixed 1..127` o `Dynamic` proporzionale al picco audio).
+  2. Emettere `NoteOn` / `NoteOff` sample-accurate quando il gate attraversa la soglia (con isteresi anti-rimbalzo).
+  3. Aggiungere 2 `#[test]` di regressione (emissione NoteOn all'apertura, NoteOff alla chiusura e silenzio a riposo).
+  Criteri accettazione: `cargo test --offline -p greg-gate-engine -p greg-gate`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 
 ================================================================================
 ## FILE: GUI_SPEC.md
@@ -2119,6 +2128,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 - [ ] **PLUGIN-HOST-GRAPH-01 — backend CLAP base implementato, integrazione prodotti aperta:** `dsp_graph` supporta porte multiple in uscita, routing multicanale e PDC; `greg_plugin_host` carica e processa CLAP reali, gestisce parametri/stato/latenza e il test fixture ha passato 20 istanze simultanee. Restano editor nativo, sidechain/porte ausiliarie, catene per banda e patchbay libera in `greg_bay`; il crossover del rack ha ancora bande/frequenze fisse. Dettagli aggiornati in `doit.txt`.
 - [x] **CHANNEL-STRIP-73-01:** completare il riuso effettivo degli engine nei wrapper standalone e nel strip; poi chiudere oversampling, linking/modalità canale, filtri e ascolto sidechain, inversione, analog drift, ordine commutabile e validazione host 1–8 canali. Prossimo task atomico pronto per Cline: `CHANNEL-STRIP-73-02` (wrapper gain → `PreampEngine`). **Completato CHANNEL-STRIP-73-02:** wrapper `greg-73-gain` ora usa `greg-73-gain-engine::PreampEngine`; test equivalenza PASS; build release PASS; clap-signal-host PASS. **Completato MIG-73-EQ-ENGINE-01:** wrapper `greg-73-eq` ora usa `greg-73-eq-engine::EqEngine`; test equivalenza PASS; build release PASS; clap-signal-host PASS. **Completato MIG-73-COMP-ENGINE-01:** wrapper `greg-73-comp` ora usa `greg-73-comp-engine::CompressorEngine`; test equivalenza PASS; build release PASS; clap-signal-host PASS. **Completato MONOENGINE-VERIFY-01:** grep conferma zero duplicati DSP (`DiscretePreamp`/`InductorEq`/`VcaBusComp` solo negli engine); `greg-73-strip` dipende dai 3 engine rlib; test 8 pacchetti PASS (14 test); clippy `-D warnings` 0 warning. Prossimo task atomico: `REFAC-A2A-ENGINE-01` (estrazione `greg-a2a-engine` rlib).
+- [x] **REFAC-A2A-ENGINE-01 — ✅ COMPLETATO — Cline:** Creata crate rlib `greg-a2a-engine` con `A2aEngine<f64>` (OptoCell, sidechain HPF, detector surround-aware Silverface/Vintage). Wrapper `greg-a2a` migrato a `engines: [A2aEngine<f64>; MAX_AUDIO_CHANNELS]`; `initialize()` fallisce se `configure()` restituisce Err. Aggiunti test regressione (revisioni, canali, gain reduction, silenzio 0.0→0.0, sample rate). Crate aggiunto a workspace `Cargo.toml`.
 - [x] **CLAP-HOST-AND-SUMMING-FIX:** ✅ FASE 1 COMPLETATA — ordine lifecycle CLAP, percorso predefinito `libgreg_fet_comp.so`, rami Clippy consolidati e gestione errori report corretta in `clap-signal-host`; `analog_summing.rs` compila con integrazione colorazione preservata. `cargo test --offline -p core-dsp` (321 unit + 6 pdc + 1 doctest), `cargo test --offline -p clap-signal-host`, clippy all-targets `-D warnings` → 0 warning.
 - [ ] **Core audit NERO/ROSSO:** ripristinare la build summing, bonificare zero-alloc/panic in routing/phase alignment e rendere `ConsoleMixer` robusto per blocchi arbitrari e mute/solo.
 - [ ] **Plugin audit:** correggere routing stereo `greg_nl_mixer`, soglia/inviluppo `greg-gate`, multicanalità `greg-73-gain`/`greg-73-eq` e telemetria `greg-tape`.

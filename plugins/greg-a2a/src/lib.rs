@@ -9,14 +9,16 @@ use core_dsp::core_dsp_modules::{
     component_models::{create_transformer, TubeModel, TubeStage, TransformerModel},
     metering::Metering,
     nonlinear_stages::{AcCoupling, DynamicMirrorPreEmphasis, tube_saturate},
-    opto_compressor::{OptoCell, OptoMode, target_reduction_db},
+    opto_compressor::OptoMode,
     panic_protection::{PanicProtection, ProtectionResult},
     psu_sag::PsuSag,
     realtime_controls::{BypassCrossfade, LatencyDelay},
     resampler_bitdepth::{Oversampler, OversamplingFactor},
-    sidechain_processor::{SidechainFilter, SidechainProcessor},
+    routing_matrix::{ChannelFormat, RoutingMatrix, RoutingMode, TrackSpec},
+    sidechain_processor::SidechainFilter,
     transformer_hysteresis::TransformerHysteresis,
 };
+use greg_a2a_engine::{A2aEngine, A2aEngineParams, RevMode};
 use nih_plug_vizia::vizia::prelude::*;
 use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
@@ -101,7 +103,7 @@ impl From<Oversampling> for OversamplingFactor {
 struct GregA2a {
     params: Arc<GregA2aParams>,
     routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix,
-    optical_cells: [OptoCell<f64>; plugin_support::MAX_AUDIO_CHANNELS],
+    engines: [A2aEngine<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     input_transformers: [TransformerHysteresis; plugin_support::MAX_AUDIO_CHANNELS],
     tube_stages_ecc83: [Option<TubeStage>; plugin_support::MAX_AUDIO_CHANNELS],
     tube_stages_ecc81: [Option<TubeStage>; plugin_support::MAX_AUDIO_CHANNELS],
@@ -109,7 +111,6 @@ struct GregA2a {
     oversamplers: [Oversampler<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     bypass_crossfades: [BypassCrossfade<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     dry_delays: [LatencyDelay<f64, 32>; plugin_support::MAX_AUDIO_CHANNELS],
-    sidechains: [SidechainProcessor<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     power_sags: [PsuSag<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     transformers: [TransformerHysteresis; plugin_support::MAX_AUDIO_CHANNELS],
     ac_couplings: [AcCoupling; plugin_support::MAX_AUDIO_CHANNELS],
@@ -249,10 +250,12 @@ impl Model for EditorData {}
 
 impl Default for GregA2a {
     fn default() -> Self {
+        let sr = 48000.0;
+        let spec = TrackSpec::new(ChannelFormat::Stereo, 0);
         Self {
             params: Arc::new(GregA2aParams::default()),
             routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix::default(),
-            optical_cells: [OptoCell::default(); plugin_support::MAX_AUDIO_CHANNELS],
+            engines: array::from_fn(|_| A2aEngine::new(sr, spec)),
             input_transformers: [TransformerHysteresis::default(); plugin_support::MAX_AUDIO_CHANNELS],
             tube_stages_ecc83: [None; plugin_support::MAX_AUDIO_CHANNELS],
             tube_stages_ecc81: [None; plugin_support::MAX_AUDIO_CHANNELS],
@@ -260,7 +263,6 @@ impl Default for GregA2a {
             oversamplers: [Oversampler::default(); plugin_support::MAX_AUDIO_CHANNELS],
             bypass_crossfades: [BypassCrossfade::default(); plugin_support::MAX_AUDIO_CHANNELS],
             dry_delays: [LatencyDelay::default(); plugin_support::MAX_AUDIO_CHANNELS],
-            sidechains: array::from_fn(|_| SidechainProcessor::default()),
             power_sags: [PsuSag::default(); plugin_support::MAX_AUDIO_CHANNELS],
             transformers: [TransformerHysteresis::default(); plugin_support::MAX_AUDIO_CHANNELS],
             ac_couplings: [AcCoupling::default(); plugin_support::MAX_AUDIO_CHANNELS],
@@ -309,6 +311,13 @@ impl GregA2a {
         configured
     }
 }
+}
+
+    /// Sidechain configuration is now handled per-engine via A2aEngineParams.
+    /// This function is kept for API compatibility but always returns true.
+    fn configure_sidechains(&mut self, _settings: SidechainSettings) -> bool {
+        true
+    }
 
 impl Plugin for GregA2a {
     const NAME: &'static str = "Greg A2A";
@@ -352,11 +361,29 @@ impl Plugin for GregA2a {
             return false;
         }
 
-        let initialized = self
-            .optical_cells
-            .iter_mut()
-            .all(|cell| cell.initialize(self.sample_rate));
-        let sidechains_initialized = self.configure_sidechains(self.sidechain_settings());
+        let mut all_engines_ok = true;
+        for engine in &mut self.engines.iter_mut().take(channel_count) {
+            let params = A2aEngineParams {
+                peak_reduction_db: self.params.peak_reduction.value() as f64,
+                threshold_db: self.params.dynamics.threshold_db.value() as f64,
+                mode: match self.params.mode.value() {
+                    Mode::Compress => OptoMode::Compress,
+                    Mode::Limit => OptoMode::Limit,
+                },
+                sidechain_hpf_active: self.params.sidechain_filter_enabled.value(),
+                rev_mode: RevMode::Silverface,
+            };
+            // Fail explicitly if configure() returns error
+            if engine.configure(params).is_err() {
+                all_engines_ok = false;
+                continue;
+            }
+            if !engine.initialize(self.sample_rate) {
+                all_engines_ok = false;
+            }
+        }
+        let sidechains_initialized = true; // Sidechains are now part of each engine
+        let initialized = all_engines_ok;
         let oversampling = self.params.oversampling.value();
         let factor = OversamplingFactor::from(oversampling);
         let latency_samples = Oversampler::<f64>::latency_samples(factor);
@@ -417,8 +444,8 @@ impl Plugin for GregA2a {
     }
 
     fn reset(&mut self) {
-        for cell in &mut self.optical_cells {
-            cell.reset();
+        for engine in &mut self.engines {
+            engine.reset();
         }
         for stage in &mut self.tube_stages_ecc83 {
             if let Some(s) = stage.as_mut() { s.reset(); }

@@ -1550,10 +1550,19 @@ name = "greg-a2a"
 version = "0.1.0"
 dependencies = [
  "core-dsp",
+ "greg-a2a-engine",
  "greg_gui_core",
  "nih_plug",
  "nih_plug_vizia",
  "plugin-support",
+]
+
+[[package]]
+name = "greg-a2a-engine"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+ "num-traits",
 ]
 
 [[package]]

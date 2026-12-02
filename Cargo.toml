@@ -13,6 +13,7 @@ members = [
     "plugin-support",
     "plugins/greg-a2a",
     "plugins/greg-a3a",
+    "plugins/greg-a2a-engine",
     "plugins/greg-child",
     "plugins/greg-bus-comp",
     "plugins/greg-gate",
