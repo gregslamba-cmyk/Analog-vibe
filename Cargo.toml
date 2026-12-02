@@ -29,6 +29,7 @@ members = [
     "plugins/greg_fet_comp",
     "plugins/greg-fet-comp-engine",
     "plugins/greg-plugtec",
+    "plugins/greg-plugtec-engine",
     "crates/greg_gui_core",
     "crates/greg_plugin_host",
     "tools/clap-signal-host",

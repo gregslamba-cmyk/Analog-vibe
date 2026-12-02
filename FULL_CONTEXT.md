@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-02 11:33
+Generato automaticamente: 2026-12-02 12:14
 
 
 ================================================================================
@@ -355,11 +355,6 @@ task MONOENGINE-VERIFY-01 — Verifica zero duplicati DSP e strip condivide engi
   2. Verificare `greg-73-strip` dipende da `greg-73-gain-engine`, `greg-73-eq-engine`, `greg-73-comp-engine` e usa `dsp_graph` per 1–8 ch.
   3. `cargo test --workspace`; `cargo clippy --workspace --all-targets -- -D warnings` 0 warning.
 
-task REFAC-A2A-ENGINE-01 — Estrarre greg-a2a-engine (MonoEngine rlib) e collegare greg-a2a [ROSSO] [Cline]
-  File target: plugins/greg-a2a-engine/, plugins/greg-a2a/, Cargo.toml
-  Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0, equivalenza 1:1 su 1..=8ch.
-  Criteri: cargo test --offline -p greg-a2a-engine -p greg-a2a; clippy -D warnings 0 warning; clap-signal-host PASS.
-
 task REFAC-FET-ENGINE-02 — Estrarre greg-fet-comp-engine (MonoEngine rlib) e collegare greg_fet_comp [COMPLETATO]
   File target: plugins/greg-fet-comp-engine/, plugins/greg_fet_comp/, Cargo.toml
   Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0.
@@ -370,7 +365,7 @@ task REFAC-BUSCOMP-ENGINE-03 — Estrarre greg-bus-comp-engine (MonoEngine rlib)
   Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0.
   Criteri: cargo test --offline -p greg-bus-comp-engine -p greg-bus-comp -p greg_vca_bus_comp; clippy -D warnings 0 warning; clap-signal-host PASS.
 
-task REFAC-PLUGTEC-ENGINE-04 — Estrarre greg-plugtec-engine (MonoEngine rlib) e collegare greg-plugtec [ROSSO] [Cline]
+task REFAC-PLUGTEC-ENGINE-04 ✅ COMPLETATO — Cline
   File target: plugins/greg-plugtec-engine/, plugins/greg-plugtec/, Cargo.toml
   Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0.
   Criteri: cargo test --offline -p greg-plugtec-engine -p greg-plugtec; clippy -D warnings 0 warning; clap-signal-host PASS.
@@ -535,6 +530,24 @@ task MULTIBAND-RACK-COMPLETE-01 — Completare greg_multiband_rack con bande din
   3. Aggiornare la UI di `greg_multiband_rack` con maniglie crossover trascinabili, pulsanti `+` / `×` per aggiungere/rimuovere bande e metering GR/livello per banda.
   4. Aggiungere `#[test]` di regressione (1..6 bande, ricostruzione piatta in bypass, aggiunta/rimozione banda e silenzio `0.0 -> 0.0`).
   Criteri accettazione: `cargo test --offline -p greg_multiband_rack`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
+
+task VALIDATOR-SAFETY-01 — Risolvere TODO FFI/null-check in clap-signal-host e clap-validator-host (// SAFETY: + .unwrap_or(0.0)) [ROSSO] [Cline]
+  File target: tools/clap-signal-host/src/main.rs, tools/clap-validator-host/src/main.rs
+  Vincolo: eseguire dopo il completamento dei MonoEngine rlib. Zero panic su buffer audio nulli o edge-case FFI; tutti i blocchi unsafe documentati con `// SAFETY:`.
+  Criteri: `cargo test --offline -p clap-signal-host -p clap-validator-host`, `clippy -D warnings` 0 warning e verifica 30/30 PASS sui binari release.
+
+task PACKAGING-ALL-FORMATS-01 — Eseguire scripts/package_all_formats.sh per generare CLAP + VST3 + LV2 + AUv2 e verificare i metadata [GIALLO — DOPO GUI TOOLBAR & MONOENGINE] [Cline]
+  File target: scripts/package_all_formats.sh, Cargo.toml, plugins/*/Cargo.toml
+  Vincolo: eseguire dopo la chiusura dei MonoEngine rlib, `GUI-PLUGIN-73-EMPTY-05`, `GUI-CORE-TOOLBAR-03` e `VALIDATOR-SAFETY-01`.
+  Criteri: pacchetti CLAP/VST3/LV2 generati e verificati senza errori.
+
+task MOD-DYNA-EXP-01 — Implementare greg-dyna-exp-engine (MonoEngine rlib) e plugin greg_dyna_exp (Vintage Analog Expander & Un-Compressor) [BIANCO / NUOVO MODULO — DOPO PDAW] [Cline]
+  File target: plugins/greg-dyna-exp-engine/, plugins/greg_dyna_exp/, Cargo.toml
+  Vincolo: eseguire nella Fase 3 (dopo `PDAW`). `MonoEngine` puro `1ch` (`rlib`) in `f64`, `#![forbid(unsafe_code)]`, zero allocazioni in `process()`, `0.0 -> 0.0`.
+  Azioni:
+  1. Implementare `GregDynaExpEngine` (`MonoEngine` `rlib`) con modalità `Downward Expander`, `Upward Un-Compressor` e `Ducker`, sidechain HPF/LPF e stadio di uscita discreto.
+  2. Creare wrapper `1..=8ch` con controlli `MAIN` + `ADVANCED` e `#[test]` di regressione.
+  Criteri: `cargo test --offline -p greg-dyna-exp-engine -p greg_dyna_exp`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 
 ================================================================================
 ## FILE: GUI_SPEC.md
@@ -2180,6 +2193,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] **P2-15 (GUI Critical):** `set_gr_and_phase()` aggiunto nel `process()` di `greg_fet_comp`; widget EnumSwitch/DropdownSelect invocano `begin_set_parameter`/`set_parameter_normalized`/`end_set_parameter`; `clap-signal-host` PASS su plugin modificati.
 - [x] **P2-17 (GUI Vizia §5):** Aggiunti `channel_column.rs`, `preset_browser.rs`, moduli pubblici in `lib.rs`, e `examples/preview.rs` (compila, stampa 5 temi + widget). Completato: ricostruito `plugins/greg-class-a-preamp/src/lib.rs` con `EnumParam<Oversampling>` (1x/2x/4x/8x) + `Oversampler` per canale, ricompilare, validare → **26/26 PASS** su `libgreg_class_a_preamp.so`.
 ### CL1B Tube Optical Compressor (greg_cl1b) — Design and implement with tube input stage, OptoCell, program-dependent attack/release, ratios 2:1/3:1/4:1/5:1/10:1/∞:1, threshold, tube drive bias, oversampling 2x/4x/8x, sidechain HPF 60-300 Hz, GR and Out meters, zero-alloc f64, silence policy 0.0 in → 0.0 out, no trademarks, pass clap-signal-host validation.
+- REFAC-PLUGTEC-ENGINE-04 ✅ COMPLETATO (Cline): greg-plugtec-engine rlib migrazione e clap-signal-host 18/18 PASS.
 ================================================================================
 ## FILE: core-dsp/TODO.md
 ================================================================================

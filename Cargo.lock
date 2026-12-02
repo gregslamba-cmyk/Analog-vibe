@@ -1692,6 +1692,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "greg-plugtec-engine"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+]
+
+[[package]]
 name = "greg-space"
 version = "0.1.0"
 dependencies = [
