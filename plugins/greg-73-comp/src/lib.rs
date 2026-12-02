@@ -16,13 +16,13 @@
 use std::{array, sync::Arc};
 
 use core_dsp::core_dsp_modules::{
-    bus_comp::{self, VcaBusComp},
     metering::Metering,
     panic_protection::{PanicProtection, ProtectionResult},
     realtime_controls::{BypassCrossfade, LatencyDelay},
     resampler_bitdepth::{Oversampler, OversamplingFactor},
     routing_matrix::{RoutingMatrix, RoutingMode},
 };
+use greg_73_comp_engine::{CompressorEngine, CompressorParameters};
 use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
@@ -106,7 +106,7 @@ use core_dsp::core_dsp_modules::plugin_export::{VENDOR, URL, EMAIL};
 struct GregNeveComp {
     params: Arc<GregNeveCompParams>,
     routing_matrix: RoutingMatrix,
-    comps: [VcaBusComp; plugin_support::MAX_AUDIO_CHANNELS],
+    comps: [CompressorEngine; plugin_support::MAX_AUDIO_CHANNELS],
     bypass_crossfades: [BypassCrossfade<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     oversamplers: [Oversampler<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     dry_delays: [LatencyDelay<f64, 32>; plugin_support::MAX_AUDIO_CHANNELS],
@@ -124,7 +124,7 @@ impl Default for GregNeveComp {
         Self {
             params: Arc::new(GregNeveCompParams::default()),
             routing_matrix: RoutingMatrix::default(),
-            comps: array::from_fn(|_| VcaBusComp::new(sr)),
+            comps: array::from_fn(|_| CompressorEngine::new(sr)),
             bypass_crossfades: [BypassCrossfade::default(); plugin_support::MAX_AUDIO_CHANNELS],
             oversamplers: [Oversampler::default(); plugin_support::MAX_AUDIO_CHANNELS],
             dry_delays: [LatencyDelay::default(); plugin_support::MAX_AUDIO_CHANNELS],
@@ -140,18 +140,16 @@ impl Default for GregNeveComp {
 
 impl GregNeveComp {
     fn recompute_comp(&mut self) {
-        let threshold = self.params.threshold_db.value();
-        let ratio = self.params.ratio.value();
-        let attack = self.params.attack_ms.value();
-        let release = self.params.release_ms.value();
-        let drive = self.params.vca_drive.value();
+        let params = CompressorParameters {
+            threshold_db: self.params.threshold_db.value() as f64,
+            ratio: self.params.ratio.value() as f64,
+            attack_ms: self.params.attack_ms.value() as f64,
+            release_ms: self.params.release_ms.value() as f64,
+            vca_drive: self.params.vca_drive.value() as f64,
+            sidechain_hpf_hz: 80.0,
+        };
         for comp in &mut self.comps {
-            bus_comp::set_threshold_db(comp, threshold as f64);
-            bus_comp::set_ratio(comp, ratio as f64);
-            bus_comp::set_attack_ms(comp, attack as f64);
-            bus_comp::set_release_ms(comp, release as f64);
-            bus_comp::set_input_imu(comp, drive as f64);
-            bus_comp::set_output_imu(comp, drive as f64);
+            comp.set_parameters(params);
         }
     }
 }
@@ -173,7 +171,21 @@ impl Plugin for GregNeveComp {
     fn initialize(&mut self, audio_io_layout: &AudioIOLayout, buffer_config: &BufferConfig, _context: &mut impl InitContext<Self>) -> bool {
         let Some(cc) = audio_io_layout.main_input_channels.map(|c| c.get() as usize) else { return false; };
         if !self.routing_matrix.configure(cc, RoutingMode::Multichannel) { return false; };
-        for comp in &mut self.comps { comp.configure(buffer_config.sample_rate as f64); }
+        for comp in &mut self.comps {
+            if !comp.configure(buffer_config.sample_rate as f64) { return false; }
+        }
+        // Apply current plugin parameters to each compressor engine
+        let params = CompressorParameters {
+            threshold_db: self.params.threshold_db.value() as f64,
+            ratio: self.params.ratio.value() as f64,
+            attack_ms: self.params.attack_ms.value() as f64,
+            release_ms: self.params.release_ms.value() as f64,
+            vca_drive: self.params.vca_drive.value() as f64,
+            sidechain_hpf_hz: 80.0,
+        };
+        for comp in &mut self.comps {
+            comp.set_parameters(params);
+        }
         self.recompute_comp();
 
         let oversampling = self.params.oversampling.value();
@@ -195,6 +207,7 @@ impl Plugin for GregNeveComp {
         for cf in &mut self.bypass_crossfades { cf.set_bypassed(self.last_bypassed, 0); }
         for comp in &mut self.comps { comp.reset(); }
         for delay in &mut self.dry_delays { delay.reset(); }
+        for comp in &mut self.comps { comp.reset(); }
     }
 
     fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
@@ -274,7 +287,7 @@ fn process(&mut self, buffer: &mut Buffer, _aux: &mut AuxiliaryBuffers, _ctx: &m
             for (channel, sample) in frame.iter_mut().enumerate() {
                 let input = if sample.is_finite() { *sample } else { 0.0 };
                 let xl = if invert_left && channel == 0 { -input } else { input };
-                let wet = bus_comp::process(&mut self.comps[channel], xl as f64);
+                let wet = self.comps[channel].process(xl as f64);
                 let dry = self.dry_delays[channel].process(if invert_left && channel == 0 { -input } else { input } as f64);
                 *sample = finite(self.bypass_crossfades[channel].process(dry, wet) as f32);
                 self.metering.record_sample(input, *sample, 0.0);

@@ -19,11 +19,11 @@ use std::{sync::Arc, sync::atomic::Ordering};
 use core_dsp::core_dsp_modules::{
     metering::Metering,
     panic_protection::{PanicProtection, ProtectionResult},
-    preamp_discrete::DiscretePreamp,
     realtime_controls::{BypassCrossfade, LatencyDelay},
     resampler_bitdepth::{Oversampler, OversamplingFactor},
     routing_matrix::{RoutingMatrix, RoutingMode},
 };
+use greg_73_gain_engine::{PreampEngine, PreampRevision};
 use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
@@ -127,8 +127,8 @@ struct GregNeveGain {
     bypass_crossfades: [BypassCrossfade<f32>; 2],
     dry_delays: [LatencyDelay<f64, 32>; 2],
     oversamplers: [Oversampler<f64>; 2],
-    preamp_l: DiscretePreamp,
-    preamp_r: DiscretePreamp,
+    preamp_l: PreampEngine,
+    preamp_r: PreampEngine,
     last_bypassed: bool,
     last_oversampling: Oversampling,
     bypass_ramp_samples: u32,
@@ -147,8 +147,8 @@ impl Default for GregNeveGain {
             bypass_crossfades: [BypassCrossfade::default(); 2],
             dry_delays: [LatencyDelay::default(); 2],
             oversamplers: [Oversampler::default(); 2],
-            preamp_l: DiscretePreamp::new(sr),
-            preamp_r: DiscretePreamp::new(sr),
+            preamp_l: PreampEngine::new(sr),
+            preamp_r: PreampEngine::new(sr),
             last_bypassed: true,
             last_oversampling: Oversampling::X1,
             bypass_ramp_samples: (sr * 0.005) as u32,
@@ -247,9 +247,9 @@ impl Plugin for GregNeveGain {
         let valve_drive = self.params.valve_drive.value() as f64;
         let output_level_db = self.params.output_level_db.value() as f64;
         let version = self.params.version.value();
-        let (in_imu, out_imu) = match version { PreampVersion::V73 => (0.45, 0.45), PreampVersion::V81 => (0.55, 0.55) };
-        self.preamp_l.set_input_imu(in_imu); self.preamp_l.set_output_imu(out_imu);
-        self.preamp_r.set_input_imu(in_imu); self.preamp_r.set_output_imu(out_imu);
+        let revision = match version { PreampVersion::V73 => PreampRevision::Rev73, PreampVersion::V81 => PreampRevision::Rev81 };
+        self.preamp_l.set_revision(revision);
+        self.preamp_r.set_revision(revision);
         let stereo = self.params.channel_setup.channel_setup.value() == ChannelSetup::Stereo;
         self.metering.begin_block();
         let protection_result = self.panic_protection.run(|| {

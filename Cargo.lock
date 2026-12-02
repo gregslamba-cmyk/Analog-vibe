@@ -1472,6 +1472,7 @@ name = "greg-73-comp"
 version = "0.1.0"
 dependencies = [
  "core-dsp",
+ "greg-73-comp-engine",
  "greg_gui_core",
  "nih_plug",
  "plugin-support",
@@ -1489,6 +1490,7 @@ name = "greg-73-eq"
 version = "0.1.0"
 dependencies = [
  "core-dsp",
+ "greg-73-eq-engine",
  "greg_gui_core",
  "nih_plug",
  "plugin-support",
@@ -1506,6 +1508,7 @@ name = "greg-73-gain"
 version = "0.1.0"
 dependencies = [
  "core-dsp",
+ "greg-73-gain-engine",
  "greg_gui_core",
  "nih_plug",
  "plugin-support",

@@ -1,3 +1,14 @@
+## MAPPA UFFICIALE DEI FILE (SINGLE SOURCE OF TRUTH — LINK ESATTI)
+Leggere **SOLO** questi file canonici. È **vietato** leggere o fare riferimento a `docs/archive/` o `docs/DONE_ARCHIVE.md`:
+- **Architettura & Contratti (`MonoEngine` / `ToolEngine` / `dsp_graph`):** `ARCHITECTURE.md`
+- **Specifiche Ingegneristiche, Standard Canali (`1..=8ch`) & Parametri Obbligatori:** `vcinst.md`
+- **Inventario Master Completo dei Plugin & Moduli:** `docs/PLUGIN_CATALOG.md`
+- **Divisione Parametri `MAIN` vs `ADVANCED`:** `docs/PARAM_MAIN_ADVANCED_SPEC.md` e `docs/main_advanced_mapping.md`
+- **Design System & Regole Grafiche Vizia (`greg_gui_core`):** `GUI_SPEC.md` e `GUI_DESIGN_SYSTEM.md`
+- **Coda Task Aperti:** `doit.txt`
+- **Stato Corrente & Storico Sessioni:** `STATE.md` e `ROADMAP.md`
+- **Visione DAW Futura (solo consultazione):** `docs/FUTURE_AI_DAW_VISION.md`
+
 # AGENTS.md — Protocollo Operativo Analog-Vibe
 
 ## 1. Ruoli e gerarchia

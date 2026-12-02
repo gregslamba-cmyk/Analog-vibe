@@ -16,13 +16,13 @@
 use std::{sync::Arc, sync::atomic::Ordering};
 
 use core_dsp::core_dsp_modules::{
-    inductor_eq::InductorEq,
     metering::Metering,
     panic_protection::{PanicProtection, ProtectionResult},
     realtime_controls::{BypassCrossfade, LatencyDelay},
     resampler_bitdepth::{Oversampler, OversamplingFactor},
     routing_matrix::{RoutingMatrix, RoutingMode},
 };
+use greg_73_eq_engine::{EqEngine, EqParameters, EqRevision};
 use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
@@ -36,17 +36,16 @@ struct EditorData {
 
 impl Model for EditorData {}
 
-#[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
+#[derive(Enum, Debug, PartialEq, Eq, Clone, Copy, Default)]
 enum EqVersion {
     #[id = "v73"]
     #[name = "Rev 73"]
+    #[default]
     V73,
     #[id = "v81"]
     #[name = "Rev 81"]
     V81,
 }
-
-impl Default for EqVersion { fn default() -> Self { EqVersion::V73 } }
 
 #[derive(Params)]
 struct GregNeveEqParams {
@@ -74,10 +73,11 @@ struct GregNeveEqParams {
     channel_setup: CommonChannelParams,
 }
 
-#[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
+#[derive(Enum, Debug, PartialEq, Eq, Clone, Copy, Default)]
 enum Oversampling {
     #[id = "1x"]
     #[name = "1x"]
+    #[default]
     X1,
     #[id = "2x"]
     #[name = "2x"]
@@ -89,8 +89,6 @@ enum Oversampling {
     #[name = "8x"]
     X8,
 }
-
-impl Default for Oversampling { fn default() -> Self { Oversampling::X1 } }
 
 impl From<Oversampling> for OversamplingFactor {
     fn from(value: Oversampling) -> Self {
@@ -127,9 +125,10 @@ struct GregNeveEq {
     bypass_crossfades: [BypassCrossfade<f32>; 2],
     dry_delays: [LatencyDelay<f64, 32>; 2],
     oversamplers: [Oversampler<f64>; 2],
-    eq_l: InductorEq,
-    eq_r: InductorEq,
+    eq_l: EqEngine,
+    eq_r: EqEngine,
     last_bypassed: bool,
+    last_eq_parameters: EqParameters,
     last_oversampling: Oversampling,
     bypass_ramp_samples: u32,
     metering: Metering,
@@ -147,10 +146,11 @@ impl Default for GregNeveEq {
             bypass_crossfades: [BypassCrossfade::default(); 2],
             dry_delays: [LatencyDelay::default(); 2],
             oversamplers: [Oversampler::default(); 2],
-            eq_l: InductorEq::new(sr),
-            eq_r: InductorEq::new(sr),
+            eq_l: EqEngine::new(sr),
+            eq_r: EqEngine::new(sr),
             last_bypassed: true,
             last_oversampling: Oversampling::X1,
+            last_eq_parameters: EqParameters::default(),
             bypass_ramp_samples: (sr * 0.005) as u32,
             metering: Metering::default(),
             panic_protection: PanicProtection::default(),
@@ -182,8 +182,7 @@ impl Plugin for GregNeveEq {
         self.last_bypassed = self.params.bypass.value();
         let stereo = self.params.channel_setup.channel_setup.value() == ChannelSetup::Stereo;
         self.routing_matrix.configure(2, if stereo { RoutingMode::Stereo } else { RoutingMode::Mono });
-        let _ = self.eq_l.configure(sr);
-        let _ = self.eq_r.configure(sr);
+        if !self.eq_l.configure(sr) || !self.eq_r.configure(sr) { return false; }
 
         self.last_oversampling = self.params.oversampling.value();
         let factor = OversamplingFactor::from(self.last_oversampling);
@@ -249,24 +248,22 @@ impl Plugin for GregNeveEq {
         let mid_q = self.params.mid_q.value() as f64;
         let version = self.params.version.value();
         
-        // Configure EQ bands based on revision
-        match version {
-            EqVersion::V73 => {
-                self.eq_l.set_lf_shelf(80.0, low_gain);
-                self.eq_l.set_mf_bell(mid_freq, mid_gain, mid_q);
-                self.eq_l.set_hf_shelf(high_gain);
-                self.eq_r.set_lf_shelf(80.0, low_gain);
-                self.eq_r.set_mf_bell(mid_freq, mid_gain, mid_q);
-                self.eq_r.set_hf_shelf(high_gain);
-            }
-            EqVersion::V81 => {
-                self.eq_l.set_lf_shelf(100.0, low_gain);
-                self.eq_l.set_mf_bell(mid_freq, mid_gain, mid_q);
-                self.eq_l.set_hf_shelf(high_gain);
-                self.eq_r.set_lf_shelf(100.0, low_gain);
-                self.eq_r.set_mf_bell(mid_freq, mid_gain, mid_q);
-                self.eq_r.set_hf_shelf(high_gain);
-            }
+        // Configure EQ using engine parameters (applied once when changed)
+        let revision = match version { EqVersion::V73 => EqRevision::Rev73, EqVersion::V81 => EqRevision::Rev81 };
+        let params = EqParameters {
+            revision,
+            hpf_freq_hz: 0.0,
+            low_freq_hz: 0.0,
+            low_gain_db: low_gain,
+            mid_freq_hz: mid_freq,
+            mid_gain_db: mid_gain,
+            mid_q,
+            high_gain_db: high_gain,
+        };
+        if self.last_eq_parameters != params {
+            self.eq_l.set_parameters(params);
+            self.eq_r.set_parameters(params);
+            self.last_eq_parameters = params;
         }
         
         let stereo = self.params.channel_setup.channel_setup.value() == ChannelSetup::Stereo;

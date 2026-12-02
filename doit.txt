@@ -3,7 +3,23 @@
 # Ordine: NERO/ROSSO prima di tutto. Uno alla volta, atomico.
 # ============================================
 
-task CHANNEL-STRIP-73-02 — Migrare wrapper greg-73-gain a greg-73-gain-engine rlib [ROSSO] [Cline]
+task CORE-TOOL-ENGINE-01 — ToolEvent / FixedEventBuffer / ToolEngine / ToolGraphNode in dsp_graph [VERDE] [Cline]
+  Dipendenza: nessuna.
+  File target: core-dsp/src/core_dsp_modules/dsp_graph.rs, core-dsp/src/lib.rs.
+  Obiettivo: definire ToolEvent (NoteOn, NoteOff, ControlChange, PitchBend, Trigger, ParamMod con sample_offset: u32), FixedEventBuffer<const N: usize> capacità statica pre-allocata (zero Vec/allocazioni heap), trait ToolEngine (#![forbid(unsafe_code)], f64, zero alloc in process_events()), ri-esportarli pubblicamente in core-dsp. Aggiungere adattatore ToolGraphNode compatibile con CompiledAudioGraph per collegare moduli ToolEngine nel grafo insieme ai MonoEngine. Aggiungere almeno 3 #[test] regressione (invio/inoltro NoteOn e ControlChange con offset sample-accurate, comportamento a buffer pieno senza panic, buffer vuoto / zero eventi spuri a riposo).
+  Azioni:
+  1. Definire ToolEvent enum con varianti NoteOn, NoteOff, ControlChange, PitchBend, Trigger, ParamMod (tutte con sample_offset: u32).
+  2. Definire FixedEventBuffer<const N: usize> con array fisso [ToolEvent; N] e length tracciato, metodi push, clear, iter, is_full, is_empty.
+  3. Definire trait ToolEngine: initialize(sample_rate: f64, max_block_size: usize), reset(), process_events(events: &FixedEventBuffer<N>, num_samples: usize) -> Result<(), ToolEngineError>, process_audio(inputs: &[&[f64]], outputs: &mut [&mut [f64]], num_channels: usize, num_samples: usize).
+  4. Definire ToolEngineError enum per errori non panici.
+  5. Aggiungere struct ToolGraphNode che implementa DspGraphNode e incapsula un Box<dyn ToolEngine + Send>, delegando process_node e gestendo FixedEventBuffer interno.
+  6. Ri-esportare ToolEvent, FixedEventBuffer, ToolEngine, ToolEngineError, ToolGraphNode in core_dsp_modules.rs e lib.rs.
+  7. Aggiungere 3+ test regressione in dsp_graph.rs modulo tests.
+  8. Verifica cargo test --offline -p core-dsp e cargo clippy --offline -p core-dsp --all-targets -- -D warnings (0 warning).
+  Criteri: test PASS, clippy 0 warning, build release PASS.
+
+
+task CHANNEL-STRIP-73-02 — Migrare wrapper greg-73-gain a greg-73-gain-engine rlib [COMPLETATO] [Cline]
   Dipendenza: CHANNEL-STRIP-73-01 (engine rlib già creato).
   File target: plugins/greg-73-gain/Cargo.toml, plugins/greg-73-gain/src/lib.rs.
   Obiettivo: il wrapper standalone usi `greg-73-gain-engine::PreampEngine` invece di `DiscretePreamp` diretto, eliminando la doppia implementazione del preamp.
@@ -15,7 +31,7 @@ task CHANNEL-STRIP-73-02 — Migrare wrapper greg-73-gain a greg-73-gain-engine 
   5. Test equivalenza sequenza campioni standalone vs engine per entrambe le revisioni; test stato indipendente/reset canali; test wet != 0.
   6. `cargo test --offline -p greg-73-gain-engine -p greg-73-gain`; clippy `-D warnings`; build release; `clap-signal-host` sul binario aggiornato.
 
-task MIG-73-EQ-ENGINE-01 — Migrare wrapper greg-73-eq a greg-73-eq-engine rlib [ROSSO] [Cline]
+task MIG-73-EQ-ENGINE-01 — Migrare wrapper greg-73-eq a greg-73-eq-engine rlib [COMPLETATO] [Cline]
   Dipendenza: CHANNEL-STRIP-73-02.
   File target: plugins/greg-73-eq/Cargo.toml, plugins/greg-73-eq/src/lib.rs.
   Obiettivo: il wrapper standalone usi `greg-73-eq-engine::EqEngine` invece di `inductor_eq` diretto, eliminando la doppia implementazione EQ a induttori.
@@ -27,7 +43,7 @@ task MIG-73-EQ-ENGINE-01 — Migrare wrapper greg-73-eq a greg-73-eq-engine rlib
   5. Test equivalenza sequenza campioni standalone vs engine per entrambi i tipi di EQ; test stato indipendente/reset canali.
   6. `cargo test --offline -p greg-73-eq-engine -p greg-73-eq`; clippy `-D warnings`; build release; `clap-signal-host` sul binario aggiornato.
 
-task MIG-73-COMP-ENGINE-01 — Migrare wrapper greg-73-comp a greg-73-comp-engine rlib [ROSSO] [Cline]
+task MIG-73-COMP-ENGINE-01 — Migrare wrapper greg-73-comp a greg-73-comp-engine rlib [COMPLETATO] [Cline]
   Dipendenza: MIG-73-EQ-ENGINE-01.
   File target: plugins/greg-73-comp/Cargo.toml, plugins/greg-73-comp/src/lib.rs.
   Obiettivo: il wrapper standalone usi `greg-73-comp-engine::CompEngine` invece di `VcaBusComp` diretto, eliminando la doppia implementazione compressore VCA.
@@ -43,12 +59,46 @@ task MIG-73-COMP-ENGINE-01 — Migrare wrapper greg-73-comp a greg-73-comp-engin
 # IN ATTESA — eseguire solo dopo chiusura del batch monoengine sopra
 # ============================================
 
-task MONOENGINE-VERIFY-01 — Verifica zero duplicati DSP e strip condivide engine [ROSSO] [Cline]
+task MONOENGINE-VERIFY-01 — Verifica zero duplicati DSP e strip condivide engine [✅ COMPLETADO — Cline]
   Obiettivo: confermare che nessun plugin standalone mantenga una seconda implementazione di preamp/EQ/comp e che `greg-73-strip` usi gli stessi engine rlib.
   Azioni:
   1. Grep `DiscretePreamp`, `inductor_eq`, `VcaBusComp` fuori dagli engine: devono esistere solo dentro `greg-73-*-engine`.
   2. Verificare `greg-73-strip` dipende da `greg-73-gain-engine`, `greg-73-eq-engine`, `greg-73-comp-engine` e usa `dsp_graph` per 1–8 ch.
   3. `cargo test --workspace`; `cargo clippy --workspace --all-targets -- -D warnings` 0 warning.
+
+task REFAC-A2A-ENGINE-01 — Estrarre greg-a2a-engine (MonoEngine rlib) e collegare greg-a2a [ROSSO] [Cline]
+  File target: plugins/greg-a2a-engine/, plugins/greg-a2a/, Cargo.toml
+  Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0, equivalenza 1:1 su 1..=8ch.
+  Criteri: cargo test --offline -p greg-a2a-engine -p greg-a2a; clippy -D warnings 0 warning; clap-signal-host PASS.
+
+task REFAC-FET-ENGINE-02 — Estrarre greg-fet-comp-engine (MonoEngine rlib) e collegare greg_fet_comp [ROSSO] [Cline]
+  File target: plugins/greg-fet-comp-engine/, plugins/greg_fet_comp/, Cargo.toml
+  Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0.
+  Criteri: cargo test --offline -p greg-fet-comp-engine -p greg_fet_comp; clippy -D warnings 0 warning; clap-signal-host PASS.
+
+task REFAC-BUSCOMP-ENGINE-03 — Estrarre greg-bus-comp-engine (MonoEngine rlib) per greg-bus-comp e greg_vca_bus_comp [ROSSO] [Cline]
+  File target: plugins/greg-bus-comp-engine/, plugins/greg-bus-comp/, plugins/greg_vca_bus_comp/, Cargo.toml
+  Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0.
+  Criteri: cargo test --offline -p greg-bus-comp-engine -p greg-bus-comp -p greg_vca_bus_comp; clippy -D warnings 0 warning; clap-signal-host PASS.
+
+task REFAC-PLUGTEC-ENGINE-04 — Estrarre greg-plugtec-engine (MonoEngine rlib) e collegare greg-plugtec [ROSSO] [Cline]
+  File target: plugins/greg-plugtec-engine/, plugins/greg-plugtec/, Cargo.toml
+  Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0.
+  Criteri: cargo test --offline -p greg-plugtec-engine -p greg-plugtec; clippy -D warnings 0 warning; clap-signal-host PASS.
+
+task REFAC-TAPE-GATE-LIM-ENGINE-05 — Estrarre greg-tape-engine, greg-gate-engine e greg-limiter-engine (MonoEngine rlib, 1 per turno) [ROSSO] [Cline]
+  File target: plugins/greg-tape-engine/, plugins/greg-gate-engine/, plugins/greg-limiter-engine/, plugins/greg_tape/, plugins/greg-gate/, plugins/greg-limiter/, Cargo.toml
+  Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0.
+  Criteri: cargo test --offline sui nuovi engine e wrapper; clippy -D warnings 0 warning; clap-signal-host PASS.
+
+task REFAC-REMAINING-ENGINES-06 — Estrarre i MonoEngine rlib rimanenti (greg-a3a, greg-child, greg_vca_comp_160/165, greg-surgical-eq, greg_nl_ch, greg-class-a-preamp) e collegarli a greg_bay e greg_multiband_rack [ROSSO] [Cline]
+  File target: plugins/*-engine/, plugins/greg_bay/src/graph.rs, plugins/greg_multiband_rack/
+  Vincolo: 1 plugin per turno, MonoEngine 1ch (rlib) in f64, zero allocazioni in process(), 0.0 -> 0.0.
+  Criteri: cargo test --offline --workspace; clippy -D warnings 0 warning; clap-signal-host 30/30 PASS.
+
+task PDAW-CORE-INTEGRATION-01 — Chiudere integrazione PDAW sopra MonoEngine rlib, ToolEngine, console_mixer, transport_timeline e greg_plugin_host [NERO / PRIORITÀ ALTA — DOPO REFACTORING MONOENGINE] [Cline]
+  Vincolo: eseguire subito dopo il completamento dei MonoEngine rlib e dei bugfix audit; f64, zero allocazioni thread audio, PDC automatico.
+  Criteri: build release PDAW PASS, test e clippy -D warnings PASS.
 
 task OUTPUT-SUMMING-INTEGRATION — INTEGRARE ConsoleOutputColor nel master bus di ConsoleMixer e crosstalk matrix [NERO/ROSSO/BIANCO] [Sottogruppo: Core-DSP/Output-Summing]
   Descrizione: Integrare ConsoleOutputColor nel master bus di output summing (VirtualEarthSummer) e nel crosstalk matrix (AdjacentCrosstalkMatrix) dopo il summatore principale. f64 zero-alloc, NaN-safe, parametri MAIN/ADVANCED.
@@ -128,24 +178,7 @@ task GUI-CORE-TOOLBAR-03 — Toolbar e telemetria GUI [GIALLO] [Cline]
   3. Test unitari apertura/preset e sincronizzazione parametri.
   Criteri: `cargo test --offline -p greg_gui_core` PASS; clippy `-D warnings` PASS.
 
-task GUI-PATCH-CANVAS-02 — Creare widget vettoriale Vizia PatchCanvasView (nodi trascinabili e cavi Bezier) [ROSSO]
-  File target: crates/greg_gui_core/src/patch_canvas.rs, crates/greg_gui_core/src/lib.rs
-  Vincolo: modulo `< 250 righe`, `#![forbid(unsafe_code)]`, tema coerente con `ThemePalette` e `SurfaceMaterial`.
-  Azioni:
-  1. `PatchCanvasState` e `PatchCanvasView`: nodi IN, SLOT 1..4, PARALLEL SUM, OUT con pin IN a sinistra e OUT a destra.
-  2. Cavi patch curve Bézier cubiche, colori distinti per percorso principale/parallelo/M-S, cavo volante durante trascinamento.
-  3. Interazione mouse: trascinamento nodi, drag pin OUT a pin IN per creare cavi, destro su cavo/pin per scollegare, click slot per selezionare.
-  4. Almeno 3 `#[test]` su `PatchCanvasState` (cavo valido, prevenzione auto-loop/ciclo, rimozione cavo, sincronia preset topologici).
-  Criteri: `cargo test --offline -p greg_gui_core`; clippy 0 warning.
 
-task GREGBAY-UI-WIRE-03 — Integrare PatchCanvasView nell'editor di greg_bay e testare in release [✅ COMPLETATO — Cline]
-  File target: plugins/greg_bay/src/lib.rs
-  Vincolo: `std::panic::catch_unwind` nel builder GUI, zero alloc thread audio, aggiornare STATE.md/TODO.md/FULL_CONTEXT.md.
-  Azioni:
-  1. Inserire `PatchCanvasView` nell'editor `greg_bay` collegato a selettori 4 slot e `RoutingTopology`; preset -> canvas mostra cavi; drag cavo manuale -> `CustomPatch`.
-  2. `#[test]` mapping bidirezionale preset <-> cavi canvas.
-  3. `cargo build --offline --release -p greg_bay`; copia `libgreg_bay.so` -> `~/.clap/Analog-vibe/greg_bay.clap`; `clap-signal-host` PASS; git commit + subtree push (gui, dsp).
-  Criteri: `cargo test --offline -p greg_bay`; `clap-signal-host` PASS; `greg_bay.clap` installato.
 
 task V2-GRAPH-MOD-PINS-01 — Aggiungere Control/Modulation Pins per Sidechain Cross-Modulation nel grafo [BIANCO / V2-ARCH — DOPO PDAW] [Cline]
   File target: core-dsp/src/core_dsp_modules/dsp_graph.rs
@@ -184,4 +217,12 @@ task MONOENGINE-INTEGRATION-CHECK — Verifica che tutti i plugin standalone ora
 # ============================================
 # FINE BATCH MONOENGINE
 # ============================================
-CL1B-01 — Create new plugin crate greg_cl1b with tube input stage (drive_with_unity_compensation), OptoCell<T> for optical attenuation (program-dependent attack/release, two-stage release), RmsDetector + PeakDetector for sidechain level (60-300 Hz HPF via SvfHighpass), drive_with_unity_compensation for tube output stage (H2 asymmetric saturation), Oversampler for 2x/4x/8x, loudness_metering for GR and Out meters, zero-alloc f64, silence policy 0.0 in → 0.0 out, no trademarks, pass clap-signal-host validation.
+task CL1B-01 — Create new plugin crate greg_cl1b + greg-cl1b-engine (MonoEngine rlib) [BIANCO / NUOVO MODULO — DOPO PDAW] [Cline]
+  Specifica: with tube input stage (drive_with_unity_compensation), OptoCell<T> for optical attenuation (program-dependent attack/release, two-stage release), RmsDetector + PeakDetector for sidechain level (60-300 Hz HPF via SvfHighpass), drive_with_unity_compensation for tube output stage (H2 asymmetric saturation), Oversampler for 2x/4x/8x, loudness_metering for GR and Out meters, zero-alloc f64, silence policy 0.0 in → 0.0 out, no trademarks, pass clap-signal-host validation.
+task MOD-SAT-EQ-ENGINE-01 — Implementare greg-sat-eq-engine (MonoEngine rlib) e plugin greg_sat_eq (Digital-Vibe) [BIANCO / NUOVO MODULO — DOPO PDAW] [Cline]
+  File target: plugins/greg-sat-eq-engine/, plugins/greg_sat_eq/, Cargo.toml
+  Vincolo: eseguire nella Fase 3 (dopo refactoring `MonoEngine` dei plugin esistenti e chiusura `PDAW`). `MonoEngine` puro `1ch` (`rlib`) in `f64`, `#![forbid(unsafe_code)]`, zero allocazioni in `process()`, `0.0 -> 0.0`.
+  Azioni:
+  1. Implementare `GregSatEqEngine` (`MonoEngine` `rlib`) con 4–6 bande parametriche/crossover e stadio di saturazione armonica `ADAA1/ADAA2` indipendente per banda (`Drive`, `Curve: Even/Odd/SoftClip/Fold`, `Band Mix`, `Band Solo`).
+  2. Creare il wrapper multicanale `1..=8ch` `plugins/greg_sat_eq` con controlli `MAIN` + `ADVANCED`, UI vettoriale `greg_gui_core` e `#[test]` di regressione (saturazione selettiva per banda, risposta piatta a drive zero, silenzio `0.0 -> 0.0`).
+  Criteri accettazione: `cargo test --offline -p greg-sat-eq-engine -p greg_sat_eq`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
