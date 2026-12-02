@@ -41,3 +41,8 @@ Prerequisiti e verifiche
 - Per FIR, verificare che la somma delle bande ricostruisca l'ingresso ritardato della latenza dichiarata; per LR4, verificare risposta di ampiezza piatta e fase all-pass della somma senza imporre identità campione per campione.
 - Verificare anche silenzio/NaN/Inf, blocchi irregolari, sample rate e ricombinazione con catene di latenza diversa.
 - Test host: almeno 20 istanze per catena, stato indipendente tra bande, apertura/chiusura dell'editor nativo e salvataggio/ripristino della configurazione.
+
+=== SPECIFICA AGGIUNTIVA: BANDE DINAMICHE AGGIUNGIBILI / RIMOVIBILI (1..=6 BANDE) ===
+- Numero di bande dinamico da 1 a 6 (`active_bands: 1..=6`, default 4), pre-allocato staticamente in `initialize()` (zero allocazioni nel thread audio).
+- Aggiunta banda (`+` / doppio clic sulla barra crossover) e rimozione banda (`×` / tasto destro) con riordino automatico delle frequenze di split (`f_0 < f_1 < ...`) e somma ricostruita piatta phase-coherent.
+- Ogni banda attiva ospita un `MonoEngine` (`rlib`) o un plugin esterno via `greg_plugin_host` con PDC automatico inter-banda, `Solo`, `Mute`, `Bypass` e `Band Gain`.

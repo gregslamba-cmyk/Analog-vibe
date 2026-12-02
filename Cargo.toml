@@ -26,6 +26,7 @@ members = [
     "plugins/greg_vca_comp_165",
     "plugins/greg_vca_bus_comp",
     "plugins/greg_fet_comp",
+    "plugins/greg-fet-comp-engine",
     "plugins/greg-plugtec",
     "crates/greg_gui_core",
     "crates/greg_plugin_host",

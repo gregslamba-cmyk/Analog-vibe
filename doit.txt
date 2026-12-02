@@ -69,7 +69,7 @@ task REFAC-A2A-ENGINE-01 — Estrarre greg-a2a-engine (MonoEngine rlib) e colleg
   Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0, equivalenza 1:1 su 1..=8ch.
   Criteri: cargo test --offline -p greg-a2a-engine -p greg-a2a; clippy -D warnings 0 warning; clap-signal-host PASS.
 
-task REFAC-FET-ENGINE-02 — Estrarre greg-fet-comp-engine (MonoEngine rlib) e collegare greg_fet_comp [ROSSO] [Cline]
+task REFAC-FET-ENGINE-02 — Estrarre greg-fet-comp-engine (MonoEngine rlib) e collegare greg_fet_comp [COMPLETATO]
   File target: plugins/greg-fet-comp-engine/, plugins/greg_fet_comp/, Cargo.toml
   Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0.
   Criteri: cargo test --offline -p greg-fet-comp-engine -p greg_fet_comp; clippy -D warnings 0 warning; clap-signal-host PASS.
@@ -234,3 +234,13 @@ task GATE-MIDI-TRIGGER-01 — Aggiungere uscita MIDI NoteOn/NoteOff configurabil
   2. Emettere `NoteOn` / `NoteOff` sample-accurate quando il gate attraversa la soglia (con isteresi anti-rimbalzo).
   3. Aggiungere 2 `#[test]` di regressione (emissione NoteOn all'apertura, NoteOff alla chiusura e silenzio a riposo).
   Criteri accettazione: `cargo test --offline -p greg-gate-engine -p greg-gate`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
+
+task MULTIBAND-RACK-COMPLETE-01 — Completare greg_multiband_rack con bande dinamiche aggiungibili/rimovibili (1..=6), slot MonoEngine/Host e PDC inter-banda [ROSSO — DOPO BATCH MONOENGINE] [Cline]
+  File target: plugins/greg_multiband_rack/src/lib.rs, crates/greg_gui_core/src/
+  Vincolo: eseguire dopo il completamento dei `MonoEngine` (`rlib`) e prima di `PDAW`. Pre-allocazione statica `MAX_BANDS = 6` in `initialize()`, zero allocazioni heap in `process()`, `f64`, silenzio `0.0 -> 0.0`.
+  Azioni:
+  1. Implementare crossover Linkwitz-Riley dinamico `1..=6` bande (`active_bands`) con aggiunta/rimozione banda in tempo reale, ricostruzione phase-coherent piatta e PDC automatico inter-banda.
+  2. Collegare per ciascuna banda gli engine interni `MonoEngine` (`rlib`) + host esterno `greg_plugin_host`, con controlli `Solo`, `Mute`, `Bypass` e `Gain` per banda.
+  3. Aggiornare la UI di `greg_multiband_rack` con maniglie crossover trascinabili, pulsanti `+` / `×` per aggiungere/rimuovere bande e metering GR/livello per banda.
+  4. Aggiungere `#[test]` di regressione (1..6 bande, ricostruzione piatta in bypass, aggiunta/rimozione banda e silenzio `0.0 -> 0.0`).
+  Criteri accettazione: `cargo test --offline -p greg_multiband_rack`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.

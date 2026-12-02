@@ -1612,6 +1612,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "greg-fet-comp-engine"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+]
+
+[[package]]
 name = "greg-gate"
 version = "0.1.0"
 dependencies = [
@@ -1729,6 +1736,7 @@ name = "greg_fet_comp"
 version = "0.1.0"
 dependencies = [
  "core-dsp",
+ "greg-fet-comp-engine",
  "greg_gui_core",
  "nih_plug",
  "nih_plug_vizia",

@@ -1,0 +1,13 @@
+[package]
+name = "greg-fet-comp-engine"
+version = "0.1.0"
+edition = "2021"
+description = "MonoEngine rlib for FET 1176-style compressor (Rev A/D/E/F, All-Buttons, ultra-fast Attack/Release, transformer/FET stages, sidechain HPF)"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/gregslamba-cmyk/Rust_Dsp_Core"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+core-dsp = { path = "../../core-dsp" }

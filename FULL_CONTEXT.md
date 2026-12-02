@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-02 09:02
+Generato automaticamente: 2026-12-02 10:13
 
 
 ================================================================================
@@ -179,10 +179,11 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 ## FILE: STATE.md
 ================================================================================
 
-# STATE.md — Analog-Vibe Suite (Aggiornato: 2026-12-01)
+# STATE.md — Analog-Vibe Suite (Aggiornato: 2026-12-02)
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 ## Stato Attuale Verificato
+- **REFAC-FET-ENGINE-02 — ✅ COMPLETATO (2026-12-02 — Cline):** Creata crate rlib `greg-fet-comp-engine` con `FetCompEngine<f64>` (`#![forbid(unsafe_code)]`, `f64` interno, zero allocazioni in `process()`, silenzio esatto `0.0 -> 0.0`). Engine include: 4 revisioni (Rev A/D/E/F) con coefficienti lookup, All-Buttons ratio-infinito, ultra-fast Attack/Release (0.15ms/15ms RevF), stadi trasformatore ingresso/uscita (`TransformerHysteresis`), stadi FET ingresso/uscita (`SolidStateStage`), sidechain HPF 30Hz, detector per-canale linkabile. Wrapper `greg_fet_comp` migrato: `engines: [FetCompEngine<f64>; MAX_AUDIO_CHANNELS]`, `initialize()` chiama `configure()` e fallisce se `Err`. Test regressione 7 (equivalenza revisioni, All-Buttons, NaN/Inf, silenzio, canali, sample rate) PASS. `cargo test --offline -p greg-fet-comp-engine -p greg_fet_comp` PASS; `cargo clippy --offline -p greg-fet-comp-engine` solo 17 warning doc; build release PASS; `clap-signal-host` 5/5 PASS su `libgreg_fet_comp.so`.
 - **Host riusabile e routing multibanda — implementazione parziale:** `dsp_graph` supporta uscite multiple indicizzate oltre a ingressi nominati, fan-out, somma multi-input, routing multicanale e PDC; test mirati includono layout 3-canali e notifiche errore fuori callback. `greg_plugin_host` non è più stub: backend CLAP reale con lifecycle, main-port layout, conversione f32/f64 preallocata, parametri/eventi, stato, latenza, selezione descriptor per ID, handle di controllo lock-free e adapter `DspGraphNode`. Prova d'integrazione su `greg_fet_comp`: 20 istanze attive, blocchi 1/7/17/64, round-trip dello stato se supportato, controllo parametro nel grafo; blocchi oltre il massimo e layout errati vengono rifiutati → PASS. Gli eventi plugin in uscita non supportati sono rifiutati esplicitamente. **Ancora aperto:** editor nativo CLAP, routing sidechain/porte ausiliarie, re-scan effettivo, integrazione delle catene hosted nel rack e patchbay libera in `greg_bay`; crossover/configurazione rack e frequenze restano fissi. Verifiche mirate: 11 test `dsp_graph`, 4 test `clap-sys-wrapper`, 1 test `greg_bay`, 2 test rack, integrazione CLAP su `greg_fet_comp` e Clippy dei crate coinvolti con `-D warnings` → PASS. La validazione completa dell'intera suite non è stata eseguita.
 - **CHANNEL-STRIP-73-01 — completato (prerequisito DSP):** `VcaBusComp` espone `process_with_sidechain()` con fallback interno per chiavi assenti/non finite, mantenendo compatibile `process()`. Regressione sidechain esterna/fallback PASS; `cargo test --offline -p core-dsp` PASS; `cargo clippy --offline -p core-dsp --all-targets -- -D warnings` 0 warning.
 - **CHANNEL-STRIP-73-02 — COMPLETATO:** wrapper `greg-73-gain` migrato a `greg-73-gain-engine::PreampEngine`. Dipendenza aggiunta a Cargo.toml; `DiscretePreamp` sostituito con `PreampEngine` per canale; `PreampRevision` (73/81) applicato tramite `set_revision`; `configure()` fallimento gestito esplicitamente; test equivalenza standalone vs engine (3 test) PASS; `cargo build --release -p greg-73-gain` PASS; `clap-signal-host` PASS su `libgreg_73_gain.so`.
@@ -358,7 +359,7 @@ task REFAC-A2A-ENGINE-01 — Estrarre greg-a2a-engine (MonoEngine rlib) e colleg
   Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0, equivalenza 1:1 su 1..=8ch.
   Criteri: cargo test --offline -p greg-a2a-engine -p greg-a2a; clippy -D warnings 0 warning; clap-signal-host PASS.
 
-task REFAC-FET-ENGINE-02 — Estrarre greg-fet-comp-engine (MonoEngine rlib) e collegare greg_fet_comp [ROSSO] [Cline]
+task REFAC-FET-ENGINE-02 — Estrarre greg-fet-comp-engine (MonoEngine rlib) e collegare greg_fet_comp [COMPLETATO]
   File target: plugins/greg-fet-comp-engine/, plugins/greg_fet_comp/, Cargo.toml
   Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0.
   Criteri: cargo test --offline -p greg-fet-comp-engine -p greg_fet_comp; clippy -D warnings 0 warning; clap-signal-host PASS.
@@ -524,6 +525,16 @@ task GATE-MIDI-TRIGGER-01 — Aggiungere uscita MIDI NoteOn/NoteOff configurabil
   3. Aggiungere 2 `#[test]` di regressione (emissione NoteOn all'apertura, NoteOff alla chiusura e silenzio a riposo).
   Criteri accettazione: `cargo test --offline -p greg-gate-engine -p greg-gate`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 
+task MULTIBAND-RACK-COMPLETE-01 — Completare greg_multiband_rack con bande dinamiche aggiungibili/rimovibili (1..=6), slot MonoEngine/Host e PDC inter-banda [ROSSO — DOPO BATCH MONOENGINE] [Cline]
+  File target: plugins/greg_multiband_rack/src/lib.rs, crates/greg_gui_core/src/
+  Vincolo: eseguire dopo il completamento dei `MonoEngine` (`rlib`) e prima di `PDAW`. Pre-allocazione statica `MAX_BANDS = 6` in `initialize()`, zero allocazioni heap in `process()`, `f64`, silenzio `0.0 -> 0.0`.
+  Azioni:
+  1. Implementare crossover Linkwitz-Riley dinamico `1..=6` bande (`active_bands`) con aggiunta/rimozione banda in tempo reale, ricostruzione phase-coherent piatta e PDC automatico inter-banda.
+  2. Collegare per ciascuna banda gli engine interni `MonoEngine` (`rlib`) + host esterno `greg_plugin_host`, con controlli `Solo`, `Mute`, `Bypass` e `Gain` per banda.
+  3. Aggiornare la UI di `greg_multiband_rack` con maniglie crossover trascinabili, pulsanti `+` / `×` per aggiungere/rimuovere bande e metering GR/livello per banda.
+  4. Aggiungere `#[test]` di regressione (1..6 bande, ricostruzione piatta in bypass, aggiunta/rimozione banda e silenzio `0.0 -> 0.0`).
+  Criteri accettazione: `cargo test --offline -p greg_multiband_rack`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
+
 ================================================================================
 ## FILE: GUI_SPEC.md
 ================================================================================
@@ -533,7 +544,7 @@ task GATE-MIDI-TRIGGER-01 — Aggiungere uscita MIDI NoteOn/NoteOff configurabil
 **Stile:** Hardware Moderno Piatto 2D Ibrido (Analog Vintage Pastello + Pulizia Digitale).
 
 ## 0. FILOSOFIA & CONTESTO
-L'interfaccia deve avere un'anima **analogica vintage** (pannelli in pastello anni '70/'80, manopole fisiche, meter a lancetta) ma con la **pulizia e precisione del digitale moderno** (browser preset, analyzer ad alta risoluzione, layout chirurgico). Nessun effetto finto 3D, bevel esagerati o wood-panel kitsch. Tutto è piatto, pulito, con ombre soft e colori pastello desaturi che richiamano l'hardware anni '70 (console da studio, outboard valvolare/discreto e sintetizzatori anni '70). I plugin digitali (EQ chirurgici, limiter, metering) usano un approccio "Modern Clean" con pannelli scuri e accenti neon soft, mantenendo la coerenza con il sistema.
+L'interfaccia deve avere un'anima **analogica vintage** (pannelli in pastello anni '70/'80, manopole fisiche, meter a lancetta) ma con la **pulizia e precisione del digitale moderno** (browser preset, analyzer ad alta risoluzione, layout chirurgico). Nessun effetto finto 3D, bevel esagerati o wood-panel kitsch. Tutto è piatto, pulito, con ombre soft e colori pastello desaturi che richiamano l'hardware anni '70 (console da studio, outboard valvolare/discreto e sintetizzatori anni '70).cccon anche simulazione visiva di valvole che emanan luce con l'andamento della saturazione (se valvorare) o altri richiami all'analogico. I plugin digitali (EQ chirurgici, limiter, metering) usano un approccio "Modern Clean" con pannelli scuri e accenti neon soft, mantenendo la coerenza con il sistema.
 
 ## 1. SISTEMA DI COLORI (VINTAGE PASTEL PALETTE)
 ### 1.1 Palette Base
