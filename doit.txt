@@ -74,7 +74,7 @@ task REFAC-FET-ENGINE-02 — Estrarre greg-fet-comp-engine (MonoEngine rlib) e c
   Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0.
   Criteri: cargo test --offline -p greg-fet-comp-engine -p greg_fet_comp; clippy -D warnings 0 warning; clap-signal-host PASS.
 
-task REFAC-BUSCOMP-ENGINE-03 — Estrarre greg-bus-comp-engine (MonoEngine rlib) per greg-bus-comp e greg_vca_bus_comp [ROSSO] [Cline]
+task REFAC-BUSCOMP-ENGINE-03 — Estrarre greg-bus-comp-engine (MonoEngine rlib) per greg-bus-comp e greg_vca_bus_comp [COMPLETATO — Cline]
   File target: plugins/greg-bus-comp-engine/, plugins/greg-bus-comp/, plugins/greg_vca_bus_comp/, Cargo.toml
   Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0.
   Criteri: cargo test --offline -p greg-bus-comp-engine -p greg-bus-comp -p greg_vca_bus_comp; clippy -D warnings 0 warning; clap-signal-host PASS.

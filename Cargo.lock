@@ -1581,10 +1581,18 @@ name = "greg-bus-comp"
 version = "0.1.0"
 dependencies = [
  "core-dsp",
+ "greg-bus-comp-engine",
  "greg_gui_core",
  "nih_plug",
  "nih_plug_vizia",
  "plugin-support",
+]
+
+[[package]]
+name = "greg-bus-comp-engine"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
 ]
 
 [[package]]
@@ -1801,6 +1809,7 @@ name = "greg_vca_bus_comp"
 version = "0.1.0"
 dependencies = [
  "core-dsp",
+ "greg-bus-comp-engine",
  "greg_gui_core",
  "nih_plug",
  "nih_plug_vizia",

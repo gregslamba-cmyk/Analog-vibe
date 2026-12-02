@@ -1,0 +1,13 @@
+[package]
+name = "greg-bus-comp-engine"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "MonoEngine rlib for VCA bus compressor (Threshold, Ratio, Attack, Release, Auto Release, Makeup, Sidechain HPF, external link detector for stereo/surround without LFE)"
+repository = "https://github.com/gregslamba-cmyk/Rust_Dsp_Core"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+core-dsp = { path = "../../core-dsp" }

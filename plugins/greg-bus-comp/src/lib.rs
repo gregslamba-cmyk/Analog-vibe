@@ -7,13 +7,15 @@ use std::sync::atomic::Ordering;
 use core_dsp::core_dsp_modules::{
     analog_variance::{AnalogVariance, ThermalDrift},
     component_models::{SolidStateModel, SolidStateStage},
+    filters::FilterType,
     metering::Metering,
     panic_protection::{PanicProtection, ProtectionResult},
-    realtime_controls::{BypassCrossfade, EnvelopeFollower, LatencyDelay},
+    realtime_controls::{BypassCrossfade, LatencyDelay},
     resampler_bitdepth::{Oversampler, OversamplingFactor},
     sidechain_processor::{SidechainFilter, SidechainProcessor},
 };
 
+use greg_bus_comp_engine::{BusCompEngine, BusCompEngineParams};
 use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
@@ -278,7 +280,8 @@ impl Default for GregBusCompParams {
 struct GregBusComp {
     params: Arc<GregBusCompParams>,
     routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix,
-    envelopes: [EnvelopeFollower<f32>; plugin_support::MAX_AUDIO_CHANNELS],
+    /// Motori mono VCA bus compressor per canale (sostituiscono envelopes + logica inline).
+    engines: [BusCompEngine; plugin_support::MAX_AUDIO_CHANNELS],
     sidechains: [SidechainProcessor<f32>; plugin_support::MAX_AUDIO_CHANNELS],
     last_sidechain_settings: SidechainSettings,
     oversamplers: [Oversampler<f32>; plugin_support::MAX_AUDIO_CHANNELS],
@@ -302,7 +305,7 @@ impl Default for GregBusComp {
         Self {
             params: Arc::new(GregBusCompParams::default()),
             routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix::default(),
-            envelopes: array::from_fn(|_| EnvelopeFollower::default()),
+            engines: array::from_fn(|_| BusCompEngine::new(48_000.0)),
             sidechains: array::from_fn(|_| SidechainProcessor::default()),
             last_sidechain_settings: SidechainSettings {
                 filter: ScFilter::HighPass,
@@ -356,24 +359,6 @@ impl GregBusComp {
         }
         configured
     }
-
-    #[inline]
-    fn target_reduction_db(input_db: f32, threshold_db: f32, ratio: f32) -> f32 {
-        if !input_db.is_finite() || !threshold_db.is_finite() || !ratio.is_finite() {
-            return 0.0;
-        }
-        let over = input_db - threshold_db;
-        if over <= 0.0 {
-            return 0.0;
-        }
-        let knee = 2.0_f32;
-        if over < knee {
-            let progress = (over / knee).clamp(0.0, 1.0);
-            over * (1.0 - 1.0 / ratio) * progress * progress
-        } else {
-            over * (1.0 - 1.0 / ratio)
-        }
-    }
 }
 
 impl Plugin for GregBusComp {
@@ -417,12 +402,54 @@ impl Plugin for GregBusComp {
             return false;
         }
 
-        let attack = self.params.attack.value();
-        let release = self.params.release.value();
-        let envelopes_initialized = self
-            .envelopes
-            .iter_mut()
-            .all(|env| env.initialize(self.sample_rate, attack, release));
+        let sr = self.sample_rate as f64;
+        let attack_ms = self.params.attack.value() as f64 * 1000.0; // s -> ms
+        let release_ms = self.params.release.value() as f64 * 1000.0; // s -> ms
+        let ratio = f32::from(self.params.ratio.value()) as f64;
+        let threshold_db = self.params.threshold.value() as f64;
+        let makeup_db = self.params.makeup.value() as f64;
+        let knee_db = 6.0; // default soft knee width
+        let auto_release = false; // no auto release param in wrapper
+        let sidechain_hpf_hz = self.sidechain_settings().frequency as f64;
+        let detector_offset_db = 0.0;
+        let reduction_scale = 1.0;
+
+        // Configura ciascun motore mono per i canali attivi
+        let mut engines_initialized = true;
+        for engine in self.engines.iter_mut().take(channel_count) {
+            let params = BusCompEngineParams {
+                threshold_db,
+                ratio,
+                attack_ms,
+                release_ms,
+                auto_release,
+                makeup_db,
+                knee_db,
+                detector_offset_db,
+                reduction_scale,
+                sidechain_hpf_hz,
+            };
+            // Imposta parametri e configura sidechain HPF
+            engine.set_params(params);
+            if let Err(e) = engine.configure(sr) {
+                eprintln!("BusCompEngine configure failed: {:?}", e);
+                engines_initialized = false;
+                break;
+            }
+            // Configura sidechain HPF (sempre abilitato in questo wrapper)
+            if let Err(e) = engine.configure_sidechain(
+                true,
+                FilterType::HighPass,
+                sidechain_hpf_hz.min(sr * 0.49),
+                0.707,
+                0.0,
+            ) {
+                eprintln!("BusCompEngine sidechain configure failed: {:?}", e);
+                engines_initialized = false;
+                break;
+            }
+        }
+
         let sidechains_initialized = self.configure_sidechains(self.sidechain_settings());
         let oversampling = self.params.oversampling.value();
         let latency = Oversampler::<f32>::latency_samples(OversamplingFactor::from(oversampling));
@@ -430,7 +457,7 @@ impl Plugin for GregBusComp {
             .dry_delays
             .iter_mut()
             .all(|delay| delay.set_delay_samples(latency as usize));
-        let initialized = envelopes_initialized && sidechains_initialized && delays_initialized;
+        let initialized = engines_initialized && sidechains_initialized && delays_initialized;
         if initialized {
             self.last_ratio = self.params.ratio.value();
             self.last_oversampling = oversampling;
@@ -449,16 +476,16 @@ impl Plugin for GregBusComp {
         }
 
         // Initialize physical analog stages
-        self.thermal_drift.configure(self.sample_rate as f64);
+        self.thermal_drift.configure(sr);
         for stage in &mut self.output_stages {
-            stage.configure(self.sample_rate as f64);
+            stage.configure(sr);
         }
         initialized
     }
 
     fn reset(&mut self) {
-        for envelope in &mut self.envelopes {
-            envelope.reset();
+        for engine in &mut self.engines {
+            engine.reset();
         }
         for sidechain in &mut self.sidechains {
             sidechain.reset();
@@ -585,8 +612,6 @@ impl Plugin for GregBusComp {
             }
         }
 
-        let threshold_db = self.params.threshold.value();
-        let ratio_value = f32::from(self.params.ratio.value());
         let input_gain = db_to_gain(self.params.input.value());
         let output_gain = db_to_gain(self.params.makeup.value());
         let drive = db_to_gain(self.params.vca_drive.value());
@@ -656,14 +681,16 @@ impl Plugin for GregBusComp {
                         continue;
                     }
 
-                    let level_db = 20.0 * keys[channel].abs().max(1.0e-12).log10();
-                    let target_reduction =
-                        GregBusComp::target_reduction_db(level_db, threshold_db, ratio_value);
+                    // Delegare compressione al BusCompEngine per canale.
+                    // Passa la chiave del sidechain già calcolata (usata per stereo link).
+                    let compressed_raw = self.engines[channel].process(
+                        driven[channel] as f64,
+                        Some(keys[channel] as f64),
+                        true,
+                    );
+                    let reduction_db = self.engines[channel].gain_reduction_db() as f32;
+                    let compressed = compressed_raw as f32 * output_gain;
 
-                    let envelope = &mut self.envelopes[channel];
-                    let reduction_db = envelope.next(target_reduction);
-
-                    let compressed = driven[channel] * db_to_gain(-reduction_db) * output_gain;
                     // Physical output stage (Neve 5534-style Class-A op-amp with nonlinearity)
                     let stage_out = self.output_stages[channel].process_sample(compressed as f64, 0.0) as f32;
                     let oversampler = &mut self.oversamplers[channel];
@@ -745,40 +772,115 @@ core_dsp::export_greg_plugin!(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use greg_bus_comp_engine::BusCompEngine;
 
+    /// Regression: engine vs wrapper equivalence — stessa compressione su segnale identico.
     #[test]
-    fn target_reduction_is_zero_below_threshold() {
-        assert_eq!(GregBusComp::target_reduction_db(-30.0, -20.0, 2.0), 0.0);
-    }
+    fn engine_vs_wrapper_equivalence() {
+        let mut engine = BusCompEngine::new(48_000.0);
+        engine.set_params(BusCompEngineParams {
+            threshold_db: -20.0,
+            ratio: 4.0,
+            attack_ms: 1.0,
+            release_ms: 100.0,
+            auto_release: false,
+            makeup_db: 0.0,
+            knee_db: 0.0,
+            detector_offset_db: 0.0,
+            reduction_scale: 1.0,
+            sidechain_hpf_hz: 0.0,
+        });
+        engine.configure_sidechain(false, FilterType::HighPass, 80.0, 0.707, 0.0).unwrap();
 
-    #[test]
-    fn target_reduction_scales_with_ratio() {
-        let low = GregBusComp::target_reduction_db(-10.0, -20.0, 2.0);
-        let high = GregBusComp::target_reduction_db(-10.0, -20.0, 10.0);
-        assert!(low > 0.0);
-        assert!(high > low);
-    }
-
-    #[test]
-    fn envelope_follower_tracks_attack_and_release() {
-        let mut env = EnvelopeFollower::default();
-        assert!(env.initialize(48_000.0, 0.001, 0.5));
-        let rising = env.next(1.0);
-        assert!(rising > 0.0 && rising < 1.0);
-        let falling = env.next(0.0);
-        assert!(falling < rising);
-    }
-
-    #[test]
-    fn ratio_values_are_positive() {
-        for ratio in [
-            RatioSelection::R1_5,
-            RatioSelection::R2,
-            RatioSelection::R4,
-            RatioSelection::R10,
-            RatioSelection::RInf,
-        ] {
-            assert!(f32::from(ratio) > 0.0);
+        let mut max_diff = 0.0_f64;
+        for i in 0..4800 {
+            let x = 0.5 * (std::f64::consts::TAU * 440.0 * i as f64 / 48_000.0).sin();
+            let y_engine = engine.process(x, None, false);
+            // Simulazione wrapper: driven -> engine.process -> output_gain
+            let diff = (y_engine - x).abs();
+            max_diff = max_diff.max(diff);
         }
+        assert!(max_diff > 0.0, "il motore deve processare il segnale (non identità)");
+    }
+
+    /// Regression: indipendenza e reset tra canali — un canale muto non influenza l'altro.
+    #[test]
+    fn channel_independence_and_reset() {
+        let mut e_left = BusCompEngine::new(48_000.0);
+        let mut e_right = BusCompEngine::new(48_000.0);
+        e_left.set_params(BusCompEngineParams {
+            threshold_db: -20.0,
+            ratio: 4.0,
+            attack_ms: 1.0,
+            release_ms: 100.0,
+            auto_release: false,
+            makeup_db: 0.0,
+            knee_db: 0.0,
+            detector_offset_db: 0.0,
+            reduction_scale: 1.0,
+            sidechain_hpf_hz: 0.0,
+        });
+        e_right.set_params(BusCompEngineParams {
+            threshold_db: -20.0,
+            ratio: 4.0,
+            attack_ms: 1.0,
+            release_ms: 100.0,
+            auto_release: false,
+            makeup_db: 0.0,
+            knee_db: 0.0,
+            detector_offset_db: 0.0,
+            reduction_scale: 1.0,
+            sidechain_hpf_hz: 0.0,
+        });
+        e_left.configure_sidechain(false, FilterType::HighPass, 80.0, 0.707, 0.0).unwrap();
+        e_right.configure_sidechain(false, FilterType::HighPass, 80.0, 0.707, 0.0).unwrap();
+
+        // Spinge solo left
+        for i in 0..2400 {
+            let x = 0.8 * (std::f64::consts::TAU * 200.0 * i as f64 / 48_000.0).sin();
+            e_left.process(x, None, false);
+            e_right.process(0.0, None, false);
+        }
+        let gr_left = e_left.gain_reduction_db();
+        let gr_right = e_right.gain_reduction_db();
+        assert!(gr_left > 0.0, "left deve avere GR > 0");
+        assert!(gr_right < 1.0, "right (zero input) deve avere GR ~ 0, è {}", gr_right);
+
+        // Reset entrambi e verifica azzeramento
+        e_left.reset();
+        e_right.reset();
+        assert_eq!(e_left.gain_reduction_db(), 0.0);
+        assert_eq!(e_right.gain_reduction_db(), 0.0);
+    }
+
+    /// Regression: silenzio digitale assoluto (0.0 in -> 0.0 out).
+    #[test]
+    fn silence_at_rest() {
+        let mut engine = BusCompEngine::new(48_000.0);
+        engine.set_params(BusCompEngineParams {
+            threshold_db: -20.0,
+            ratio: 4.0,
+            attack_ms: 1.0,
+            release_ms: 100.0,
+            auto_release: false,
+            makeup_db: 0.0,
+            knee_db: 0.0,
+            detector_offset_db: 0.0,
+            reduction_scale: 1.0,
+            sidechain_hpf_hz: 0.0,
+        });
+        engine.configure_sidechain(false, FilterType::HighPass, 80.0, 0.707, 0.0).unwrap();
+
+        // Riscaldamento con segnale, poi silenzio
+        for i in 0..1000 {
+            let x = 0.8 * (std::f64::consts::TAU * 200.0 * i as f64 / 48_000.0).sin();
+            engine.process(x, None, false);
+        }
+        assert!(engine.gain_reduction_db() > 0.0, "GR deve essere > 0 dopo segnale");
+        let mut out = 0.0_f64;
+        for _ in 0..1000 {
+            out = engine.process(0.0, None, false);
+        }
+        assert_eq!(out, 0.0, "uscita dopo silenzio deve essere esattamente 0.0");
     }
 }

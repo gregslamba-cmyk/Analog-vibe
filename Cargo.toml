@@ -16,6 +16,7 @@ members = [
     "plugins/greg-a2a-engine",
     "plugins/greg-child",
     "plugins/greg-bus-comp",
+    "plugins/greg-bus-comp-engine",
     "plugins/greg-gate",
     "plugins/greg-limiter",
     "plugins/greg-surgical-eq",
