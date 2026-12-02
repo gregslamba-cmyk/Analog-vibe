@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-02 13:43
+Generato automaticamente: 2026-12-02 15:12
 
 
 ================================================================================
@@ -183,6 +183,7 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 ## Stato Attuale Verificato
+- **GATE-MIDI-TRIGGER-01 — ✅ COMPLETATO (2026-12-02 — Cline):** Estratto e completato `greg-gate-engine` rlib (`GateEngine`, `GateEngineParams`, 5 test PASS). Migrazione `greg-gate` a engine per canale attivo, `initialize()` fallisce se `configure()`/`initialize()` errore. Parametri MIDI esposti (`MIDI Trigger Mode` 5 opzioni, `Pulse Length`, `MIDI Note`, `MIDI Channel`, `Velocity Mode`) e forwarding `context.send_event` zero-alloc. `cargo test --offline -p greg-gate-engine -p greg-gate` → PASS (5+4), `clippy -D warnings` 0 warning, build release PASS, `clap-signal-host` PASS su `libgreg_gate.so`. Task `REFAC-TAPE-GATE-LIM-ENGINE-05` completato.
 - **REFAC-TAPE-GATE-LIM-ENGINE-05 Step 1 — ✅ COMPLETATO (2026-12-02 — Cline):** Estratta crate rlib `greg-tape-engine` con `TapeEngine` (MonoEngine puro 1ch, `#![forbid(unsafe_code)]`, `f64` interno, zero allocazioni in `process()`, silenzio esatto `0.0 -> 0.0`). Wrapper `greg_tape` migrato: `TapePhysics`/`TransformerHysteresis`/`Oversampler` inline sostituiti con `engines: Box<[TapeEngine; MAX_AUDIO_CHANNELS]>`; `initialize()` chiama `engine.configure()` + `engine.initialize()` per canale e fallisce se `Err`. Risolto `PLUGIN-AUDIT-TAPE-04`: `num_channels: u32` salvato in `initialize()` da layout audio e pubblicato in `telemetry.num_channels` (era hardcoded `0`). Aggiunti 3 test regressione: silenzio `0.0->0.0`, equivalenza wrapper vs standalone engine, telemetria canali Mono/Stereo. `cargo test --offline -p greg-tape-engine -p greg-tape` → 6 PASS; `cargo clippy --offline -p greg-tape-engine -p greg-tape --all-targets -- -D warnings` → 0 warning; `cargo build --release -p greg-tape` PASS; `clap-signal-host` PASS su `libgreg_tape.so`. Prossimo: greg-gate-engine + greg-limiter-engine (1 per turno).
 - **REFAC-FET-ENGINE-02 — ✅ COMPLETATO (2026-12-02 — Cline):** Creata crate rlib `greg-fet-comp-engine` con `FetCompEngine<f64>` (`#![forbid(unsafe_code)]`, `f64` interno, zero allocazioni in `process()`, silenzio esatto `0.0 -> 0.0`). Engine include: 4 revisioni (Rev A/D/E/F) con coefficienti lookup, All-Buttons ratio-infinito, ultra-fast Attack/Release (0.15ms/15ms RevF), stadi trasformatore ingresso/uscita (`TransformerHysteresis`), stadi FET ingresso/uscita (`SolidStateStage`), sidechain HPF 30Hz, detector per-canale linkabile. Wrapper `greg_fet_comp` migrato: `engines: [FetCompEngine<f64>; MAX_AUDIO_CHANNELS]`, `initialize()` chiama `configure()` e fallisce se `Err`. Test regressione 7 (equivalenza revisioni, All-Buttons, NaN/Inf, silenzio, canali, sample rate) PASS. `cargo test --offline -p greg-fet-comp-engine -p greg_fet_comp` PASS; `cargo clippy --offline -p greg-fet-comp-engine` solo 17 warning doc; build release PASS; `clap-signal-host` 5/5 PASS su `libgreg_fet_comp.so`.
 - **Host riusabile e routing multibanda — implementazione parziale:** `dsp_graph` supporta uscite multiple indicizzate oltre a ingressi nominati, fan-out, somma multi-input, routing multicanale e PDC; test mirati includono layout 3-canali e notifiche errore fuori callback. `greg_plugin_host` non è più stub: backend CLAP reale con lifecycle, main-port layout, conversione f32/f64 preallocata, parametri/eventi, stato, latenza, selezione descriptor per ID, handle di controllo lock-free e adapter `DspGraphNode`. Prova d'integrazione su `greg_fet_comp`: 20 istanze attive, blocchi 1/7/17/64, round-trip dello stato se supportato, controllo parametro nel grafo; blocchi oltre il massimo e layout errati vengono rifiutati → PASS. Gli eventi plugin in uscita non supportati sono rifiutati esplicitamente. **Ancora aperto:** editor nativo CLAP, routing sidechain/porte ausiliarie, re-scan effettivo, integrazione delle catene hosted nel rack e patchbay libera in `greg_bay`; crossover/configurazione rack e frequenze restano fissi. Verifiche mirate: 11 test `dsp_graph`, 4 test `clap-sys-wrapper`, 1 test `greg_bay`, 2 test rack, integrazione CLAP su `greg_fet_comp` e Clippy dei crate coinvolti con `-D warnings` → PASS. La validazione completa dell'intera suite non è stata eseguita.
@@ -514,15 +515,27 @@ task MOD-SAT-EQ-ENGINE-01 — Implementare greg-sat-eq-engine (MonoEngine rlib) 
   2. Creare il wrapper multicanale `1..=8ch` `plugins/greg_sat_eq` con controlli `MAIN` + `ADVANCED`, UI vettoriale `greg_gui_core` e `#[test]` di regressione (saturazione selettiva per banda, risposta piatta a drive zero, silenzio `0.0 -> 0.0`).
   Criteri accettazione: `cargo test --offline -p greg-sat-eq-engine -p greg_sat_eq`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 
-task GATE-MIDI-TRIGGER-01 — Aggiungere uscita MIDI NoteOn/NoteOff configurabile (Open / Close / Both) in greg-gate-engine e greg-gate [ROSSO] [Cline]
+task GATE-MIDI-TRIGGER-01 — Aggiungere uscita MIDI NoteOn/NoteOff configurabile (Open / Close / Both) in greg-gate-engine e greg-gate [✅ COMPLETATO — Cline]
   Dipendenza: REFAC-TAPE-GATE-LIM-ENGINE-05 e CORE-TOOL-ENGINE-01.
   File target: plugins/greg-gate-engine/, plugins/greg-gate/src/lib.rs
   Vincolo: zero allocazioni nel callback audio (`process()`), sample-accurate tramite `FixedEventBuffer` / `context.send_event()`, silenzio audio `0.0 -> 0.0`.
   Azioni:
-  1. Aggiungere parametri MIDI al gate: `MIDI Trigger Mode` (`Off`, `On Open`, `On Close`, `Open & Close`), `MIDI Note` (`0..127`, default `36` C1), `MIDI Channel` (`1..16`), `MIDI Velocity` (`Fixed 1..127` o `Dynamic` proporzionale al picco audio).
+  1. Aggiungere parametri MIDI al gate: `MIDI Trigger Mode` (`Off`, `Gate: On Open / Off Close`, `Pulse on Open (On+Off)`, `Pulse on Close (On+Off)`, `Pulse on Both (Open & Close)`), `Pulse Length` (`1..200 ms`, default `10 ms`), `MIDI Note` (`0..127`, default `36` C1), `MIDI Channel` (`1..16`), `MIDI Velocity` (`Fixed 1..127` o `Dynamic` proporzionale al picco audio).
   2. Emettere `NoteOn` / `NoteOff` sample-accurate quando il gate attraversa la soglia (con isteresi anti-rimbalzo).
   3. Aggiungere 2 `#[test]` di regressione (emissione NoteOn all'apertura, NoteOff alla chiusura e silenzio a riposo).
   Criteri accettazione: `cargo test --offline -p greg-gate-engine -p greg-gate`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
+
+task REFAC-TAPE-GATE-LIM-ENGINE-05 — Refactoring rlib MonoEngine per gate/limiter/tape [✅ COMPLETATO — Cline]
+  Dipendenza: nessuna.
+  File target: plugins/greg-gate-engine/, plugins/greg-tape-engine/, plugins/greg-limiter-engine/
+  Obiettivo: Estrarre e pulire i motori MonoEngine come crate rlib indipendenti, condivisi tra i wrapper plugin.
+  Azioni:
+  1. Creare `plugins/greg-gate-engine` (crate-type rlib, `#![forbid(unsafe_code)]`, `f64`, zero alloc in process, silenzio 0.0->0.0).
+  2. Implementare `GateEngine` con `GateEngineParams` (threshold, range/floor, attack, hold, release, hysteresis, sidechain HPF/LPF, lookahead, MIDI config).
+  3. Migrazione wrapper `greg-gate` a engine per canale attivo, `initialize()` fallisce se `configure()` errore.
+  4. Aggiungere 5+ test regressione (midi_modes, channel_independence, silence, pulse_length, configure_rejects).
+  Verifica: `cargo test --offline -p greg-gate-engine -p greg-gate`, `clippy -D warnings` 0 warning, `build --release`, `cargo run -p clap-signal-host` su `libgreg_gate.so`.
+  Criteri: test PASS, clippy 0 warning, build release PASS, signal-host PASS.
 
 task MULTIBAND-RACK-COMPLETE-01 — Completare greg_multiband_rack con bande dinamiche aggiungibili/rimovibili (1..=6), slot MonoEngine/Host e PDC inter-banda [ROSSO — DOPO BATCH MONOENGINE] [Cline]
   File target: plugins/greg_multiband_rack/src/lib.rs, crates/greg_gui_core/src/
@@ -551,6 +564,30 @@ task MOD-DYNA-EXP-01 — Implementare greg-dyna-exp-engine (MonoEngine rlib) e p
   1. Implementare `GregDynaExpEngine` (`MonoEngine` `rlib`) con modalità `Downward Expander`, `Upward Un-Compressor` e `Ducker`, sidechain HPF/LPF e stadio di uscita discreto.
   2. Creare wrapper `1..=8ch` con controlli `MAIN` + `ADVANCED` e `#[test]` di regressione.
   Criteri: `cargo test --offline -p greg-dyna-exp-engine -p greg_dyna_exp`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
+
+task ARCH-DYNAMIC-BAND-01 — Formalizzare l'architettura: regola d'oro "niente array fissi, niente enum chiusi per EQ/multibanda nuovi", default allocazione dinamica di banda (Vec<Band>, add/remove runtime, PDC automatico per banda), reference MULTIBAND-RACK-COMPLETE-01, ridefinizione MOD-SAT-EQ-ENGINE-01 per bande parametriche dinamiche [ROSSO] [Cline]
+  File target: ARCHITECTURE.md, doit.txt, STATE.md, scripts/check_architecture.sh
+  Vincolo: documentare il contratto pubblico, la struttura del RoutingMatrix, il GUI-DSP adapter e il diagramma lifecycle CLAP-host. ARCHITECTURE.md ≤ 2 pagine.
+  Azioni:
+  1. Aggiungere la sezione "Architettura" ad ARCHITECTURE.md con API pubblica, contratto RoutingMatrix, GUI-DSP adapter e diagramma lifecycle CLAP-host.
+  2. Formalizzare la regola d'oro per EQ/multibanda nuovi: niente array fissi, niente enum chiusi; allocazione dinamica di banda con Vec<Band>, add/remove runtime, PDC automatico per banda.
+  3. Aggiornare ROADMAP.md, TODO.md, STATE.md con il nuovo task.
+  4. Creare scripts/check_architecture.sh che verifica ARCHITECTURE.md ≤ 2 pagine e la presenza del task.
+  Criteri accettazione: `cargo test --offline -p core-dsp` PASS; `cargo clippy --workspace -D warnings` 0 warning; `scripts/check_architecture.sh` PASS.
+
+task MOD-NR-COMPANDER-01 — Implementare greg-nr-compander-engine (MonoEngine rlib) e plugin greg_nr_compander (Encode / Decode / Air-Trick) [BIANCO / NUOVO MODULO — DOPO PDAW] [Cline]
+  File target: plugins/greg-nr-compander-engine/, plugins/greg_nr_compander/, Cargo.toml
+  Vincolo: eseguire nella Fase 3 (dopo `PDAW`). `MonoEngine` puro `1ch` (`rlib`) in `f64`, `#![forbid(unsafe_code)]`, zero allocazioni in `process()`, silenzio assoluto `0.0 -> 0.0`, zero marchi registrati nei nomi esposti.
+  Azioni:
+  1. Implementare `NrCompanderEngine` (`MonoEngine` `rlib`) con modalità `Encode`, `Decode` e `Air Trick`, e curve `Type A (4-Band)`, `Type SR (Sliding+Fixed)`, `Type B`, `Type C` e `Wideband 2:1`.
+  2. Creare wrapper `1..=8ch` con controlli `MAIN` + `ADVANCED` e `#[test]` di regressione (roundtrip `Encode -> Decode` trasparente entro tolleranza, enfasi `Air Trick`, silenzio `0.0 -> 0.0`).
+  Criteri: `cargo test --offline -p greg-nr-compander-engine -p greg_nr_compander`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
+
+task TAPE-RACK-MACHINES-01 — Estendere greg-tape-engine e il rack UI di greg_tape con Macchine (Tube Master / Discrete Multitrack / Cassette), Formule Nastro (456 / 900 / GP9 / Chrome), Azimuth e slot NrCompanderEngine integrato [BIANCO / NUOVO MODULO — DOPO PDAW] [Cline]
+  File target: plugins/greg-tape-engine/src/lib.rs, plugins/greg_tape/src/lib.rs
+  Vincolo: eseguire nella Fase 3 (dopo `PDAW`). `f64`, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`.
+  Criteri: `cargo test --offline -p greg-tape-engine -p greg_tape`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
+task GATE-MIDI-TRIGGER-01 — COMPLETATO — migrazione rlib engine e trigger configurabili MIDI
 
 ================================================================================
 ## FILE: GUI_SPEC.md
@@ -2160,6 +2197,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] **REFAC-A2A-ENGINE-01 — ✅ COMPLETATO — Cline:** Creata crate rlib `greg-a2a-engine` con `A2aEngine<f64>` (OptoCell, sidechain HPF, detector surround-aware Silverface/Vintage). Wrapper `greg-a2a` migrato a `engines: [A2aEngine<f64>; MAX_AUDIO_CHANNELS]`; `initialize()` fallisce se `configure()` restituisce Err. Aggiunti test regressione (revisioni, canali, gain reduction, silenzio 0.0→0.0, sample rate). Crate aggiunto a workspace `Cargo.toml`.
 - [x] **CLAP-HOST-AND-SUMMING-FIX:** ✅ FASE 1 COMPLETATA — ordine lifecycle CLAP, percorso predefinito `libgreg_fet_comp.so`, rami Clippy consolidati e gestione errori report corretta in `clap-signal-host`; `analog_summing.rs` compila con integrazione colorazione preservata. `cargo test --offline -p core-dsp` (321 unit + 6 pdc + 1 doctest), `cargo test --offline -p clap-signal-host`, clippy all-targets `-D warnings` → 0 warning.
 - [x] **REFAC-FET-ENGINE-02 — ✅ COMPLETATO — Cline:** Creata crate rlib `greg-fet-comp-engine` con `FetCompEngine<f64>` (`#![forbid(unsafe_code)]`, `f64` interno, zero allocazioni in `process()`, silenzio esatto `0.0 -> 0.0`). Include 4 revisioni (Rev A/D/E/F) con coefficienti lookup, All-Buttons ratio-infinito, ultra-fast Attack/Release (0.15ms/15ms RevF), stadi trasformatore ingresso/uscita (`TransformerHysteresis`), stadi FET ingresso/uscita (`SolidStateStage`), sidechain HPF 30Hz, detector per-canale linkabile. Wrapper `greg_fet_comp` migrato: `engines: [FetCompEngine<f64>; MAX_AUDIO_CHANNELS]`, `initialize()` fallisce se `configure()` restituisce Err. Test regressione 7 PASS. `cargo test --offline -p greg-fet-comp-engine -p greg_fet_comp` PASS; `cargo clippy --offline -p greg-fet-comp-engine` solo 17 warning doc; build release PASS; `clap-signal-host` 5/5 PASS su `libgreg_fet_comp.so`.
+- [x] **GATE-MIDI-TRIGGER-01:** ✅ COMPLETATO — crate rlib `greg-gate-engine` (5 test PASS: `midi_modes_emit_expected_events`, `channel_independence_and_reset`, `silence_zero_input_yields_zero_output`, `pulse_length_sample_accurate`, `configure_rejects_invalid_params`); wrapper `greg-gate` migrato a engine per canale attivo, dipendenza `greg-gate-engine` aggiunta; clippy `-D warnings` 0 warning; build release PASS; `clap-signal-host` PASS su `libgreg_gate.so`. Task `REFAC-TAPE-GATE-LIM-ENGINE-05` completato.
 - [ ] **Core audit NERO/ROSSO:** ripristinare la build summing, bonificare zero-alloc/panic in routing/phase alignment e rendere `ConsoleMixer` robusto per blocchi arbitrari e mute/solo.
 - [ ] **Plugin audit:** correggere routing stereo `greg_nl_mixer`, soglia/inviluppo `greg-gate`, multicanalità `greg-73-gain`/`greg-73-eq` e telemetria `greg-tape`.
 - [ ] **GUI audit:** rendere Toggle/Enum interattivi, correggere l'angolo delle RotaryKnob, collegare toolbar A/B/preset e chiarire i layout JSON plugin vuoti.

@@ -1631,10 +1631,18 @@ name = "greg-gate"
 version = "0.1.0"
 dependencies = [
  "core-dsp",
+ "greg-gate-engine",
  "greg_gui_core",
  "nih_plug",
  "nih_plug_vizia",
  "plugin-support",
+]
+
+[[package]]
+name = "greg-gate-engine"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
 ]
 
 [[package]]
