@@ -1725,10 +1725,18 @@ name = "greg-tape"
 version = "0.1.0"
 dependencies = [
  "core-dsp",
+ "greg-tape-engine",
  "greg_gui_core",
  "nih_plug",
  "nih_plug_vizia",
  "plugin-support",
+]
+
+[[package]]
+name = "greg-tape-engine"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
 ]
 
 [[package]]

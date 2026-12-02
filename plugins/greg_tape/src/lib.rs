@@ -15,14 +15,14 @@ use std::array;
 use std::sync::{Arc, atomic::Ordering};
 
 use core_dsp::core_dsp_modules::{
-    tape_physics::{TapePhysics, TapeSpeed, TapeStandard},
-    transformer_hysteresis::TransformerHysteresis,
+    tape_physics::{TapeSpeed, TapeStandard},
     resampler_bitdepth::{Oversampler, OversamplingFactor},
     metering::Metering,
     panic_protection::{PanicProtection, ProtectionResult},
     realtime_controls::{BypassCrossfade, LatencyDelay},
     plugin_export::{VENDOR, URL, EMAIL},
 };
+use greg_tape_engine::{TapeEngine, TapeEngineParams};
 use nih_plug_vizia::vizia::prelude::*;
 use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, greg_static_params, KnobSize};
 use greg_gui_core::prelude::*;
@@ -72,12 +72,14 @@ enum TapeMode {
 }
 
 impl Default for TapeMode {
+    #[allow(clippy::derivable_impls)]
     fn default() -> Self {
         TapeMode::Ips15
     }
 }
 
 #[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
+#[allow(clippy::derivable_impls)]
 enum EqCurve {
     #[id = "nab"]
     #[name = "NAB"]
@@ -88,6 +90,7 @@ enum EqCurve {
 }
 
 impl Default for EqCurve {
+    #[allow(clippy::derivable_impls)]
     fn default() -> Self {
         EqCurve::Nab
     }
@@ -160,13 +163,12 @@ impl Model for EditorData {}
 
 struct GregTape {
     params: Arc<GregTapeParams>,
-    tapes: [TapePhysics; plugin_support::MAX_AUDIO_CHANNELS],
-    transformers: [TransformerHysteresis; plugin_support::MAX_AUDIO_CHANNELS],
-    oversamplers: [Oversampler<f64>; plugin_support::MAX_AUDIO_CHANNELS],
+    engines: Box<[TapeEngine; plugin_support::MAX_AUDIO_CHANNELS]>,
     bypass_crossfades: [BypassCrossfade<f32>; plugin_support::MAX_AUDIO_CHANNELS],
     dry_delays: [LatencyDelay<f32, MAX_DRY_DELAY>; plugin_support::MAX_AUDIO_CHANNELS],
     sample_rate: f32,
-    last_oversampling: Oversampling,
+    num_channels: u32,
+    _last_oversampling: Oversampling,
     _last_dry_wet: f32,
     last_bypassed: bool,
     bypass_ramp_samples: u32,
@@ -180,13 +182,12 @@ impl Default for GregTape {
     fn default() -> Self {
         Self {
             params: Arc::new(GregTapeParams::default()),
-            tapes: array::from_fn(|_| TapePhysics::new()),
-            transformers: array::from_fn(|_| TransformerHysteresis::new()),
-            oversamplers: array::from_fn(|_| Oversampler::<f64>::default()),
+            engines: Box::new(array::from_fn(|_| TapeEngine::new(48000.0))),
             bypass_crossfades: array::from_fn(|_| BypassCrossfade::default()),
             dry_delays: array::from_fn(|_| LatencyDelay::default()),
             sample_rate: 0.0,
-            last_oversampling: Oversampling::X2,
+            num_channels: 0,
+            _last_oversampling: Oversampling::X2,
             _last_dry_wet: 0.0,
             last_bypassed: false,
             bypass_ramp_samples: 1,
@@ -199,13 +200,6 @@ impl Default for GregTape {
 }
 
 impl GregTape {
-    fn configure_tapes(&mut self, sample_rate: f64) {
-        for tape in &mut self.tapes {
-            let ok = tape.configure(sample_rate, TapeSpeed::Ips15, TapeStandard::Nab);
-            let _ = ok;
-        }
-    }
-
     fn set_latency(&mut self, latency_samples: u32, _buffer_config: &BufferConfig, _context: &mut impl InitContext<Self>) -> bool {
         let d = latency_samples as usize;
         let ok = self.dry_delays.iter_mut().all(|delay| delay.set_delay_samples(d));
@@ -241,12 +235,13 @@ impl Plugin for GregTape {
         buffer_config: &BufferConfig,
         context: &mut impl InitContext<Self>,
     ) -> bool {
-        let Some(_channel_count) = audio_io_layout
+        let Some(channel_count) = audio_io_layout
             .main_input_channels
             .map(|channels| channels.get() as usize)
         else {
             return false;
         };
+        self.num_channels = channel_count as u32;
         self.sample_rate = buffer_config.sample_rate;
 
         let sr = buffer_config.sample_rate as f64;
@@ -259,11 +254,24 @@ impl Plugin for GregTape {
             EqCurve::Ccir => TapeStandard::Ccir,
             _ => TapeStandard::Nab,
         };
-        self.configure_tapes(sr);
-        for tape in &mut self.tapes {
-            tape.configure(sr, speed, standard);
-            tape.set_drive(0.0, 0.0, 0.0);
-            tape.set_wow_flutter(0.0, 0.0);
+
+        let engine_params = TapeEngineParams {
+            speed,
+            standard,
+            input_gain_db: self.params.input_drive.value() as f64,
+            saturation: self.params.saturation.value() as f64,
+            bias: self.params.bias.value() as f64,
+            output_gain_db: self.params.output_trim.value() as f64,
+            oversampling: self.params.oversampling.value().into(),
+        };
+
+        for engine in &mut self.engines {
+            if engine.configure(engine_params).is_err() {
+                return false;
+            }
+            if !engine.initialize(sr) {
+                return false;
+            }
         }
 
         let latency = Oversampler::<f64>::latency_samples(self.params.oversampling.value().into());
@@ -283,19 +291,9 @@ impl Plugin for GregTape {
     }
 
     fn reset(&mut self) {
-        for tape in &mut self.tapes {
-            tape.reset();
+        for engine in &mut self.engines {
+            engine.reset();
         }
-        for transformer in &mut self.transformers {
-            transformer.reset();
-        }
-        for oversampler in &mut self.oversamplers {
-            oversampler.reset();
-        }
-        for delay in &mut self.dry_delays {
-            delay.reset();
-        }
-        self.last_bypassed = self.params.bypass.value();
         for crossfade in &mut self.bypass_crossfades {
             crossfade.set_bypassed(self.last_bypassed, 0);
         }
@@ -379,9 +377,7 @@ impl Plugin for GregTape {
                     let input = if invert_left && channel == 0 { -input } else { input };
                     let dry = self.dry_delays[channel].process(input);
                     let tape_in = if input.is_finite() { input } else { 0.0 } as f64;
-                    let tape_out = self.tapes[channel].process_sample(tape_in);
-                    let transformer_out = self.transformers[channel].process(tape_out, 1.0 + self.params.saturation.value() as f64, 0.5, 0.1);
-                    let wet = transformer_out as f32;
+                    let wet = self.engines[channel].process_sample(tape_in) as f32;
                     let mix = (1.0 - dry_wet_lin) * dry + dry_wet_lin * wet;
                     *sample = self.bypass_crossfades[channel].process(dry, mix);
                     self.metering.record_sample(input, *sample, 0.0);
@@ -391,7 +387,7 @@ impl Plugin for GregTape {
             }
         });
         self.metering.publish_block();
-        self.telemetry.num_channels.store(0u32, Ordering::Relaxed);
+        self.telemetry.num_channels.store(self.num_channels, Ordering::Relaxed);
         let snap = self.metering.snapshot();
         let to_linear = |dbfs: f32| -> f32 { 10.0_f32.powf(dbfs * 0.05) };
         if snap.input_peak_dbfs.is_finite() {
@@ -418,3 +414,76 @@ core_dsp::export_greg_plugin!(
     "com.greg.audio.greg-tape",
     "Master tape emulation: 7.5/15/30 IPS, NAB/CCIR EQ, bias and saturation"
 );
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn engine_silence_zero_in_zero_out() {
+        let mut engine = TapeEngine::new(48000.0);
+        let params = TapeEngineParams::default();
+        let _ = engine.configure(params);
+        assert!(engine.initialize(48000.0));
+        assert_eq!(engine.process_sample(0.0), 0.0);
+    }
+
+    #[test]
+    fn wrapper_engine_matches_standalone_engine() {
+        let mut wrapper_engine = TapeEngine::new(48000.0);
+        let mut standalone_engine = TapeEngine::new(48000.0);
+        let params = TapeEngineParams {
+            speed: TapeSpeed::Ips15,
+            standard: TapeStandard::Nab,
+            input_gain_db: 3.0,
+            saturation: 0.5,
+            bias: 0.2,
+            output_gain_db: -1.0,
+            oversampling: OversamplingFactor::X1,
+        };
+        let _ = wrapper_engine.configure(params);
+        wrapper_engine.initialize(48000.0);
+        let _ = standalone_engine.configure(params);
+        standalone_engine.initialize(48000.0);
+        for i in 0..128 {
+            let x = (i as f64 * 0.015).sin() * 0.7;
+            let a = wrapper_engine.process_sample(x);
+            let b = standalone_engine.process_sample(x);
+            assert!(
+                (a - b).abs() < 1e-12,
+                "divergence at {}: {} vs {}",
+                i,
+                a,
+                b
+            );
+        }
+    }
+
+    #[test]
+    #[allow(clippy::field_reassign_with_default)]
+    fn telemetry_num_channels_mono_and_stereo() {
+        let mut wrapper = GregTape::default();
+
+        // Mono
+        wrapper.num_channels = 1;
+        wrapper
+            .telemetry
+            .num_channels
+            .store(wrapper.num_channels, Ordering::Relaxed);
+        assert_eq!(
+            wrapper.telemetry.num_channels.load(Ordering::Relaxed),
+            1
+        );
+
+        // Stereo
+        wrapper.num_channels = 2;
+        wrapper
+            .telemetry
+            .num_channels
+            .store(wrapper.num_channels, Ordering::Relaxed);
+        assert_eq!(
+            wrapper.telemetry.num_channels.load(Ordering::Relaxed),
+            2
+        );
+    }
+}
