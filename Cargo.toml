@@ -20,6 +20,7 @@ members = [
     "plugins/greg-gate-engine",
     "plugins/greg-gate",
     "plugins/greg-limiter",
+    "plugins/greg-limiter-engine",
     "plugins/greg-surgical-eq",
     "plugins/greg-ms-encoder",
     "plugins/greg-ms-decoder",

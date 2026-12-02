@@ -6,6 +6,7 @@ use core_dsp::core_dsp_modules::{
     realtime_controls::{BypassCrossfade, EnvelopeFollower, LatencyDelay},
     resampler_bitdepth::{Oversampler, OversamplingFactor},
 };
+use greg_gate_engine::{MidiTriggerMode, MidiVelocityMode};
 use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
@@ -47,6 +48,56 @@ impl From<Oversampling> for OversamplingFactor {
     }
 }
 
+#[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
+enum MidiTriggerModeWrapper {
+    #[id = "off"]
+    #[name = "Off"]
+    Off,
+    #[id = "gate"]
+    #[name = "Gate"]
+    Gate,
+    #[id = "pulse_on_open"]
+    #[name = "PulseOnOpen"]
+    PulseOnOpen,
+    #[id = "pulse_on_close"]
+    #[name = "PulseOnClose"]
+    PulseOnClose,
+    #[id = "pulse_on_both"]
+    #[name = "PulseOnBoth"]
+    PulseOnBoth,
+}
+
+impl From<MidiTriggerModeWrapper> for MidiTriggerMode {
+    fn from(value: MidiTriggerModeWrapper) -> Self {
+        match value {
+            MidiTriggerModeWrapper::Off => MidiTriggerMode::Off,
+            MidiTriggerModeWrapper::Gate => MidiTriggerMode::Gate,
+            MidiTriggerModeWrapper::PulseOnOpen => MidiTriggerMode::PulseOnOpen,
+            MidiTriggerModeWrapper::PulseOnClose => MidiTriggerMode::PulseOnClose,
+            MidiTriggerModeWrapper::PulseOnBoth => MidiTriggerMode::PulseOnBoth,
+        }
+    }
+}
+
+#[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
+enum MidiVelocityModeWrapper {
+    #[id = "fixed"]
+    #[name = "Fixed"]
+    Fixed,
+    #[id = "dynamic"]
+    #[name = "Dynamic"]
+    Dynamic,
+}
+
+impl From<MidiVelocityModeWrapper> for MidiVelocityMode {
+    fn from(value: MidiVelocityModeWrapper) -> Self {
+        match value {
+            MidiVelocityModeWrapper::Fixed => MidiVelocityMode::Fixed,
+            MidiVelocityModeWrapper::Dynamic => MidiVelocityMode::Dynamic,
+        }
+    }
+}
+
 #[derive(Params)]
 struct GregGateParams {
     #[id = "threshold"]
@@ -68,6 +119,20 @@ struct GregGateParams {
     oversampling: EnumParam<Oversampling>,
     #[id = "invert_left"]
     invert_left: BoolParam,
+
+    // MIDI output controls
+    #[id = "midi_mode"]
+    midi_mode: EnumParam<MidiTriggerModeWrapper>,
+    #[id = "pulse_length"]
+    pulse_length: FloatParam,
+    #[id = "midi_note"]
+    midi_note: IntParam,
+    #[id = "midi_channel"]
+    midi_channel: IntParam,
+    #[id = "midi_velocity_mode"]
+    midi_velocity_mode: EnumParam<MidiVelocityModeWrapper>,
+    #[id = "midi_velocity_fixed"]
+    midi_velocity_fixed: IntParam,
 }
 impl Default for GregGateParams {
     fn default() -> Self {
@@ -114,6 +179,34 @@ impl Default for GregGateParams {
             dynamics: DynamicsExtendedParams::default(),
             oversampling: EnumParam::new("Oversampling", Oversampling::X2),
             invert_left: BoolParam::new("Invert Left Polarity", false),
+
+            // MIDI output controls
+            midi_mode: EnumParam::new("MIDI Trigger Mode", MidiTriggerModeWrapper::Off),
+            pulse_length: FloatParam::new(
+                "Pulse Length",
+                10.0,
+                FloatRange::Linear {
+                    min: 1.0,
+                    max: 200.0,
+                },
+            )
+            .with_unit(" ms"),
+            midi_note: IntParam::new(
+                "MIDI Note",
+                36,
+                IntRange::Linear { min: 0, max: 127 },
+            ),
+            midi_channel: IntParam::new(
+                "MIDI Channel",
+                1,
+                IntRange::Linear { min: 1, max: 16 },
+            ),
+            midi_velocity_mode: EnumParam::new("Velocity Mode", MidiVelocityModeWrapper::Fixed),
+            midi_velocity_fixed: IntParam::new(
+                "Fixed Velocity",
+                100,
+                IntRange::Linear { min: 1, max: 127 },
+            ),
         }
     }
 }

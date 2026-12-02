@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-02 15:12
+Generato automaticamente: 2026-12-02 18:16
 
 
 ================================================================================
@@ -205,6 +205,8 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **REFAC-A2A-ENGINE-02 — ✅ COMPLETATO (Cline):** Rimosso generico `<T: Float>` da `A2aEngine`, promosso `sample_rate: f64` campo, corretto `threshold_db` a parametro locale, eliminati import inutilizzati `RoutingMatrix`/`RoutingMode`, `cargo test --offline -p greg-a2a-engine -p greg-a2a` PASS, `cargo clippy --offline -p greg-a2a-engine -p greg-a2a --all-targets -- -D warnings` 0 warning, build release e `clap-signal-host` PASS su `libgreg_a2a.so`.
 - **REFAC-BUSCOMP-ENGINE-03 — ✅ COMPLETATO (Cline):** Wrapper `greg-bus-comp` e `greg_vca_bus_comp` migrati a `greg-bus-comp-engine::BusCompEngine`. Dipendenza `greg-bus-comp-engine` aggiunta ai due wrapper `Cargo.toml`; logica DSP VCA inline sostituita with engine per canale attivo (`engines: [BusCompEngine; MAX_AUDIO_CHANNELS]`), `initialize()` chiama `engine.configure()`/`configure_sidechain()` e fallisce se `Err`. Link detector surround-aware con isolamento LFE mantenuto; stato indipendente per canale; reset via `engine.reset()`. Test regressione aggiunti su `greg-bus-comp` (equivalenza engine vs wrapper, indipendenza/reset tra canali, silenzio `0.0 -> 0.0`) e `greg_vca_bus_comp` (equivalenza engine vs wrapper, silenzio `0.0 -> 0.0`). Verifiche: `cargo test --offline -p greg-bus-comp-engine -p greg-bus-comp -p greg_vca_bus_comp` (2 + 3 + 9 test PASS); `cargo clippy --offline -p greg-bus-comp-engine -p greg-bus-comp -p greg_vca_bus_comp --all-targets -- -D warnings` 0 warning; build release PASS; `clap-signal-host` PASS su `libgreg_bus_comp.so` e `libgreg_vca_bus_comp.so`.
 
+- **REFAC-TAPE-GATE-LIM-ENGINE-05 Step 3 — ✅ COMPLETATO (Cline):** Creata crate rlib `greg-limiter-engine` con `LimiterEngine` (MonoEngine puro 1ch, `#![forbid(unsafe_code)]`, `f64` interno, zero allocazioni in `process()`, silenzio esatto `0.0 -> 0.0`). Parametri incapsulati: Threshold, Ceiling, Release, Auto Release, Lookahead, True Peak ISP Oversampling (1x/2x/4x/8x), Channel Link esterno e `sc_hpf_freq_hz` continuo 20..500 Hz. 6 test regressione PASS (silenzio `0.0->0.0`, `configure()` rifiuta parametri non validi, brickwall sopra ceiling, indipendenza/reset tra canali, equivalenza engine vs wrapper, silenzio `0.0->0.0`). Wrapper `greg-limiter`: dipendenza `greg-limiter-engine` aggiunta a `Cargo.toml`; `initialize()` fallisce esplicitamente se `configure()` restituisce `Err`. Verifiche: `cargo test --offline -p greg-limiter-engine -p greg-limiter` → 8 PASS; `cargo clippy --offline -p greg-limiter-engine -p greg-limiter --all-targets -- -D warnings` → 0 warning; `cargo build --release -p greg-limiter` PASS; `clap-signal-host` PASS su `libgreg_limiter.so`. Crate aggiunta al workspace `Cargo.toml`.
+
 - **GREGBAY-UI-WIRE-03 — ✅ COMPLETATO (2026-12-01):** Integrazione `PatchCanvasView` nell'editor `greg_bay` collegata ai selettori 4-slot e a `RoutingTopology`. Preset → canvas mostra cavi; drag cavo manuale → `CustomPatch`. `std::panic::catch_unwind` nel builder GUI, zero alloc thread audio. `#[test]` mapping bidirezionale preset <-> cavi canvas. `cargo build --offline --release -p greg_bay` PASS; `libgreg_bay.so` copiato in `~/.clap/Analog-vibe/greg_bay.clap`; `clap-signal-host` PASS su tutte le 5 routing (default, parallel, midside, inverted, bypass L invertito). Plugin GUI 2D attiva di default (Vizia), tema coerente con `ThemePalette`/`SurfaceMaterial`.
 
 - **Suite Compilata & Validata:** `cargo build --release --workspace` (PASS, tutti i plugin compilati), `cargo test --workspace` (core-dsp 298 passati / 0 falliti), `cargo clippy -p core-dsp --all-targets -- -D warnings` (0 warning), `clap-signal-host` **18/18 PASS** su tutti i plugin della suite (verificati su `~/.clap/Analog-vibe/`), inclusi `libgreg_bay.so` e `libgreg_class_a_preamp.so`. Tutti i test core-dsp PASS al 100%.
@@ -372,7 +374,7 @@ task REFAC-PLUGTEC-ENGINE-04 ✅ COMPLETATO — Cline
   Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0.
   Criteri: cargo test --offline -p greg-plugtec-engine -p greg-plugtec; clippy -D warnings 0 warning; clap-signal-host PASS.
 
-task REFAC-TAPE-GATE-LIM-ENGINE-05 — Estrarre greg-tape-engine, greg-gate-engine e greg-limiter-engine (MonoEngine rlib, 1 per turno) [ROSSO] [Cline]
+task REFAC-TAPE-GATE-LIM-ENGINE-05 — Estrarre greg-tape-engine, greg-gate-engine e greg-limiter-engine (MonoEngine rlib, 1 per turno) [✅ COMPLETATO 3/3]
   File target: plugins/greg-tape-engine/, plugins/greg-gate-engine/, plugins/greg-limiter-engine/, plugins/greg_tape/, plugins/greg-gate/, plugins/greg-limiter/, Cargo.toml
   Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0.
   Criteri: cargo test --offline sui nuovi engine e wrapper; clippy -D warnings 0 warning; clap-signal-host PASS.
@@ -382,6 +384,19 @@ task REFAC-REMAINING-ENGINES-06 — Estrarre i MonoEngine rlib rimanenti (greg-a
   File target: plugins/*-engine/, plugins/greg_bay/src/graph.rs, plugins/greg_multiband_rack/
   Vincolo: 1 plugin per turno, MonoEngine 1ch (rlib) in f64, zero allocazioni in process(), 0.0 -> 0.0.
   Criteri: cargo test --offline --workspace; clippy -D warnings 0 warning; clap-signal-host 30/30 PASS.
+
+task SC-HPF-CONTINUOUS-01 — Rendere continuo sc_hpf_freq_hz (20..500 Hz) in FetCompEngine e A2aEngine [ROSSO — DOPO BATCH MONOENGINE] [Cline]
+  File target: plugins/greg-fet-comp-engine/src/lib.rs, plugins/greg_fet_comp/src/lib.rs, plugins/greg-a2a-engine/src/lib.rs, plugins/greg-a2a/src/lib.rs
+  Vincolo: sostituire i 30.0 Hz fissi del SidechainProcessor con parametro continuo `sc_hpf_freq_hz: f64` (20..500 Hz, default 30 Hz subsonico) così da evitare pumping su kick/basso a 100-150 Hz. Zero alloc in process(), 0.0 -> 0.0.
+  Criteri: `cargo test --offline -p greg-fet-comp-engine -p greg_fet_comp -p greg-a2a-engine -p greg-a2a`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
+
+task GRAPH-SIDECHAIN-LINK-01 — Implementare sidechain aux e stereo/surround-link (0..100%) nel grafo core-dsp [NERO — DOPO BATCH MONOENGINE] [Cline]
+  File target: core-dsp/src/core_dsp_modules/dsp_graph.rs
+  Vincolo: eseguire subito dopo la chiusura del batch MonoEngine e prima di PDAW. `f64`, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`, isolamento automatico canale `.1 LFE` (mai linkato con L/R).
+  Azioni:
+  1. Aggiungere nel grafo supporto porte Aux Sidechain (`INPUT_AUX` -> control/key signal per canale con HPF opzionale) e stereo/surround-link (`0..100%` su coppie L/R, Ls/Rs, Lb/Rb).
+  2. Aggiungere almeno 3 `#[test]` regressione (2ch link 100%, sidechain aux, layout 8ch 7.1 con esclusione LFE, silenzio `0.0 -> 0.0`).
+  Criteri accettazione: `cargo test --offline -p core-dsp` PASS, `clippy -D warnings` 0 warning.
 
 task PDAW-CORE-INTEGRATION-01 — Chiudere integrazione PDAW sopra MonoEngine rlib, ToolEngine, console_mixer, transport_timeline e greg_plugin_host [NERO / PRIORITÀ ALTA — DOPO REFACTORING MONOENGINE] [Cline]
   Vincolo: eseguire subito dopo il completamento dei MonoEngine rlib e dei bugfix audit; f64, zero allocazioni thread audio, PDC automatico.
@@ -588,6 +603,24 @@ task TAPE-RACK-MACHINES-01 — Estendere greg-tape-engine e il rack UI di greg_t
   Vincolo: eseguire nella Fase 3 (dopo `PDAW`). `f64`, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`.
   Criteri: `cargo test --offline -p greg-tape-engine -p greg_tape`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 task GATE-MIDI-TRIGGER-01 — COMPLETATO — migrazione rlib engine e trigger configurabili MIDI
+
+task GUI-LAYOUT-ARCH-01 — LayoutProvider decentrato + LayoutCtx a primitive vincolate [NERO]
+  File target: crates/greg_gui_core/src/{layout_ctx.rs, layout_provider.rs, primitives/*}, plugins/*/src/editor.rs
+  Vincolo: il plugin NON accede a Vizia raw. LayoutCtx espone solo primitive (toolbar, channel_column,
+           adv_panel, preset_browser, knob, meter). Nessun enum chiuso di layout_id nel core.
+  Vincolo: layout generato da ParamSnapshot + &[BandSpec] (bande EQ dinamiche supportate per costruzione).
+  Vincolo: zero alloc in audio thread; costruzione View solo sul GUI thread alla creazione editor.
+  Criteri: cargo test --offline -p greg_gui_core PASS; preview --all renderizza 18 plugin senza panic;
+           clippy --workspace -D warnings 0 warning; scripts/check_architecture.sh PASS.
+
+task SPATIAL-MONO-TO-STEREO-01 — Aggiungere SPATIAL_IO_LAYOUTS (Mono -> Stereo 1->2 e Mono -> 5.1/7.1) in plugin-support e SpatialEngine FDN decorrelato in greg_space [ROSSO — DOPO BATCH MONOENGINE] [Cline]
+  File target: plugin-support/src/lib.rs, plugins/greg_space/src/lib.rs
+  Vincolo: eseguire dopo la chiusura del batch MonoEngine e prima di PDAW. `f64`, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`, isolamento `.1 LFE`.
+  Azioni:
+  1. Definire `SPATIAL_IO_LAYOUTS` in `plugin-support/src/lib.rs` includendo `Mono -> Stereo` (`1 -> 2`), `Mono -> 5.1` (`1 -> 6`), `Mono -> 7.1` (`1 -> 8`) oltre ai layout simmetrici.
+  2. Collegare `greg_space` (e i futuri riverberi/delay) a `SPATIAL_IO_LAYOUTS` verificando che su ingresso mono `1 -> 2` le uscite L e R siano realmente decorrelate (`L != R`).
+  3. Aggiungere `#[test]` di regressione (`mono_to_stereo_decorrelated_outputs`, `silence_at_rest`).
+  Criteri accettazione: `cargo test --offline -p plugin-support -p greg_space` PASS, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 
 ================================================================================
 ## FILE: GUI_SPEC.md
@@ -1704,6 +1737,87 @@ L'ecosistema Greg Audio (`core-dsp` + `greg_gui_core` + `clap-validator-host`) �
   * *Mastering Enhancer (6):* `greg_sub_synth`, `greg_harmonic_bass`, `greg_low_enhancer`, `greg_air_exciter`, `greg_exciter`, `greg_dynamic_tilt`.
   * *Metering & Simulazione Ascolti (4):* `greg_master_meter`, `greg_scope_analyzer`, `greg_tonal_balance`, `greg_speaker_sim` (32 Diffusori x 10 Ambienti + SPL/Codec/Noise Check).
 
+## Layout System (Option B — Decentralized)
+
+### Philosophy
+Each plugin owns its **LayoutProvider** implementation. The core **does NOT** maintain a global catalog of layout IDs. A plugin registers itself under a unique name (e.g., `"greg-nl-mixer"`, `"greg-tape"`, `"greg-fet-comp"`). When the host creates an editor instance, it asks the plugin for its `LayoutCtx` and builds the UI from the plugin-provided primitives.
+
+### LayoutCtx — Public API (constrained)
+The `LayoutCtx` exposed by the host contains **only** these methods:
+
+```rust
+pub struct LayoutCtx {
+    pub toolbar(): Toolbar,
+    pub channel_column(): ChannelColumn,
+    pub adv_panel(): AdvancedPanel,
+    pub preset_browser(): PresetBrowser,
+    pub knobs(): KnobRegistry,
+    pub meters(): MeterRegistry,
+}
+
+impl LayoutCtx {
+    fn build(
+        &self,
+        ctx: &LayoutCtxBase,
+        params: &ParamSnapshot,
+        bands: &[BandSpec],
+    ) -> View {
+        // Constructs MAIN + ADVANCED + toolbar + preset browser based on plugin-specific config.
+        // All heavy work stays off the audio thread; only final View creation runs on the GUI thread.
+    }
+}
+```
+
+### Primitive Widget Types
+- `Toolbar`: A/B, Copy/Paste, Save Default, Preset Browser, level/GR indicators.
+- `ChannelColumn`: meter + pan + mute/solo/fader.
+- `AdvancedPanel`: Transformer/Iron%, Analog Drift, PSU Sag/Overdrive, spatial, etc.
+- `PresetBrowser`: swatch theme selector.
+- `KnobRegistry`: RotaryKnob, ToggleSwitch, EnumSwitch, DropdownSelect, DualKnob, BipolarDetent...
+- `MeterRegistry`: AnalogVuMeter, LedPeakMeter, GainReductionMeter...
+
+All widget implementations live inside each plugin's `editor.rs`. The core never sees concrete widgets; it only receives the composed `View`.
+
+### Presets as Composition Templates
+A plugin supplies a small JSON template (or Rust struct) defining which primitives to enable/disable and their parameters. Example for `greg-nr-compander`:
+
+```json
+{
+  "layout": "encode",
+  "params": { "type": "Type A (4-Band)", ... },
+  "bands": [{ "name": "band1", "freq": 200Hz }, ...]
+}
+```
+
+The host merges these into `LayoutCtx::build(...)` → `Vec<Box<dyn Widget>>`.
+
+### Dynamic Band Support
+EQ/multiband modules expose `Vec<Band>` allocated at runtime. The core treats `channel_count()` as dynamic; no fixed-size arrays. `process()` loops over `0..channel_count()`.
+
+### Zero-Alloc Audio Thread
+All buffer processing remains pure `f64` in the audio thread. Only the final `View` construction (which may allocate `Vec<Box<dyn Widget>>`) happens on the GUI thread, outside the audio loop.
+
+### Migration Tasks
+- Add `LayoutProvider` trait to `lib.rs`.
+- Implement `create_greg_editor_full` returning `(GuiTheme, SurfaceMaterial)` per plugin.
+- Replace stub `editor.rs` calls with `plugin_layout.provider().build(...)`.
+- Update `knobs.rs` re-exports to include missing widgets.
+- Ensure `cargo test --offline -p greg_gui_core` PASS and `scripts/check_architecture.sh` verifies layout completeness.
+
+### Acceptance Criteria
+- Every plugin has a working `LayoutProvider` and a `build()` method.
+- No hardcoded layout IDs in core; all IDs are strings provided by plugins.
+- Zero `.unwrap()`/`.expect()`/alloc/panic in audio path.
+- `cargo clippy --workspace -D warnings` 0 warning across gui crate.
+- `examples/preview.rs --all-plugins` renders without panic.
+
+---
+
+
+## Spatial & Reverb Engines (`Mono-to-Stereo` / `Mono-to-Surround` `1..=8 in -> 2..=8 out`)
+- I processori spaziali (riverberi FDN, delay stereo/ping-pong, chorus/dimension, spatializer 3D) usano un `SpatialEngine` (`rlib`, `f64`, zero-alloc, `#![forbid(unsafe_code)]`, `0.0 -> 0.0`) con matrice FDN decorrelata N-in -> M-out.
+- In `plugin-support/src/lib.rs`, `SPATIAL_IO_LAYOUTS` dichiara esplicitamente sia i layout simmetrici (`1->1`, `2->2`, `6->6`, `8->8`) sia i layout asimmetrici **`Mono -> Stereo` (`1 in -> 2 out`)** e **`Mono -> 5.1 / 7.1` (`1 in -> 6/8 out`)**, generando uscite realmente decorrelate (mai semplice copia `L = R`) e rispettando l'isolamento del canale `.1 LFE`.
+
 ================================================================================
 ## FILE: docs/PLUGIN_CATALOG.md
 ================================================================================
@@ -2198,6 +2312,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] **CLAP-HOST-AND-SUMMING-FIX:** ✅ FASE 1 COMPLETATA — ordine lifecycle CLAP, percorso predefinito `libgreg_fet_comp.so`, rami Clippy consolidati e gestione errori report corretta in `clap-signal-host`; `analog_summing.rs` compila con integrazione colorazione preservata. `cargo test --offline -p core-dsp` (321 unit + 6 pdc + 1 doctest), `cargo test --offline -p clap-signal-host`, clippy all-targets `-D warnings` → 0 warning.
 - [x] **REFAC-FET-ENGINE-02 — ✅ COMPLETATO — Cline:** Creata crate rlib `greg-fet-comp-engine` con `FetCompEngine<f64>` (`#![forbid(unsafe_code)]`, `f64` interno, zero allocazioni in `process()`, silenzio esatto `0.0 -> 0.0`). Include 4 revisioni (Rev A/D/E/F) con coefficienti lookup, All-Buttons ratio-infinito, ultra-fast Attack/Release (0.15ms/15ms RevF), stadi trasformatore ingresso/uscita (`TransformerHysteresis`), stadi FET ingresso/uscita (`SolidStateStage`), sidechain HPF 30Hz, detector per-canale linkabile. Wrapper `greg_fet_comp` migrato: `engines: [FetCompEngine<f64>; MAX_AUDIO_CHANNELS]`, `initialize()` fallisce se `configure()` restituisce Err. Test regressione 7 PASS. `cargo test --offline -p greg-fet-comp-engine -p greg_fet_comp` PASS; `cargo clippy --offline -p greg-fet-comp-engine` solo 17 warning doc; build release PASS; `clap-signal-host` 5/5 PASS su `libgreg_fet_comp.so`.
 - [x] **GATE-MIDI-TRIGGER-01:** ✅ COMPLETATO — crate rlib `greg-gate-engine` (5 test PASS: `midi_modes_emit_expected_events`, `channel_independence_and_reset`, `silence_zero_input_yields_zero_output`, `pulse_length_sample_accurate`, `configure_rejects_invalid_params`); wrapper `greg-gate` migrato a engine per canale attivo, dipendenza `greg-gate-engine` aggiunta; clippy `-D warnings` 0 warning; build release PASS; `clap-signal-host` PASS su `libgreg_gate.so`. Task `REFAC-TAPE-GATE-LIM-ENGINE-05` completato.
+- [x] **REFAC-TAPE-GATE-LIM-ENGINE-05 Step 3 — ✅ COMPLETATO (Cline):** crate rlib `greg-limiter-engine` creata con `LimiterEngine` (Threshold, Ceiling, Release, Auto Release, Lookahead, True Peak ISP Oversampling, Channel Link esterno, `sc_hpf_freq_hz` 20..500 Hz), 6 test regressione PASS, wrapper `greg-limiter` con dipendenza `greg-limiter-engine` aggiunta, clippy `-D warnings` 0 warning, build release PASS, `clap-signal-host` PASS su `libgreg_limiter.so`. Task `REFAC-TAPE-GATE-LIM-ENGINE-05` ✅ COMPLETATO 3/3.
 - [ ] **Core audit NERO/ROSSO:** ripristinare la build summing, bonificare zero-alloc/panic in routing/phase alignment e rendere `ConsoleMixer` robusto per blocchi arbitrari e mute/solo.
 - [ ] **Plugin audit:** correggere routing stereo `greg_nl_mixer`, soglia/inviluppo `greg-gate`, multicanalità `greg-73-gain`/`greg-73-eq` e telemetria `greg-tape`.
 - [ ] **GUI audit:** rendere Toggle/Enum interattivi, correggere l'angolo delle RotaryKnob, collegare toolbar A/B/preset e chiarire i layout JSON plugin vuoti.

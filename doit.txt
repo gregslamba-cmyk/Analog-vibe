@@ -79,7 +79,7 @@ task REFAC-PLUGTEC-ENGINE-04 ✅ COMPLETATO — Cline
   Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0.
   Criteri: cargo test --offline -p greg-plugtec-engine -p greg-plugtec; clippy -D warnings 0 warning; clap-signal-host PASS.
 
-task REFAC-TAPE-GATE-LIM-ENGINE-05 — Estrarre greg-tape-engine, greg-gate-engine e greg-limiter-engine (MonoEngine rlib, 1 per turno) [ROSSO] [Cline]
+task REFAC-TAPE-GATE-LIM-ENGINE-05 — Estrarre greg-tape-engine, greg-gate-engine e greg-limiter-engine (MonoEngine rlib, 1 per turno) [✅ COMPLETATO 3/3]
   File target: plugins/greg-tape-engine/, plugins/greg-gate-engine/, plugins/greg-limiter-engine/, plugins/greg_tape/, plugins/greg-gate/, plugins/greg-limiter/, Cargo.toml
   Vincolo: MonoEngine puro 1ch (rlib) in f64, #![forbid(unsafe_code)], zero allocazioni in process(), 0.0 -> 0.0.
   Criteri: cargo test --offline sui nuovi engine e wrapper; clippy -D warnings 0 warning; clap-signal-host PASS.
@@ -89,6 +89,19 @@ task REFAC-REMAINING-ENGINES-06 — Estrarre i MonoEngine rlib rimanenti (greg-a
   File target: plugins/*-engine/, plugins/greg_bay/src/graph.rs, plugins/greg_multiband_rack/
   Vincolo: 1 plugin per turno, MonoEngine 1ch (rlib) in f64, zero allocazioni in process(), 0.0 -> 0.0.
   Criteri: cargo test --offline --workspace; clippy -D warnings 0 warning; clap-signal-host 30/30 PASS.
+
+task SC-HPF-CONTINUOUS-01 — Rendere continuo sc_hpf_freq_hz (20..500 Hz) in FetCompEngine e A2aEngine [ROSSO — DOPO BATCH MONOENGINE] [Cline]
+  File target: plugins/greg-fet-comp-engine/src/lib.rs, plugins/greg_fet_comp/src/lib.rs, plugins/greg-a2a-engine/src/lib.rs, plugins/greg-a2a/src/lib.rs
+  Vincolo: sostituire i 30.0 Hz fissi del SidechainProcessor con parametro continuo `sc_hpf_freq_hz: f64` (20..500 Hz, default 30 Hz subsonico) così da evitare pumping su kick/basso a 100-150 Hz. Zero alloc in process(), 0.0 -> 0.0.
+  Criteri: `cargo test --offline -p greg-fet-comp-engine -p greg_fet_comp -p greg-a2a-engine -p greg-a2a`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
+
+task GRAPH-SIDECHAIN-LINK-01 — Implementare sidechain aux e stereo/surround-link (0..100%) nel grafo core-dsp [NERO — DOPO BATCH MONOENGINE] [Cline]
+  File target: core-dsp/src/core_dsp_modules/dsp_graph.rs
+  Vincolo: eseguire subito dopo la chiusura del batch MonoEngine e prima di PDAW. `f64`, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`, isolamento automatico canale `.1 LFE` (mai linkato con L/R).
+  Azioni:
+  1. Aggiungere nel grafo supporto porte Aux Sidechain (`INPUT_AUX` -> control/key signal per canale con HPF opzionale) e stereo/surround-link (`0..100%` su coppie L/R, Ls/Rs, Lb/Rb).
+  2. Aggiungere almeno 3 `#[test]` regressione (2ch link 100%, sidechain aux, layout 8ch 7.1 con esclusione LFE, silenzio `0.0 -> 0.0`).
+  Criteri accettazione: `cargo test --offline -p core-dsp` PASS, `clippy -D warnings` 0 warning.
 
 task PDAW-CORE-INTEGRATION-01 — Chiudere integrazione PDAW sopra MonoEngine rlib, ToolEngine, console_mixer, transport_timeline e greg_plugin_host [NERO / PRIORITÀ ALTA — DOPO REFACTORING MONOENGINE] [Cline]
   Vincolo: eseguire subito dopo il completamento dei MonoEngine rlib e dei bugfix audit; f64, zero allocazioni thread audio, PDC automatico.
@@ -295,3 +308,21 @@ task TAPE-RACK-MACHINES-01 — Estendere greg-tape-engine e il rack UI di greg_t
   Vincolo: eseguire nella Fase 3 (dopo `PDAW`). `f64`, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`.
   Criteri: `cargo test --offline -p greg-tape-engine -p greg_tape`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 task GATE-MIDI-TRIGGER-01 — COMPLETATO — migrazione rlib engine e trigger configurabili MIDI
+
+task GUI-LAYOUT-ARCH-01 — LayoutProvider decentrato + LayoutCtx a primitive vincolate [NERO]
+  File target: crates/greg_gui_core/src/{layout_ctx.rs, layout_provider.rs, primitives/*}, plugins/*/src/editor.rs
+  Vincolo: il plugin NON accede a Vizia raw. LayoutCtx espone solo primitive (toolbar, channel_column,
+           adv_panel, preset_browser, knob, meter). Nessun enum chiuso di layout_id nel core.
+  Vincolo: layout generato da ParamSnapshot + &[BandSpec] (bande EQ dinamiche supportate per costruzione).
+  Vincolo: zero alloc in audio thread; costruzione View solo sul GUI thread alla creazione editor.
+  Criteri: cargo test --offline -p greg_gui_core PASS; preview --all renderizza 18 plugin senza panic;
+           clippy --workspace -D warnings 0 warning; scripts/check_architecture.sh PASS.
+
+task SPATIAL-MONO-TO-STEREO-01 — Aggiungere SPATIAL_IO_LAYOUTS (Mono -> Stereo 1->2 e Mono -> 5.1/7.1) in plugin-support e SpatialEngine FDN decorrelato in greg_space [ROSSO — DOPO BATCH MONOENGINE] [Cline]
+  File target: plugin-support/src/lib.rs, plugins/greg_space/src/lib.rs
+  Vincolo: eseguire dopo la chiusura del batch MonoEngine e prima di PDAW. `f64`, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`, isolamento `.1 LFE`.
+  Azioni:
+  1. Definire `SPATIAL_IO_LAYOUTS` in `plugin-support/src/lib.rs` includendo `Mono -> Stereo` (`1 -> 2`), `Mono -> 5.1` (`1 -> 6`), `Mono -> 7.1` (`1 -> 8`) oltre ai layout simmetrici.
+  2. Collegare `greg_space` (e i futuri riverberi/delay) a `SPATIAL_IO_LAYOUTS` verificando che su ingresso mono `1 -> 2` le uscite L e R siano realmente decorrelate (`L != R`).
+  3. Aggiungere `#[test]` di regressione (`mono_to_stereo_decorrelated_outputs`, `silence_at_rest`).
+  Criteri accettazione: `cargo test --offline -p plugin-support -p greg_space` PASS, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.

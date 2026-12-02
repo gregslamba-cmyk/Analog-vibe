@@ -819,3 +819,84 @@ L'ecosistema Greg Audio (`core-dsp` + `greg_gui_core` + `clap-validator-host`) �
   * *Restauro Audio (5):* `greg_de_intersample_clipper` (rimozione clip, click, pop e picchi intersample True-Peak ISP 4x/8x con `Delta / Listen Diff`), `greg_denoiser`, `greg_declipper`, `greg_dehummer`, `greg_declicker`.
   * *Mastering Enhancer (6):* `greg_sub_synth`, `greg_harmonic_bass`, `greg_low_enhancer`, `greg_air_exciter`, `greg_exciter`, `greg_dynamic_tilt`.
   * *Metering & Simulazione Ascolti (4):* `greg_master_meter`, `greg_scope_analyzer`, `greg_tonal_balance`, `greg_speaker_sim` (32 Diffusori x 10 Ambienti + SPL/Codec/Noise Check).
+
+## Layout System (Option B — Decentralized)
+
+### Philosophy
+Each plugin owns its **LayoutProvider** implementation. The core **does NOT** maintain a global catalog of layout IDs. A plugin registers itself under a unique name (e.g., `"greg-nl-mixer"`, `"greg-tape"`, `"greg-fet-comp"`). When the host creates an editor instance, it asks the plugin for its `LayoutCtx` and builds the UI from the plugin-provided primitives.
+
+### LayoutCtx — Public API (constrained)
+The `LayoutCtx` exposed by the host contains **only** these methods:
+
+```rust
+pub struct LayoutCtx {
+    pub toolbar(): Toolbar,
+    pub channel_column(): ChannelColumn,
+    pub adv_panel(): AdvancedPanel,
+    pub preset_browser(): PresetBrowser,
+    pub knobs(): KnobRegistry,
+    pub meters(): MeterRegistry,
+}
+
+impl LayoutCtx {
+    fn build(
+        &self,
+        ctx: &LayoutCtxBase,
+        params: &ParamSnapshot,
+        bands: &[BandSpec],
+    ) -> View {
+        // Constructs MAIN + ADVANCED + toolbar + preset browser based on plugin-specific config.
+        // All heavy work stays off the audio thread; only final View creation runs on the GUI thread.
+    }
+}
+```
+
+### Primitive Widget Types
+- `Toolbar`: A/B, Copy/Paste, Save Default, Preset Browser, level/GR indicators.
+- `ChannelColumn`: meter + pan + mute/solo/fader.
+- `AdvancedPanel`: Transformer/Iron%, Analog Drift, PSU Sag/Overdrive, spatial, etc.
+- `PresetBrowser`: swatch theme selector.
+- `KnobRegistry`: RotaryKnob, ToggleSwitch, EnumSwitch, DropdownSelect, DualKnob, BipolarDetent...
+- `MeterRegistry`: AnalogVuMeter, LedPeakMeter, GainReductionMeter...
+
+All widget implementations live inside each plugin's `editor.rs`. The core never sees concrete widgets; it only receives the composed `View`.
+
+### Presets as Composition Templates
+A plugin supplies a small JSON template (or Rust struct) defining which primitives to enable/disable and their parameters. Example for `greg-nr-compander`:
+
+```json
+{
+  "layout": "encode",
+  "params": { "type": "Type A (4-Band)", ... },
+  "bands": [{ "name": "band1", "freq": 200Hz }, ...]
+}
+```
+
+The host merges these into `LayoutCtx::build(...)` → `Vec<Box<dyn Widget>>`.
+
+### Dynamic Band Support
+EQ/multiband modules expose `Vec<Band>` allocated at runtime. The core treats `channel_count()` as dynamic; no fixed-size arrays. `process()` loops over `0..channel_count()`.
+
+### Zero-Alloc Audio Thread
+All buffer processing remains pure `f64` in the audio thread. Only the final `View` construction (which may allocate `Vec<Box<dyn Widget>>`) happens on the GUI thread, outside the audio loop.
+
+### Migration Tasks
+- Add `LayoutProvider` trait to `lib.rs`.
+- Implement `create_greg_editor_full` returning `(GuiTheme, SurfaceMaterial)` per plugin.
+- Replace stub `editor.rs` calls with `plugin_layout.provider().build(...)`.
+- Update `knobs.rs` re-exports to include missing widgets.
+- Ensure `cargo test --offline -p greg_gui_core` PASS and `scripts/check_architecture.sh` verifies layout completeness.
+
+### Acceptance Criteria
+- Every plugin has a working `LayoutProvider` and a `build()` method.
+- No hardcoded layout IDs in core; all IDs are strings provided by plugins.
+- Zero `.unwrap()`/`.expect()`/alloc/panic in audio path.
+- `cargo clippy --workspace -D warnings` 0 warning across gui crate.
+- `examples/preview.rs --all-plugins` renders without panic.
+
+---
+
+
+## Spatial & Reverb Engines (`Mono-to-Stereo` / `Mono-to-Surround` `1..=8 in -> 2..=8 out`)
+- I processori spaziali (riverberi FDN, delay stereo/ping-pong, chorus/dimension, spatializer 3D) usano un `SpatialEngine` (`rlib`, `f64`, zero-alloc, `#![forbid(unsafe_code)]`, `0.0 -> 0.0`) con matrice FDN decorrelata N-in -> M-out.
+- In `plugin-support/src/lib.rs`, `SPATIAL_IO_LAYOUTS` dichiara esplicitamente sia i layout simmetrici (`1->1`, `2->2`, `6->6`, `8->8`) sia i layout asimmetrici **`Mono -> Stereo` (`1 in -> 2 out`)** e **`Mono -> 5.1 / 7.1` (`1 in -> 6/8 out`)**, generando uscite realmente decorrelate (mai semplice copia `L = R`) e rispettando l'isolamento del canale `.1 LFE`.
