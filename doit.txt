@@ -85,7 +85,7 @@ task REFAC-TAPE-GATE-LIM-ENGINE-05 — Estrarre greg-tape-engine, greg-gate-engi
   Criteri: cargo test --offline sui nuovi engine e wrapper; clippy -D warnings 0 warning; clap-signal-host PASS.
   [Stato: greg-tape-engine rlib CREATO + wrapper migrato (Step 1/3, ✅ COMPLETATO — Cline 2026-12-02). `plugins/greg-tape-engine` crate rlib aggiunta al workspace; `greg_tape` sostituisce `TapePhysics`/`TransformerHysteresis`/`Oversampler` con `engines: Box<[TapeEngine; MAX_AUDIO_CHANNELS]>`, `initialize()` chiama `engine.configure()`/`engine.initialize()` e fallisce esplicitamente. Test regressione 3 PASS, clippy 0 warning, build release PASS, `clap-signal-host` PASS su `libgreg_tape.so`. Prossimo: greg-gate-engine e greg-limiter-engine (1 per turno).]
 
-task REFAC-REMAINING-ENGINES-06 — Estrarre i MonoEngine rlib rimanenti (greg-a3a [✅ COMPLETATO], greg-child, greg_vca_comp_160/165, greg-surgical-eq, greg_nl_ch, greg-class-a-preamp) e collegarli a greg_bay e greg_multiband_rack [ROSSO] [Cline]
+task REFAC-REMAINING-ENGINES-06 — Estrarre i MonoEngine rlib rimanenti (greg-a3a [✅ COMPLETATO], greg-child [✅ COMPLETATO], greg_vca_comp_160/165, greg-surgical-eq, greg_nl_ch, greg-class-a-preamp) e collegarli a greg_bay e greg_multiband_rack [ROSSO] [Cline]
   File target: plugins/*-engine/, plugins/greg_bay/src/graph.rs, plugins/greg_multiband_rack/
   Vincolo: 1 plugin per turno, MonoEngine 1ch (rlib) in f64, zero allocazioni in process(), 0.0 -> 0.0.
   Criteri: cargo test --offline --workspace; clippy -D warnings 0 warning; clap-signal-host 30/30 PASS.
@@ -349,3 +349,14 @@ task CHANNEL-STRIPS-SUITE-01 — Costruire i Channel Strip modulari concatenando
   File target: plugins/greg-*-strip/, Cargo.toml
   Vincolo: riuso esclusivo dei MonoEngine rlib esistenti senza logica DSP duplicata inline; 1..=8ch con isolamento `.1 LFE`.
   Criteri: `cargo test --workspace` PASS, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
+
+task CORE-ACOUSTIC-SPACE-01 — Implementare modulo fisico acoustic_space (AcousticSpaceSolver: Image-Source + SDN + Maekawa + ISO 9613-1) in core-dsp [BIANCO / V2-ARCH — DOPO PDAW] [Cline]
+  File target: core-dsp/src/core_dsp_modules/acoustic_space.rs, core-dsp/src/core_dsp_modules/mod.rs, core-dsp/src/lib.rs
+  Vincolo: modulo core-dsp puro in f64, #![forbid(unsafe_code)], zero allocazioni in process() / process_multichannel(), ricalcolo geometria/materiali fuori dal thread audio con crossfade click-free, supporto nativo 1..=8 in -> 2..=8 out (Mono -> Stereo e Mono -> 5.1/7.1 con isolamento .1 LFE), silenzio 0.0 -> 0.0.
+  Equazioni fisiche obbligatorie:
+  1. Velocità del suono c(T) = 331.3 * sqrt(1 + T/273.15), ritardi frazionari Thiran/Lagrange e legge dell'inverso della distanza 1/d tra punto di emissione (sorgente 3D) e punto di ascolto (microfono/ascoltatore 3D).
+  2. Assorbimento atmosferico ISO 9613-1 (distanza, frequenza, temperatura, umidità relativa).
+  3. Prime riflessioni geometriche Image-Source (pareti, pavimento, soffitto, volte curve con focalizzazione) + diffrazione di Maekawa (numero di Fresnel) su colonne/ostacoli.
+  4. Assorbimento multi-banda per materiale R(f) = sqrt(1 - alpha(f)) (Pietra, Legno, Vetro, Intonaco, Assorbente, Terreno/Fogliame, Cielo Aperto alpha=1.0) e diffusione Lambertiana delta in.
+  5. Coda riverberante Scattering Delay Network (SDN) con matrice ortogonale conservativa dell'energia e preset di geometrie fisiche (Iso-Booth, Drum Room, Scoring Stage, Cattedrale con volte e colonne, Grotta, Tunnel, Cortile Open-Sky, Canyon, Bosco).
+  Criteri: `cargo test --offline -p core-dsp` PASS (test leggi fisiche 1/d, c(T), alpha=1.0 open-sky, Mono->Stereo decorrelato, 0.0->0.0), `clippy -D warnings` 0 warning.
