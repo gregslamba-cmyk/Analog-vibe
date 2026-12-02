@@ -9,12 +9,12 @@ use core_dsp::core_dsp_modules::{
     component_models::{create_transformer, TubeModel, TubeStage, TransformerModel},
     metering::Metering,
     nonlinear_stages::{AcCoupling, DynamicMirrorPreEmphasis, tube_saturate},
-    opto_compressor::OptoMode,
+    opto_compressor::{OptoMode, target_reduction_db},
     panic_protection::{PanicProtection, ProtectionResult},
     psu_sag::PsuSag,
     realtime_controls::{BypassCrossfade, LatencyDelay},
     resampler_bitdepth::{Oversampler, OversamplingFactor},
-    routing_matrix::{ChannelFormat, RoutingMatrix, RoutingMode, TrackSpec},
+    routing_matrix::{ChannelFormat, TrackSpec},
     sidechain_processor::SidechainFilter,
     transformer_hysteresis::TransformerHysteresis,
 };
@@ -103,7 +103,7 @@ impl From<Oversampling> for OversamplingFactor {
 struct GregA2a {
     params: Arc<GregA2aParams>,
     routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix,
-    engines: [A2aEngine<f64>; plugin_support::MAX_AUDIO_CHANNELS],
+    engines: [A2aEngine; plugin_support::MAX_AUDIO_CHANNELS],
     input_transformers: [TransformerHysteresis; plugin_support::MAX_AUDIO_CHANNELS],
     tube_stages_ecc83: [Option<TubeStage>; plugin_support::MAX_AUDIO_CHANNELS],
     tube_stages_ecc81: [Option<TubeStage>; plugin_support::MAX_AUDIO_CHANNELS],
@@ -130,6 +130,8 @@ struct GregA2a {
 struct GregA2aParams {
     #[id = "peak_reduction"]
     peak_reduction: FloatParam,
+    #[id = "threshold_db"]
+    threshold_db: FloatParam,
     #[id = "gain"]
     gain: FloatParam,
     #[id = "mode"]
@@ -176,6 +178,7 @@ impl Default for GregA2aParams {
                 },
             )
             .with_unit(" dB"),
+            threshold_db: FloatParam::new("Threshold", -20.0, FloatRange::Linear { min: -40.0, max: 0.0 }).with_unit(" dB"),
             gain: FloatParam::new(
                 "Gain",
                 0.0,
@@ -295,29 +298,11 @@ impl GregA2a {
         }
     }
 
-    fn configure_sidechains(&mut self, settings: SidechainSettings) -> bool {
-        let configured = self.sidechains.iter_mut().all(|sidechain| {
-            sidechain.configure(
-                self.sample_rate,
-                SidechainFilter::from(settings.filter).into(),
-                settings.frequency.min(self.sample_rate * 0.49),
-                settings.q,
-                settings.gain,
-            )
-        });
-        if configured {
-            self.last_sidechain_settings = settings;
-        }
-        configured
-    }
-}
-}
-
-    /// Sidechain configuration is now handled per-engine via A2aEngineParams.
-    /// This function is kept for API compatibility but always returns true.
+    /// Sidechain configuration is handled per-engine via A2aEngineParams.
     fn configure_sidechains(&mut self, _settings: SidechainSettings) -> bool {
         true
     }
+}
 
 impl Plugin for GregA2a {
     const NAME: &'static str = "Greg A2A";
@@ -365,7 +350,7 @@ impl Plugin for GregA2a {
         for engine in &mut self.engines.iter_mut().take(channel_count) {
             let params = A2aEngineParams {
                 peak_reduction_db: self.params.peak_reduction.value() as f64,
-                threshold_db: self.params.dynamics.threshold_db.value() as f64,
+                threshold_db: self.params.threshold_db.value() as f64,
                 mode: match self.params.mode.value() {
                     Mode::Compress => OptoMode::Compress,
                     Mode::Limit => OptoMode::Limit,
@@ -564,9 +549,9 @@ impl Plugin for GregA2a {
         {
             return ProcessStatus::Error("invalid A2A sidechain filter configuration");
         }
-        for sidechain in &mut self.sidechains {
-            sidechain.set_filter_enabled(self.params.sidechain_filter_enabled.value());
-            sidechain.set_listen(self.params.sidechain_listen.value());
+        for engine in &mut self.engines {
+            engine.sidechain.set_filter_enabled(self.params.sidechain_filter_enabled.value());
+            engine.sidechain.set_listen(self.params.sidechain_listen.value());
         }
 
         let bypassed = self.params.bypass.value();
@@ -609,7 +594,7 @@ impl Plugin for GregA2a {
                             .filter(|value| value.is_finite())
                             .map(|value| value as f64)
                     });
-                    let key = self.sidechains[channel].process_key(
+                    let key = self.engines[channel].sidechain.process_key(
                         phase_input,
                         external_key,
                         use_external_sidechain,
@@ -626,7 +611,7 @@ impl Plugin for GregA2a {
                     };
                     let target_reduction =
                         target_reduction_db(level_db, self.params.peak_reduction.value() as f64, mode);
-                    let reduction_db = self.optical_cells[channel].process(target_reduction);
+                    let reduction_db = self.engines[channel].opto_cell.process(target_reduction);
                     let makeup_gain = gain_from_db64(self.params.gain.value() as f64 - reduction_db);
                     let drive_db = self.params.tube_drive.value() as f64;
                     let tube_drive = 1.0 + 0.2 * (gain_from_db64(drive_db) - 1.0);
