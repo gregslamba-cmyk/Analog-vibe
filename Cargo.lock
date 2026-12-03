@@ -1468,6 +1468,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "greg-160-comp-engine"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+]
+
+[[package]]
 name = "greg-73-comp"
 version = "0.1.0"
 dependencies = [
@@ -1608,6 +1615,7 @@ name = "greg-child"
 version = "0.1.0"
 dependencies = [
  "core-dsp",
+ "greg-child-engine",
  "greg_gui_core",
  "nih_plug",
  "nih_plug_vizia",
@@ -1745,9 +1753,19 @@ name = "greg-surgical-eq"
 version = "0.1.0"
 dependencies = [
  "core-dsp",
+ "greg-surgical-eq-engine",
  "greg_gui_core",
  "nih_plug",
  "nih_plug_vizia",
+ "plugin-support",
+]
+
+[[package]]
+name = "greg-surgical-eq-engine"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+ "num-traits",
  "plugin-support",
 ]
 
@@ -1867,6 +1885,7 @@ name = "greg_vca_comp_160"
 version = "0.1.0"
 dependencies = [
  "core-dsp",
+ "greg-160-comp-engine",
  "greg_gui_core",
  "nih_plug",
  "nih_plug_vizia",
@@ -1878,6 +1897,7 @@ name = "greg_vca_comp_165"
 version = "0.1.0"
 dependencies = [
  "core-dsp",
+ "greg-160-comp-engine",
  "greg_gui_core",
  "nih_plug",
  "nih_plug_vizia",

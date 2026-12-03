@@ -160,6 +160,8 @@ Ogni plugin espone due gruppi di parametri: **MAIN** (controlli essenziali per i
 2. **`Theme::ConsoleSage` (Channel Strip & Console EQ — `greg_nl_ch`, `greg_nl_mixer`, `greg_73_*`, `greg_32c_*`):** Pannello `#232926`, Card `#2B332F`, Bordo `#4A5750`, Testo `#ECEBE6`, Accento Salvia `#A8B5A0` + Ambra `#E5A93B`.
 3. **`Theme::TapePeach` (Nastro & FET/Saturatori — `greg_tape`, `greg_76`, `greg_exciter`):** Pannello `#1E1B1A`, Card `#282321`, Bordo `#463C38`, Testo `#F2ECE6`, Accento Pesca `#D4A373` + Ambra VU `#E5A93B`.
 4. **`Theme::SpatialLavender` (Riverberi 3D, Ambient Designer, Phase/Mod — `greg_space`, `greg_ambient_designer`, `greg_phase`):** Pannello `#191822`, Card `#22202E`, Bordo `#3A364D`, Testo `#ECEAF2`, Accento Lavanda `#B8B0C8` + Cielo `#7EC8E3`.
+6. **`Theme::CobaltBlue` (Opto Valvolare Blu — `greg_cl1b`):** Pannello `#182B42` (Blu Cobalto anodizzato), Card `#1F3654`, Bordo `#35567D`, Testo `#F2F4F8`, Accento Ambra `#F2A93B` + VU Meter crema retroilluminato.
+7. **`Theme::RoyalViolet` (EQ & Vari-Mu Boutique Viola — `greg_massive_eq`, `greg_vari_mu_comp`):** Pannello `#22192E` (Viola Ametista profondo), Card `#2C213B`, Bordo `#4C3B66`, Testo `#F3EFF7`, Accento Oro `#E5B84B` + Rame `#D96C4A`.
 5. **`Theme::ModernSurgical` (Mastering, Surgical EQ, Limiter, Gate, Xover — `greg_surgical_eq`, `greg_limiter`, `greg_gate`, `greg_digital_xover`):** Pannello `#121418`, Card `#181B21`, Bordo `#2A2F3A`, Testo `#F1F5F9`, Accento Ciano `#3BC7E5` + Ambra `#E5A93B`.
 
 ### 6.2 Varianti Estetiche dei Controlli (`WidgetStyle`)
@@ -282,3 +284,4 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
 8. **`OscilloscopeAndTransientView`:** Oscilloscopio *Pitch-Locked* / *Transient-Locked* per ispezionare clipping, saturazione e inviluppo.
 9. **`Spatial3dPannerAndSurroundRadar` (Gestione 3D & Surround):** Vista prospettica 3D (**Azimuth**, **Elevation**, **Distance/Spread**) trascinabile + mappa speaker **5.1 / 7.1 / Ambisonics**.
 10. **`AcousticRoomGeometryCanvas` (`greg_ambient_designer`):** Piantina/vista 3D vettoriale di stanze, chiese, boschi e colonne con materiali selezionabili, raggi di riflessione e grafico **RT60 per ottava**.
+- **Gain Staging Visivo (Channel Strip vs Console Mixer):** Nei Channel Strip standalone (`greg_nl_ch`, `greg-73-strip`, `greg_32c_strip`), lo stadio di pilotaggio della non-linearità di uscita (`Output Drive` pre-trasformatore + trim compensato) è esposto come **Knob rotativo** (`FlutedConsole` / `BakeliteSkirted`) per compattezza ed ergonomia; nel banco completo (`greg_nl_mixer`) e nella console DAW, lo stesso pilotaggio diventa un **Fader verticale (`ConsoleChannelFader` 100 mm)** con detent `0 dB`.

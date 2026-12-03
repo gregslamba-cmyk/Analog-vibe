@@ -166,3 +166,10 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 - **BIANCO (Soglia Minima Test Audio):** Solo rifiniture minori/cosmetiche; **livello minimo obbligatorio prima di aprire un plugin per il test audio in DAW**.
 - **VERDE (Release Ready):** Nessun problema rilevato, `0` warning `clippy`, validatore `PASS` al 100%.
 
+
+## Regola UI Fotorealistica & Materialità (`greg_gui_core`)
+- Ogni plugin utilizza `LayoutProvider` decentrato + `LayoutCtx` a primitive vincolate (zero accesso diretto a Vizia raw nei plugin, zero allocazioni sul thread audio, 60 fps sul thread GUI).
+- Finiture procedurali `femtovg` obbligatorie nei widget (`GUI-PHOTOREAL-PRIMITIVES-02`):
+  - **Patina & Invecchiamento (`aging: 0.0..1.0`):** vernice scrostata sui bordi e attorno alle viti con metallo lucido sottostante, **punti/aloni di ruggine ossidata (`#7A3B1E` / `#9C4A24`)** su lamiera/acciaio vissuto, crepe naturali nella fibra del legno (`WalnutWood`/`OakAshWood`), micro-graffi sottili sul vetro dei VU meter (senza coprire l'ago) e aloni di usura attorno ai potenziometri.
+  - **Controlli & Valvole:** manopole in Plastica ABS, Bachelite, Alluminio tornito e Ottone (`ClassicChickenHead`, `FlutedConsole`, `BakeliteSkirted`, `DualKnob`, `MiniTrimPot`), fader da banco 100 mm / leve vintage, VU meter balistici con riflesso vetroso e `TubeGlowWindow` (valvole con bagliore ambrato dinamico legato alla saturazione).
+

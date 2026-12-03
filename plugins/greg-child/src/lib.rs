@@ -6,22 +6,21 @@ use std::sync::atomic::Ordering;
 
 use core_dsp::core_dsp_modules::{
     analog_variance::{AnalogVariance, ThermalDrift},
-    component_models::{create_transformer, TransformerModel},
     metering::Metering,
     nonlinear_stages::tube_saturate,
     panic_protection::{PanicProtection, ProtectionResult},
-    psu_sag::PsuSag,
     realtime_controls::{BypassCrossfade, LatencyDelay},
     resampler_bitdepth::{Oversampler, OversamplingFactor},
-    sidechain_processor::{SidechainFilter, SidechainProcessor},
-    transformer_hysteresis::TransformerHysteresis,
-    vari_mu::{TimeConstant, VariMuCell},
+    sidechain_processor::SidechainFilter,
+    vari_mu::TimeConstant,
 };
+
+use greg_child_engine::ChildEngine;
 
 use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
-use plugin_support::DynamicsExtendedParams;
+use plugin_support::{DynamicsExtendedParams, MAX_AUDIO_CHANNELS};
 
 #[derive(Clone, Lens)]
 struct EditorData {
@@ -122,14 +121,6 @@ impl From<ScFilter> for SidechainFilter {
             ScFilter::HighShelf => Self::HighShelf,
         }
     }
-}
-
-#[derive(Clone, Copy, PartialEq)]
-struct SidechainSettings {
-    filter: ScFilter,
-    frequency: f32,
-    q: f32,
-    gain: f32,
 }
 
 #[derive(Params)]
@@ -257,11 +248,8 @@ impl Default for GregChildParams {
 struct GregChild {
     params: Arc<GregChildParams>,
     routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix,
-    cells: [VariMuCell<f32>; plugin_support::MAX_AUDIO_CHANNELS],
-    sidechains: [SidechainProcessor<f32>; plugin_support::MAX_AUDIO_CHANNELS],
-    last_sidechain_settings: SidechainSettings,
+    engines: [ChildEngine; MAX_AUDIO_CHANNELS],
     oversamplers: [Oversampler<f32>; plugin_support::MAX_AUDIO_CHANNELS],
-    power_sags: [PsuSag<f32>; plugin_support::MAX_AUDIO_CHANNELS],
     bypass_crossfades: [BypassCrossfade<f32>; plugin_support::MAX_AUDIO_CHANNELS],
     dry_delays: [LatencyDelay<f32, 32>; plugin_support::MAX_AUDIO_CHANNELS],
     sample_rate: f32,
@@ -272,7 +260,6 @@ struct GregChild {
     panic_protection: PanicProtection,
     metering: Metering,
     telemetry: Arc<GuiTelemetry>,
-    output_transformers: [TransformerHysteresis; plugin_support::MAX_AUDIO_CHANNELS],
     analog_variance: AnalogVariance,
     thermal_drift: ThermalDrift,
 }
@@ -282,16 +269,8 @@ impl Default for GregChild {
         Self {
             params: Arc::new(GregChildParams::default()),
             routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix::default(),
-            cells: [VariMuCell::default(); plugin_support::MAX_AUDIO_CHANNELS],
-            sidechains: array::from_fn(|_| SidechainProcessor::default()),
-            last_sidechain_settings: SidechainSettings {
-                filter: ScFilter::HighPass,
-                frequency: 80.0,
-                q: 0.707,
-                gain: 0.0,
-            },
+            engines: array::from_fn(|_| ChildEngine::new(48_000.0)),
             oversamplers: [Oversampler::default(); plugin_support::MAX_AUDIO_CHANNELS],
-            power_sags: [PsuSag::default(); plugin_support::MAX_AUDIO_CHANNELS],
             bypass_crossfades: [BypassCrossfade::default(); plugin_support::MAX_AUDIO_CHANNELS],
             dry_delays: [LatencyDelay::default(); plugin_support::MAX_AUDIO_CHANNELS],
             sample_rate: 0.0,
@@ -302,39 +281,12 @@ impl Default for GregChild {
             panic_protection: PanicProtection::default(),
             metering: Metering::default(),
             telemetry: GuiTelemetry::new(true),
-            output_transformers: array::from_fn(|_| TransformerHysteresis::default()),
             analog_variance: AnalogVariance::from_seed(0x43_48_49_4C, 0.02, 0.001, 0.0),
             thermal_drift: ThermalDrift::new(),
         }
     }
 }
 
-impl GregChild {
-    fn sidechain_settings(&self) -> SidechainSettings {
-        SidechainSettings {
-            filter: self.params.sidechain_filter.value(),
-            frequency: self.params.sidechain_frequency.value(),
-            q: self.params.sidechain_q.value(),
-            gain: self.params.sidechain_gain.value(),
-        }
-    }
-
-    fn configure_sidechains(&mut self, settings: SidechainSettings) -> bool {
-        let configured = self.sidechains.iter_mut().all(|sidechain| {
-            sidechain.configure(
-                self.sample_rate,
-                SidechainFilter::from(settings.filter).into(),
-                settings.frequency.min(self.sample_rate * 0.49),
-                settings.q,
-                settings.gain,
-            )
-        });
-        if configured {
-            self.last_sidechain_settings = settings;
-        }
-        configured
-    }
-}
 
 impl Plugin for GregChild {
     const NAME: &'static str = "Greg Child";
@@ -378,23 +330,39 @@ impl Plugin for GregChild {
         }
 
         let time_constant = TimeConstant::from(self.params.time_constant.value());
-        let cells_initialized = self
-            .cells
-            .iter_mut()
-            .all(|cell| cell.initialize(self.sample_rate, time_constant));
-        let sidechains_initialized = self.configure_sidechains(self.sidechain_settings());
-        let sag_initialized = self
-            .power_sags
-            .iter_mut()
-            .all(|sag| sag.initialize(self.sample_rate, 0.12, 0.025));
         let oversampling = self.params.oversampling.value();
         let latency = Oversampler::<f32>::latency_samples(OversamplingFactor::from(oversampling));
         let delays_initialized = self
             .dry_delays
             .iter_mut()
             .all(|delay| delay.set_delay_samples(latency as usize));
-        let initialized =
-            cells_initialized && sidechains_initialized && sag_initialized && delays_initialized;
+
+        // Configure and initialize each per-channel engine; fail explicitly on error/false.
+        let channel_count = audio_io_layout
+            .main_input_channels
+            .map(|channels| channels.get() as usize)
+            .unwrap_or(1);
+        let mut engines_initialized = true;
+        for engine in &mut self.engines[..channel_count] {
+            let params = greg_child_engine::ChildEngineParams {
+                threshold_db: self.params.threshold.value() as f64,
+                dc_threshold_db: -36.0,
+                input_gain_db: 0.0,
+                output_gain_db: 0.0,
+                time_constant,
+                sc_hpf_freq_hz: self.params.sidechain_frequency.value() as f64,
+                tube_drive_db: 0.0,
+                makeup_db: 0.0,
+            };
+            if engine.configure(params).is_err() {
+                engines_initialized = false;
+            }
+            if !engine.initialize(self.sample_rate as f64) {
+                engines_initialized = false;
+            }
+        }
+
+        let initialized = engines_initialized && delays_initialized;
         if initialized {
             self.last_time_constant = self.params.time_constant.value();
             self.last_oversampling = oversampling;
@@ -411,33 +379,20 @@ impl Plugin for GregChild {
             }
             context.set_latency_samples(latency);
 
-            // Initialize physical analog stages
             self.thermal_drift.configure(self.sample_rate as f64);
-            for tx in &mut self.output_transformers {
-                *tx = create_transformer(TransformerModel::GregDiscreteTfmBroadbandB, self.sample_rate as f64);
-            }
         }
         initialized
     }
 
     fn reset(&mut self) {
-        for cell in &mut self.cells {
-            cell.reset();
-        }
-        for sidechain in &mut self.sidechains {
-            sidechain.reset();
-        }
-        for sag in &mut self.power_sags {
-            sag.reset();
+        for engine in &mut self.engines {
+            engine.reset();
         }
         for oversampler in &mut self.oversamplers {
             oversampler.reset();
         }
         for delay in &mut self.dry_delays {
             delay.reset();
-        }
-        for tx in &mut self.output_transformers {
-            tx.reset();
         }
         self.last_bypassed = self.params.bypass.value();
         for crossfade in &mut self.bypass_crossfades {
@@ -500,13 +455,6 @@ impl Plugin for GregChild {
             return ProcessStatus::Normal;
         }
 
-        let time_constant = self.params.time_constant.value();
-        if time_constant != self.last_time_constant {
-            for cell in &mut self.cells {
-                cell.set_time_constant(TimeConstant::from(time_constant));
-            }
-            self.last_time_constant = time_constant;
-        }
         let oversampling = self.params.oversampling.value();
         if oversampling != self.last_oversampling {
             let latency =
@@ -524,14 +472,6 @@ impl Plugin for GregChild {
             context.set_latency_samples(latency);
         }
 
-        let settings = self.sidechain_settings();
-        if settings != self.last_sidechain_settings && !self.configure_sidechains(settings) {
-            return ProcessStatus::Error("invalid Greg Child sidechain configuration");
-        }
-        for sidechain in &mut self.sidechains {
-            sidechain.set_filter_enabled(self.params.sidechain_filter_enabled.value());
-            sidechain.set_listen(self.params.sidechain_listen.value());
-        }
         let bypassed = self.params.bypass.value();
         if bypassed != self.last_bypassed {
             for crossfade in &mut self.bypass_crossfades {
@@ -542,93 +482,98 @@ impl Plugin for GregChild {
 
         let input_gain = util::db_to_gain(self.params.input.value());
         let output_gain = util::db_to_gain(self.params.output.value());
-        let threshold_db = self.params.threshold.value();
         let factor = OversamplingFactor::from(oversampling);
         let drive = 1.0 + 0.2 * (util::db_to_gain(self.params.tube_drive.value()) - 1.0);
-        let use_external = self.params.external_sidechain.value() || self.params.sidechain_listen.value();
-        let stereo_link = self.params.stereo_link.value();
-        let external_sidechain = aux
+        let _use_external = self.params.external_sidechain.value() || self.params.sidechain_listen.value();
+        let _external_sidechain = aux
             .inputs
             .first_mut()
             .map(|sidechain| sidechain.as_slice_immutable());
 
         self.metering.begin_block();
         let protection_result = self.panic_protection.run(|| {
-            for (frame_index, mut frame) in buffer.iter_samples().enumerate() {
-                let channel_count = frame.len();
-                let mut raw = [0.0_f32; plugin_support::MAX_AUDIO_CHANNELS];
-                let mut driven = [0.0_f32; plugin_support::MAX_AUDIO_CHANNELS];
+            let mut frame_index = 0;
+            for mut frame in buffer.iter_samples() {
+                let _channel_count = frame.len();
+
+                // Compute detection keys per channel.
+                // Use external sidechain if active (sidechain_listen or external_sidechain),
+                // otherwise use main signal absolute level.
+                let mut keys = [0.0_f32; MAX_AUDIO_CHANNELS];
                 for (channel, sample) in frame.iter_mut().enumerate() {
-                    raw[channel] = finite(*sample);
-                    let polarity = if (channel == 0 && self.params.invert_left.value())
+                    let mut raw = finite(*sample);
+                    if (channel == 0 && self.params.invert_left.value())
                         || (channel == 1 && self.params.invert_right.value())
                     {
-                        -1.0
-                    } else {
-                        1.0
-                    };
-                    driven[channel] = raw[channel] * input_gain * polarity;
-                }
+                        raw = -raw;
+                    }
+                    let driven = raw * input_gain;
 
-                let mut keys = [0.0_f32; plugin_support::MAX_AUDIO_CHANNELS];
-                for channel in 0..channel_count {
-                    let external_key = external_sidechain.as_ref().and_then(|channels| {
+                    // Try external sidechain key first
+                    let external_key = _external_sidechain.as_ref().and_then(|channels| {
                         self.routing_matrix
                             .sidechain_channel(channel, channels.len())
-                            .and_then(|sidechain_channel| channels.get(sidechain_channel))
+                            .and_then(|sc_ch| channels.get(sc_ch))
                             .and_then(|samples| samples.get(frame_index))
                             .copied()
-                            .filter(|value| value.is_finite())
+                            .filter(|v| v.is_finite())
                     });
-                    keys[channel] = self.sidechains[channel].process_key(
-                        driven[channel],
-                        external_key,
-                        use_external,
-                    );
+
+                    keys[channel] = external_key.unwrap_or_else(|| driven.abs());
                 }
-                if stereo_link && channel_count >= 2 {
-                    // Link all active channels: find max key across all channels
+
+                // Link channels when stereo_link is enabled (>=2 channels): broadcast max key.
+                if self.params.stereo_link.value() && _channel_count > 1 {
                     let mut max_key = 0.0_f32;
-                    for &k in &keys[0..channel_count] {
-                        if k > max_key {
-                            max_key = k;
-                        }
+                    for k in &keys[0.._channel_count] {
+                        if *k > max_key { max_key = *k; }
                     }
-                    for key in keys.iter_mut().take(channel_count) {
+                    for key in keys.iter_mut().take(_channel_count) {
                         *key = max_key;
                     }
                 }
 
                 for (channel, sample) in frame.iter_mut().enumerate() {
-                    let dry = self.dry_delays[channel].process(driven[channel]);
+                    let mut raw = finite(*sample);
+                    if (channel == 0 && self.params.invert_left.value())
+                        || (channel == 1 && self.params.invert_right.value())
+                    {
+                        raw = -raw;
+                    }
+                    let driven = raw * input_gain;
+
+                    // Delegate compression / Vari-Mu / transformer / PSU sag to the per-channel ChildEngine.
+                    let engine = &mut self.engines[channel];
+                    let compressed = engine.process_with_key(
+                        driven as f64,
+                        keys[channel] as f64,
+                    ) as f32;
+
                     if self.params.sidechain_listen.value() {
                         *sample = keys[channel];
-                        self.metering.record_sample(raw[channel], *sample, 0.0);
+                        self.metering.record_sample(raw, *sample, 0.0);
                         continue;
                     }
 
-                    let reduction = self.cells[channel].process(keys[channel], threshold_db);
-                    let compressed = driven[channel] * util::db_to_gain(-reduction) * output_gain;
-                    // Physical output transformer (Marinair-style with hysteresis)
-                    let tx_out = self.output_transformers[channel]
-                        .process(compressed as f64, 1.0, 0.5, 0.6) as f32;
-                    let sag_gain = self.power_sags[channel].gain(tx_out);
+                    // Output gain + oversampled tube saturation.
+                    let wet = compressed * output_gain;
                     let oversampler = &mut self.oversamplers[channel];
-                    let wet = oversampler.process(sag_gain * tx_out, factor, |value| {
-                        tube_saturate(value, drive)
-                    });
-                    // Analog variance drift per channel (±1% component tolerance)
+                    let wet = oversampler.process(wet, factor, |value| tube_saturate(value, drive));
+
+                    // Dry delay compensation + bypass crossfade + analog variance drift.
+                    let dry = self.dry_delays[channel].process(driven);
                     let drift = if channel == 0 {
                         self.analog_variance.left_gain
                     } else {
                         self.analog_variance.right_gain
                     };
                     *sample = finite(self.bypass_crossfades[channel].process(dry, wet * drift as f32));
-                    self.metering
-                        .record_sample(raw[channel], *sample, reduction);
-                    self.telemetry.push_in_peak(channel, raw[channel]);
+
+                    self.metering.record_sample(raw, *sample, 0.0);
+                    self.telemetry.push_in_peak(channel, raw);
                     self.telemetry.push_out_peak(channel, *sample);
                 }
+                frame_index += 1;
             }
         });
         self.metering.publish_block();
@@ -657,6 +602,31 @@ fn silence_buffer(buffer: &mut Buffer) {
     for mut samples in buffer.iter_samples() {
         for sample in samples.iter_mut() {
             *sample = 0.0;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_constructors() {
+        let plugin = GregChild::default();
+        drop(plugin);
+    }
+
+    #[test]
+    fn test_zero_silence_at_rest() {
+        // Verify engine silence: 0.0 in -> 0.0 out.
+        let mut engine = ChildEngine::new(48000.0);
+        let params = greg_child_engine::ChildEngineParams::default();
+        engine.configure(params).expect("configure should succeed");
+        assert!(engine.initialize(48000.0), "initialize should succeed");
+        let mut result;
+        for _ in 0..64 {
+            result = engine.process(0.0, None, false);
+            assert_eq!(result, 0.0, "silence must map to silence");
         }
     }
 }

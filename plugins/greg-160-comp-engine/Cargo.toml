@@ -1,0 +1,13 @@
+[package]
+name = "greg-160-comp-engine"
+version = "0.1.0"
+edition = "2021"
+description = "MonoEngine rlib for DBX 160/165 VCA compressor family (160 VU / 160X / 160A / 165 / 165A) with model selector, OverEasy/Hard Knee, PeakStop, continuous sidechain HPF"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/gregslamba-cmyk/Rust_Dsp_Core"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+core-dsp = { path = "../../core-dsp" }

@@ -85,10 +85,11 @@ task REFAC-TAPE-GATE-LIM-ENGINE-05 — Estrarre greg-tape-engine, greg-gate-engi
   Criteri: cargo test --offline sui nuovi engine e wrapper; clippy -D warnings 0 warning; clap-signal-host PASS.
   [Stato: greg-tape-engine rlib CREATO + wrapper migrato (Step 1/3, ✅ COMPLETATO — Cline 2026-12-02). `plugins/greg-tape-engine` crate rlib aggiunta al workspace; `greg_tape` sostituisce `TapePhysics`/`TransformerHysteresis`/`Oversampler` con `engines: Box<[TapeEngine; MAX_AUDIO_CHANNELS]>`, `initialize()` chiama `engine.configure()`/`engine.initialize()` e fallisce esplicitamente. Test regressione 3 PASS, clippy 0 warning, build release PASS, `clap-signal-host` PASS su `libgreg_tape.so`. Prossimo: greg-gate-engine e greg-limiter-engine (1 per turno).]
 
-task REFAC-REMAINING-ENGINES-06 — Estrarre i MonoEngine rlib rimanenti (greg-a3a [✅ COMPLETATO], greg-child [✅ COMPLETATO], greg_vca_comp_160/165, greg-surgical-eq, greg_nl_ch, greg-class-a-preamp) e collegarli a greg_bay e greg_multiband_rack [ROSSO] [Cline]
+task REFAC-REMAINING-ENGINES-06 — Estrarre i MonoEngine rlib rimanenti (greg-a3a [✅ COMPLETATO], greg-child [✅ COMPLETATO], greg_vca_comp_160/165, greg-surgical-eq-engine [✅ COMPLETATO — Cline], greg_nl_ch, greg-class-a-preamp) e collegarli a greg_bay e greg_multiband_rack [ROSSO] [Cline]
   File target: plugins/*-engine/, plugins/greg_bay/src/graph.rs, plugins/greg_multiband_rack/
   Vincolo: 1 plugin per turno, MonoEngine 1ch (rlib) in f64, zero allocazioni in process(), 0.0 -> 0.0.
   Criteri: cargo test --offline --workspace; clippy -D warnings 0 warning; clap-signal-host 30/30 PASS.
+  [Stato: greg-surgical-eq-engine rlib CREATO + wrapper migrato (Step 4/6, ✅ COMPLETATO — Cline 2026-12-03). `plugins/greg-surgical-eq-engine` crate rlib aggiunta al workspace; `greg-surgical-eq` sostituisce `SurgicalEq<BAND_COUNT, LINEAR_PHASE_TAPS, f64>` con `engines: [SurgicalEqEngine; MAX_AUDIO_CHANNELS]`, `initialize()` chiama `engine.configure()`/`engine.initialize()` e fallisce esplicitamente. Test regressione 4 PASS, clippy 0 warning, build release PASS, `clap-signal-host` PASS su `libgreg_surgical_eq.so`. Prossimo: greg_vca_comp_160/165, greg_nl_ch, greg-class-a-preamp (1 per turno).]
 
 task SC-HPF-CONTINUOUS-01 — Rendere continuo sc_hpf_freq_hz (20..500 Hz) in FetCompEngine e A2aEngine [ROSSO — DOPO BATCH MONOENGINE] [Cline]
   File target: plugins/greg-fet-comp-engine/src/lib.rs, plugins/greg_fet_comp/src/lib.rs, plugins/greg-a2a-engine/src/lib.rs, plugins/greg-a2a/src/lib.rs
@@ -103,7 +104,7 @@ task GRAPH-SIDECHAIN-LINK-01 — Implementare sidechain aux e stereo/surround-li
   2. Aggiungere almeno 3 `#[test]` regressione (2ch link 100%, sidechain aux, layout 8ch 7.1 con esclusione LFE, silenzio `0.0 -> 0.0`).
   Criteri accettazione: `cargo test --offline -p core-dsp` PASS, `clippy -D warnings` 0 warning.
 
-task PDAW-CORE-INTEGRATION-01 — Chiudere integrazione PDAW sopra MonoEngine rlib, ToolEngine, console_mixer, transport_timeline e greg_plugin_host [NERO / PRIORITÀ ALTA — DOPO REFACTORING MONOENGINE] [Cline]
+task PDAW-CORE-INTEGRATION-01 — Chiudere integrazione motore DAW standalone (vedi docs/specs/AI_NATIVE_DAW_ARCHITECTURE.md) sopra MonoEngine rlib, ToolEngine, console_mixer, transport_timeline e greg_plugin_host [NERO / PRIORITÀ ALTA — DOPO GUI & CONSOLE NONLINEAR] [Cline]
   Vincolo: eseguire subito dopo il completamento dei MonoEngine rlib e dei bugfix audit; f64, zero allocazioni thread audio, PDC automatico.
   Criteri: build release PDAW PASS, test e clippy -D warnings PASS.
 
@@ -312,7 +313,7 @@ task GATE-MIDI-TRIGGER-01 — COMPLETATO — migrazione rlib engine e trigger co
 task GUI-LAYOUT-ARCH-01 — LayoutProvider decentrato + LayoutCtx a primitive vincolate [NERO]
   File target: crates/greg_gui_core/src/{layout_ctx.rs, layout_provider.rs, primitives/*}, plugins/*/src/editor.rs
   Vincolo: il plugin NON accede a Vizia raw. LayoutCtx espone solo primitive (toolbar, channel_column,
-           adv_panel, preset_browser, knob, meter). Nessun enum chiuso di layout_id nel core.
+           adv_panel, preset_browser, knob [riusando KnobStyle esistente + MiniTrimPot], fader [ConsoleChannelFader, MiniHorizontalSlider, VintageBakeliteLever], meter [AnalogVuMeter balistico, LedPeakMeter, GainReductionMeter, TubeGlowWindow con bagliore legato alla saturazione], SurfaceMaterial con patina aging 0.0..1.0). Pulire i file 0-byte/bak2 e deduplicare gli enum tra knobs.rs e lib.rs. Nessun enum chiuso di layout_id nel core.
   Vincolo: layout generato da ParamSnapshot + &[BandSpec] (bande EQ dinamiche supportate per costruzione).
   Vincolo: zero alloc in audio thread; costruzione View solo sul GUI thread alla creazione editor.
   Criteri: cargo test --offline -p greg_gui_core PASS; preview --all renderizza 18 plugin senza panic;
@@ -336,8 +337,8 @@ task CONSOLE-OUTPUT-NONLINEAR-01 — Generare profili non-linearità di uscita p
   File target: core-dsp/src/core_dsp_modules/console_output_color.rs, plugins/greg-nl-ch-engine/, plugins/greg_nl_ch/
   Vincolo: f64, #![forbid(unsafe_code)], zero allocazioni in process(), silenzio 0.0 -> 0.0, zero marchi registrati nei nomi esposti.
   Azioni:
-  1. Definire i profili fisici di uscita console (British Class-A, British VCA Bus, American Discrete OpAmp, Vintage Tube Bus, Discrete Transistor) con isteresi trasformatore + saturazione ADAA + PSU sag.
-  2. Integrare i profili in `greg-nl-ch-engine` (MonoEngine rlib) e nel wrapper `greg_nl_ch` (`1..=8ch`).
+  1. Estendere `ConsoleOutputColor` con gli 8 profili fisici di uscita console calibrati (sigle tecniche zero-brand: `ClassATransformer8078`, `VcaConsole4000`, `DiscreteOpAmp2520`, `DiscreteTransistor32C`, `InductiveDeskARange`, `VintageTubeDeskTG`, `BroadcastLine962`, `SuperAnalogue9000`) con isteresi trasformatore + saturazione ADAA + slew-rate + PSU sag.
+  2. Integrare i profili in `greg-nl-ch-engine` (MonoEngine rlib) e nel wrapper `greg_nl_ch` (`1..=8ch`) con `Output Drive` pre-stadio non-lineare + trim compensato (esposto come `Knob` nei channel strip standalone e come `ConsoleChannelFader` verticale nel mixer `greg_nl_mixer`).
   Criteri: `cargo test --offline -p core-dsp -p greg-nl-ch-engine -p greg_nl_ch` PASS, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 
 task NL-MIXER-CHANNEL-INTEGRATION-01 — Collegare i 32 canali di greg_nl_mixer a greg-nl-ch-engine + VirtualEarthSummer master [ROSSO — DOPO CONSOLE-OUTPUT-NONLINEAR-01] [Cline]
@@ -360,3 +361,23 @@ task CORE-ACOUSTIC-SPACE-01 — Implementare modulo fisico acoustic_space (Acous
   4. Assorbimento multi-banda per materiale R(f) = sqrt(1 - alpha(f)) (Pietra, Legno, Vetro, Intonaco, Assorbente, Terreno/Fogliame, Cielo Aperto alpha=1.0) e diffusione Lambertiana delta in.
   5. Coda riverberante Scattering Delay Network (SDN) con matrice ortogonale conservativa dell'energia e preset di geometrie fisiche (Iso-Booth, Drum Room, Scoring Stage, Cattedrale con volte e colonne, Grotta, Tunnel, Cortile Open-Sky, Canyon, Bosco).
   Criteri: `cargo test --offline -p core-dsp` PASS (test leggi fisiche 1/d, c(T), alpha=1.0 open-sky, Mono->Stereo decorrelato, 0.0->0.0), `clippy -D warnings` 0 warning.
+
+task GUI-PHOTOREAL-PRIMITIVES-02 — Implementare rendering vettoriale fotorealistico in greg_gui_core (Valvole con bagliore dinamico, Patina aging, Manopole vintage, Fader da banco e VU balistico) [ROSSO — DOPO GUI-LAYOUT-ARCH-01] [Cline]
+  File target: crates/greg_gui_core/src/{materials.rs, knobs.rs, meters.rs, lib.rs}
+  Vincolo: eseguire subito dopo GUI-LAYOUT-ARCH-01. Zero asset esterni/bitmap (tutto disegnato proceduralmente in femtovg sul thread GUI a 60 fps), zero allocazioni o lock sul thread audio, compatibile con tutte e 3 le suite (Analog-Vibe, Digital-Vibe, Mastering-Vibe).
+  Azioni:
+  1. Valvola termoionica (`TubeGlowWindow`): finestra ovale/grigliata con filamento interno (12AX7/6SN7) la cui luminosità ambrata e alone vetro reagiscono dinamicamente all'energia di saturazione/uscita della telemetria (`GuiTelemetry`).
+  2. Patina & Invecchiamento procedurale (`aging: f32` `0.0..1.0` in `draw_surface_material`): aloni di usura attorno ai potenziometri, micro-graffi agli spigoli del pannello, ombre direzionali a 45° e vignettatura calda su `EnamelCrepe`, `BrushedMetal`, `WalnutWood` e `TolexLeather`.
+  3. Rendering distinto per ogni `KnobStyle` + `KnobMaterial` (Plastica ABS opaca, Bachelite lucida/satinata, Alluminio tornito con riflesso conico anisotropo, Ottone invecchiato): `ClassicChickenHead`, `FlutedConsole`, `BakeliteSkirted`, `DualKnob` coassiale, `MiniTrimPot` (trimmer incassato a cacciavite per `ADVANCED`), `ModernRingArc` e `BipolarDetent`.
+  4. Fader fisici (`FaderStyle`): `ConsoleChannelFader` (corsa 100 mm con cappuccio concavo e scala serigrafata), `VintageBakeliteLever` (leva a slitta massiccia anni '60) e `MiniHorizontalSlider`.
+  5. `AnalogVuMeter` ad ago con inerzia meccanica balistica (overshoot/smorzamento), scala retroilluminata color crema caldo, vetro riflesso diagonale e LED peak `+3 VU`.
+  Criteri: `cargo test --offline -p greg_gui_core` PASS, `clippy --workspace -D warnings` 0 warning, `preview --all` renderizza senza panic.
+
+task CORE-TIER1-ADVANCED-DSP-01 — Implementare DynamicResonanceSuppressor, SpectralMaskingDucker e SubSampleAutoAlign in core-dsp [BIANCO / V2-ARCH — DOPO PDAW] [Cline]
+  File target: core-dsp/src/core_dsp_modules/{resonance_suppressor.rs, spectral_ducker.rs, auto_align.rs, mod.rs}, core-dsp/src/lib.rs
+  Vincolo: moduli core-dsp puri in f64, #![forbid(unsafe_code)], zero allocazioni heap in process(), silenzio 0.0 -> 0.0, zero marchi registrati.
+  Azioni:
+  1. `DynamicResonanceSuppressor`: rilevamento adattivo delle risonanze strette spettrali sopra l'inviluppo medio e attenuazione dinamica a banda stretta (controlli Depth, Sharpness, Selectivity, Range Hz).
+  2. `SpectralMaskingDucker`: banco a 32 bande ERB/Bark pilota sidechain (`INPUT_AUX`) per scavare dinamicamente solo le frequenze in conflitto sulla traccia principale.
+  3. `SubSampleAutoAlign`: cross-correlazione sub-sample (`f64`) + filtro all-pass di rotazione continua della fase (`0°..360°`) e inversione polarità per riallineamento multi-microfonico automatico.
+  Criteri: `cargo test --offline -p core-dsp` PASS, `clippy -D warnings` 0 warning.

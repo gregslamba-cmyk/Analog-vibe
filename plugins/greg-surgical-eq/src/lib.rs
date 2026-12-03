@@ -9,8 +9,9 @@ use core_dsp::core_dsp_modules::{
     metering::Metering,
     panic_protection::{PanicProtection, ProtectionResult},
     realtime_controls::{BypassCrossfade, LatencyDelay},
-    surgical_eq::{EqBand, EqPhaseMode, SurgicalEq},
+    surgical_eq::{EqBand, EqPhaseMode},
 };
+use greg_surgical_eq_engine::SurgicalEqEngine;
 use nih_plug_vizia::vizia::prelude::*;
 use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
@@ -19,7 +20,6 @@ use nih_plug::prelude::*;
 use plugin_support::CommonChannelParams;
 
 const BAND_COUNT: usize = 10;
-const LINEAR_PHASE_TAPS: usize = 257;
 const MAX_DRY_DELAY: usize = 256;
 
 #[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
@@ -141,7 +141,7 @@ impl Default for GregSurgicalEqParams {
 struct GregSurgicalEq {
     params: Arc<GregSurgicalEqParams>,
     routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix,
-    filters: [SurgicalEq<BAND_COUNT, LINEAR_PHASE_TAPS, f64>; plugin_support::MAX_AUDIO_CHANNELS],
+    filters: [SurgicalEqEngine; plugin_support::MAX_AUDIO_CHANNELS],
     bypass_crossfades: [BypassCrossfade<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     dry_delays: [LatencyDelay<f64, MAX_DRY_DELAY>; plugin_support::MAX_AUDIO_CHANNELS],
     last_bands: [EqBand<f64>; BAND_COUNT],
@@ -160,7 +160,7 @@ impl Default for GregSurgicalEq {
         Self {
             params: Arc::new(GregSurgicalEqParams::default()),
             routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix::default(),
-            filters: array::from_fn(|_| SurgicalEq::default()),
+            filters: array::from_fn(|_| SurgicalEqEngine::new()),
             bypass_crossfades: array::from_fn(|_| BypassCrossfade::default()),
             dry_delays: array::from_fn(|_| LatencyDelay::default()),
             last_bands: [EqBand::default(); BAND_COUNT],
@@ -208,11 +208,11 @@ impl GregSurgicalEq {
             PhaseMode::MinimumPhase => EqPhaseMode::MinimumPhase,
             PhaseMode::LinearPhase => EqPhaseMode::LinearPhase,
         };
-        for filter in &mut self.filters {
-            if !filter.configure(sample_rate, bands) {
+        for engine in &mut self.filters {
+            if !engine.configure(sample_rate, bands) {
                 return false;
             }
-            filter.set_phase_mode(dsp_phase_mode);
+            engine.set_phase_mode(dsp_phase_mode);
         }
         self.last_bands = *bands;
         self.last_phase_mode = phase_mode;
@@ -223,9 +223,7 @@ impl GregSurgicalEq {
         match phase_mode {
             PhaseMode::MinimumPhase => 0,
             PhaseMode::LinearPhase => {
-                SurgicalEq::<BAND_COUNT, LINEAR_PHASE_TAPS, f64>::latency_samples(
-                    EqPhaseMode::LinearPhase,
-                )
+                SurgicalEqEngine::latency_samples(EqPhaseMode::LinearPhase)
             }
         }
     }
@@ -296,8 +294,8 @@ impl Plugin for GregSurgicalEq {
     }
 
     fn reset(&mut self) {
-        for filter in &mut self.filters {
-            filter.reset();
+        for engine in &mut self.filters {
+            engine.reset();
         }
         for delay in &mut self.dry_delays {
             delay.reset();
