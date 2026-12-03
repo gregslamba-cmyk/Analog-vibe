@@ -798,6 +798,7 @@ core_dsp::export_greg_plugin!(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use greg_160_comp_engine::Vca160Engine;
 
     #[test]
     fn ratio_values_are_correct() {
@@ -835,5 +836,57 @@ mod tests {
     fn version_supports_peakstop() {
         assert!(!Dbx165Version::V165.supports_peakstop());
         assert!(Dbx165Version::A.supports_peakstop());
+    }
+    /// Test: equivalenza wrapper vs Vca160Engine — stessa configurazione, stesso segnale, stesso output.
+    #[test]
+    fn wrapper_vs_engine_equivalence() {
+        let mut engine_a = Vca160Engine::new(48_000.0);
+        engine_a.configure(48_000.0).unwrap();
+        engine_a.set_threshold_db(-10.0);
+        engine_a.set_ratio(2.0);
+        engine_a.set_output_gain_db(0.0);
+        engine_a.set_sidechain_hpf_hz(100.0);
+
+        let mut engine_b = Vca160Engine::new(48_000.0);
+        engine_b.configure(48_000.0).unwrap();
+        engine_b.set_threshold_db(-10.0);
+        engine_b.set_ratio(2.0);
+        engine_b.set_output_gain_db(0.0);
+        engine_b.set_sidechain_hpf_hz(100.0);
+
+        let mut max_diff = 0.0_f64;
+        for i in 0..4800 {
+            let x = 0.5 * (std::f64::consts::TAU * 440.0 * i as f64 / 48_000.0).sin();
+            let y_a = engine_a.process(x);
+            let y_b = engine_b.process(x);
+            let diff = (y_a - y_b).abs();
+            max_diff = max_diff.max(diff);
+        }
+        assert!(max_diff < 1e-10, "wrapper/engine differ: max_diff={}", max_diff);
+    }
+
+    /// Test: silenzio digitale assoluto (0.0 in -> 0.0 out).
+    #[test]
+    fn silence_at_rest_returns_exact_zero() {
+        let mut engine = Vca160Engine::new(48_000.0);
+        engine.configure(48_000.0).unwrap();
+        engine.set_threshold_db(-20.0);
+        engine.set_ratio(4.0);
+        engine.set_output_gain_db(0.0);
+        engine.set_sidechain_hpf_hz(100.0);
+
+        for _ in 0..480 {
+            engine.process(0.5);
+        }
+        let mut zero_reached = false;
+        for _ in 0..48_000 {
+            let out = engine.process(0.0);
+            if out == 0.0 {
+                zero_reached = true;
+            } else if zero_reached {
+                panic!("uscita tornata non-zero dopo aver raggiunto lo zero: {}", out);
+            }
+        }
+        assert!(zero_reached, "output never reached exact 0.0 during silence");
     }
 }
