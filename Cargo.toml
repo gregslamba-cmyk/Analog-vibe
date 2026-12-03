@@ -41,6 +41,7 @@ members = [
     "tools/clap-signal-host",
     "tools/clap-validator-host",
     "plugins/greg_nl_ch",
+    "plugins/greg-nl-ch-engine",
     "plugins/greg_nl_mixer",
     "plugins/greg_bay",
     "plugins/greg_multiband_rack",

@@ -1710,6 +1710,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "greg-nl-ch-engine"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+]
+
+[[package]]
 name = "greg-phase"
 version = "0.1.0"
 dependencies = [

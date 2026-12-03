@@ -1,0 +1,11 @@
+[package]
+name = "greg-nl-ch-engine"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+core-dsp = { path = "../../core-dsp" }

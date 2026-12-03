@@ -89,7 +89,7 @@ task REFAC-REMAINING-ENGINES-06 — Estrarre i MonoEngine rlib rimanenti (greg-a
   File target: plugins/*-engine/, plugins/greg_bay/src/graph.rs, plugins/greg_multiband_rack/
   Vincolo: 1 plugin per turno, MonoEngine 1ch (rlib) in f64, zero allocazioni in process(), 0.0 -> 0.0.
   Criteri: cargo test --offline --workspace; clippy -D warnings 0 warning; clap-signal-host 30/30 PASS.
-  [Stato: greg-surgical-eq-engine rlib CREATO + wrapper migrato (Step 4/6, ✅ COMPLETATO — Cline 2026-12-03). `plugins/greg-surgical-eq-engine` crate rlib aggiunta al workspace; `greg-surgical-eq` sostituisce `SurgicalEq<BAND_COUNT, LINEAR_PHASE_TAPS, f64>` con `engines: [SurgicalEqEngine; MAX_AUDIO_CHANNELS]`, `initialize()` chiama `engine.configure()`/`engine.initialize()` e fallisce esplicitamente. Test regressione 4 PASS, clippy 0 warning, build release PASS, `clap-signal-host` PASS su `libgreg_surgical_eq.so`. Prossimo: greg_vca_comp_160/165, greg_nl_ch, greg-class-a-preamp (1 per turno).]
+  [Stato: greg-surgical-eq-engine rlib CREATO + wrapper migrato (Step 4/6, ✅ COMPLETATO — Cline 2026-12-03). `plugins/greg-surgical-eq-engine` crate rlib aggiunta al workspace; `greg-surgical-eq` sostituisce `SurgicalEq<BAND_COUNT, LINEAR_PHASE_TAPS, f64>` con `engines: [SurgicalEqEngine; MAX_AUDIO_CHANNELS]`, `initialize()` chiama `engine.configure()`/`engine.initialize()` e fallisce esplicitamente. Test regressione 4 PASS, clippy 0 warning, build release PASS, `clap-signal-host` PASS su `libgreg_surgical_eq.so`. Prossimo: greg_vca_comp_160/165, greg_nl_ch, greg-class-a-preamp (1 per turno). Step 5/6: greg-nl-ch-engine rlib CREATO (Step 5/6 ✅ COMPLETATO — Cline 2026-12-03): crate `plugins/greg-nl-ch-engine` (crate-type rlib, NlChEngine con configurazione validata, initialize() fallisce se configure() errore, test 9 PASS, clippy 0 warning, build release PASS, `clap-signal-host` PASS su `libgreg_nl_ch.so`). Il wrapper `greg_nl_ch` non ancora migrato (usa ancora la DSP interna duplicata); prossimo turno: migrare wrapper greg_nl_ch a `greg-nl-ch-engine::NlChEngine` per canale attivo, poi greg_vca_comp_160/165, greg-class-a-preamp (1 per turno).]
 
 task SC-HPF-CONTINUOUS-01 — Rendere continuo sc_hpf_freq_hz (20..500 Hz) in FetCompEngine e A2aEngine [ROSSO — DOPO BATCH MONOENGINE] [Cline]
   File target: plugins/greg-fet-comp-engine/src/lib.rs, plugins/greg_fet_comp/src/lib.rs, plugins/greg-a2a-engine/src/lib.rs, plugins/greg-a2a/src/lib.rs
@@ -381,3 +381,49 @@ task CORE-TIER1-ADVANCED-DSP-01 — Implementare DynamicResonanceSuppressor, Spe
   2. `SpectralMaskingDucker`: banco a 32 bande ERB/Bark pilota sidechain (`INPUT_AUX`) per scavare dinamicamente solo le frequenze in conflitto sulla traccia principale.
   3. `SubSampleAutoAlign`: cross-correlazione sub-sample (`f64`) + filtro all-pass di rotazione continua della fase (`0°..360°`) e inversione polarità per riallineamento multi-microfonico automatico.
   Criteri: `cargo test --offline -p core-dsp` PASS, `clippy -D warnings` 0 warning.
+
+# ============================================
+# FASE 3 — AI-NATIVE DAW STANDALONE (vedi docs/specs/AI_NATIVE_DAW_ARCHITECTURE.md)
+# ============================================
+
+task DAW-01-AUDIO-IO-OMNITRACK — Motore I/O Multi-Scheda, Linux ALSA Preamp Control, Omni-Track Illimitati, PDC & CPU Overload Stop [BIANCO / DAW-M1 — DOPO GUI & CONSOLE NONLINEAR] [Cline]
+  File target: core-dsp/src/core_dsp_modules/{dsp_graph.rs, console_mixer.rs, transport_timeline.rs, disk_streamer.rs}, plugin-support/src/lib.rs, crates/daw-core/
+  Vincolo: f64 interno, #![forbid(unsafe_code)] nei crate DSP, zero allocazioni/lock sul thread audio, PDC al singolo campione, formato modulo sostituibile.
+  Azioni:
+  1. Implementare Omni-Track illimitati (audio, MIDI, strumenti, bus, VCA reali, gruppi di tracce e gruppi di clip) sopra `dsp_graph` + `console_mixer` con patchbay integrata.
+  2. Aggiungere multi-device audio I/O con resampling adattivo e controllo asincrono del preamp hardware scheda audio su Linux (ALSA `ctl` / UAC2: Mic/Line Gain, 48V, Pad, Hi-Z) fuori dal callback audio.
+  3. Implementare protezione CPU Overload Stop (intervento controllato anti-XRUN con notifica e ripristino guidato).
+  Criteri: `cargo test --offline -p daw-core -p core-dsp` PASS, `clippy -D warnings` 0 warning.
+
+task DAW-02-CHANNEL-STRIPS-HOST-SANDBOX — Console Strip Selezionabili per Canale, Host CLAP/VST3/AU/JSFX Sandboxed & Patchbay Synth/Sampler + DSL [BIANCO / DAW-M2 — DOPO DAW-01] [Cline]
+  File target: crates/daw-core/, plugin-support/src/lib.rs, core-dsp/src/core_dsp_modules/
+  Vincolo: f64, zero allocazioni nel thread audio, isolamento crash tramite sandboxing out-of-process per plugin esterni.
+  Azioni:
+  1. Integrare su ogni canale DAW la Console Strip selezionabile per modello (Preamp -> HPF/LPF -> EQ -> Comp/Gate -> Output Color sul fader) oltre a Insert liberi e Aux/Cue Send.
+  2. Completare `greg_plugin_host` per CLAP, VST/VST3, AU e bridge JSFX/open-source con sandboxing separato.
+  3. Esporre la patchbay modulare per costruire synth e sampler personalizzati + DSL/mini-linguaggio DSP sandboxed basato su `MonoEngine` per effetti esportabili/scambiabili.
+  Criteri: `cargo test --offline -p daw-core` PASS, `clippy -D warnings` 0 warning.
+
+task DAW-03-EDITING-RECORDING-SYNC-CONTROLROOM — Smart Tool, Freeze, Retrospective Rec, Groove Pool, Track Versions, Multi-Mic Auto-Align, Sync Live & Control Zone [BIANCO / DAW-M3 — DOPO DAW-02] [Cline]
+  File target: crates/daw-core/, core-dsp/src/core_dsp_modules/{tempo_sync.rs, auto_align.rs}
+  Vincolo: editing 100% non distruttivo, strutture cartelle sessione pulite con isolamento `Reference/`, zero allocazioni sul thread audio.
+  Azioni:
+  1. Implementare registrazione completa (normal, cycle, punch-in/out, pre/post-roll, comping multi-take, retrospective ring buffer), Smart Tool, split dinamico, Freeze/Bounce-in-place stile Reaper e Track Versions / Playlist.
+  2. Implementare BPM autodetect, BPM match/adattamento dinamico delle clip, Groove Pool & quantizzazione MIDI/MPE, Auto-Align Phase multi-mic (`SubSampleAutoAlign`), sync MTC / MIDI Clock / Ableton Link, Metronomo Program-Smart, Cue Click e rete audio live (AES67/Dante/IP).
+  3. Implementare Control Room / Control Zone (DAC personalizzabili, insert di ascolto, cue/aux e simulazione ascolti multi-profilo separati dal Master) + Undo/Redo illimitato a timestamp, backup versionati, crash recovery, Asset Relocator e bounce multi-formato (WAV, FLAC, AIFF, MP3) + Video.
+  Criteri: `cargo test --offline -p daw-core` PASS, `clippy -D warnings` 0 warning.
+
+task DAW-04-AI-HYBRID-STAGING-WORKFLOW — Flusso Ibrido AI (Locale/API), Audio-to-MIDI, Partiture ABC/MusicXML/MIDI & Loop Station [BIANCO / DAW-M4 — DOPO DAW-03] [Cline]
+  File target: crates/daw-core/, core-dsp/src/core_dsp_modules/{arrangement_advisor.rs, music_theory.rs, stem_splitter.rs, u_net_demix.rs}
+  Vincolo: nessuna sovrascrittura automatica — tutto passa per layer/lane di staging/proposta con anteprima ascoltabile e conferma/merge umano.
+  Azioni:
+  1. Collegare pipeline AI ibrida (inferenza locale ONNX o API esterne configurabili) per input testo, audio (`audio_to_midi` + stima BPM/Key + demix) e MIDI con generazione partiture modificabili (ABC Notation / MusicXML / MIDI) su `synth_engine` / `sampler_engine` / `drum_machine`.
+  2. Integrare Loop Station multi-strumento/multi-pattern (clip/session grid) sincronizzata con `transport_timeline`.
+  Criteri: `cargo test --offline -p daw-core` PASS, `clippy -D warnings` 0 warning.
+
+task DAW-05-THREE-COLUMN-GUI-EDITORS — Interfaccia DAW a 3 Colonne (Canale Sinistra, Workspace/Editor Centro, Master/Control Zone Destra) [BIANCO / DAW-M5 — DOPO DAW-04] [Cline]
+  File target: crates/greg_gui_core/, crates/daw-gui/
+  Vincolo: 60 fps sul thread GUI, zero allocazioni sul thread audio, Everything-is-Config (`.toml`/`.json`) per layout, macro, temi e control surface MIDI.
+  Azioni:
+  1. Implementare il layout a 3 colonne configurabile: Sinistra (Canale attivo + metering dB/RMS/LUFS), Centro (`transport_timeline`, `console_mixer`, Editor Audio interno, MIDI Editor, Editor di Notazione + File/Tag Browser), Destra (Master/Group Out + Control Zone).
+  Criteri: `cargo test --offline -p daw-gui -p greg_gui_core` PASS, `clippy -D warnings` 0 warning.
