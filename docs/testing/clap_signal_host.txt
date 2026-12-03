@@ -20,3 +20,10 @@ Controlli di latenza: confronta i valori dichiarati con 0/15/22/25 campioni per 
 Eventi parametri: invia valori secondo la codifica CLAP/NIH-plug (float normalizzati, enum e booleani discreti) e controlla che il valore sia stato accettato.
 Limiti: harness minimale senza GUI, clock hardware, MIDI, trasporto o misure del round-trip ADC/DAC; non sostituisce i test in DAW e i test DSP numerici.
 Dipendenze: crate clap-sys per ABI CLAP e libc per il caricamento dinamico su sistemi Unix.
+
+Roadmap di potenziamento (Laboratorio di Misura DSP stile OD Examer):
+- Sicurezza FFI & Null-Check: audit rigoroso dei puntatori/buffer audio (`// SAFETY:`), gestione esplicita di buffer nulli/vuoti senza panic e fuzzing automatico di block size irregolari (`1, 7, 33, 513, 4097`).
+- Confronto A/B Sovrapposto (`--compare <plugin_a.so> <plugin_b.so>`): sovrapposizione nello stesso grafico SVG di risposta in frequenza (Bode), fase, group delay, curva di trasferimento statica e spettro armonico Hammerstein (`H2..H9`).
+- Analisi Aliasing 2D Sweep (`--aliasing-sweep`): sweep sinusoidale continuo `20 Hz -> 20 kHz` con misura del rapporto Signal-to-Aliasing (dB) alle varie modalita' di oversampling (`1x/2x/4x/8x`).
+- Ballistics & Dinamica Reale (`--dynamics-step`): burst a gradino (`-30 dBFS -> -3 dBFS -> -30 dBFS`) con misura automatica dei tempi reali di Attack/Release (`10% -> 90%`), overshoot e program-dependency.
+- Loopback Hardware Reale (`--hardware-loop` via `cpal`/ALSA/JACK): misurazione di outboard fisici attraverso la scheda audio ed esportazione automatica di `CalibrationProfile` JSON per `core-dsp` e la DAW.

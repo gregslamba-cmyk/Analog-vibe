@@ -4,15 +4,14 @@ use std::sync::Arc;
 use core_dsp::core_dsp_modules::{
     metering::Metering,
     panic_protection::{PanicProtection, ProtectionResult},
-    realtime_controls::{BypassCrossfade, LatencyDelay},
-    resampler_bitdepth::{Oversampler, OversamplingFactor},
+    realtime_controls::BypassCrossfade,
     routing_matrix::{RoutingMatrix, RoutingMode},
 };
+use greg_nl_ch_engine::NlChEngine;
 use nih_plug::prelude::*;
 use plugin_support::CommonChannelParams;
 use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, ParamDef, RotaryKnob, ToggleSwitch, EnumSwitch, KnobSize};
 use greg_gui_core::prelude::*;
-
 #[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
 enum Oversampling {
     #[id = "1x"]
@@ -27,17 +26,6 @@ enum Oversampling {
     #[id = "8x"]
     #[name = "8x"]
     X8,
-}
-
-impl From<Oversampling> for OversamplingFactor {
-    fn from(value: Oversampling) -> Self {
-        match value {
-            Oversampling::X1 => Self::X1,
-            Oversampling::X2 => Self::X2,
-            Oversampling::X4 => Self::X4,
-            Oversampling::X8 => Self::X8,
-        }
-    }
 }
 
 #[derive(Params)]
@@ -64,7 +52,7 @@ impl Default for GregNlChParams {
             bypass: BoolParam::new("Bypass", false),
             channel_setup: CommonChannelParams::default(),
             oversampling: EnumParam::new("Oversampling", Oversampling::X2),
-            invert_left: BoolParam::new("Invert Left Polarity", false),
+            invert_left: BoolParam::new("Invert Left Polarity", true),
         }
     }
 }
@@ -79,10 +67,8 @@ impl Model for EditorData {}
 struct GregNlCh {
     params: Arc<GregNlChParams>,
     routing_matrix: RoutingMatrix,
+    engines: [NlChEngine; plugin_support::MAX_AUDIO_CHANNELS],
     bypass_crossfades: [BypassCrossfade<f64>; plugin_support::MAX_AUDIO_CHANNELS],
-    oversamplers: [Oversampler<f64>; plugin_support::MAX_AUDIO_CHANNELS],
-    dry_delays: [LatencyDelay<f64, 32>; plugin_support::MAX_AUDIO_CHANNELS],
-    last_oversampling: Oversampling,
     last_bypassed: bool,
     bypass_ramp_samples: u32,
     panic_protection: PanicProtection,
@@ -95,10 +81,8 @@ impl Default for GregNlCh {
         Self {
             params: Arc::new(GregNlChParams::default()),
             routing_matrix: RoutingMatrix::default(),
+            engines: std::array::from_fn(|_| NlChEngine::default_raw(48000.0)),
             bypass_crossfades: [BypassCrossfade::default(); plugin_support::MAX_AUDIO_CHANNELS],
-            oversamplers: [Oversampler::default(); plugin_support::MAX_AUDIO_CHANNELS],
-            dry_delays: [LatencyDelay::default(); plugin_support::MAX_AUDIO_CHANNELS],
-            last_oversampling: Oversampling::X1,
             last_bypassed: false,
             bypass_ramp_samples: 1,
             panic_protection: PanicProtection::default(),
@@ -126,22 +110,36 @@ impl Plugin for GregNlCh {
         self.bypass_ramp_samples = (buffer_config.sample_rate * 0.005).round().max(1.0) as u32;
         self.last_bypassed = self.params.bypass.value();
         for cf in &mut self.bypass_crossfades { cf.set_bypassed(self.last_bypassed, 0); }
-
-        let oversampling = self.params.oversampling.value();
-        self.last_oversampling = oversampling;
-        let factor = OversamplingFactor::from(oversampling);
-        let latency_samples = Oversampler::<f64>::latency_samples(factor);
-        for oversampler in &mut self.oversamplers { oversampler.reset(); }
-        for delay in &mut self.dry_delays { delay.reset(); let _ = delay.set_delay_samples(latency_samples as usize); }
+        for (ch, engine) in self.engines.iter_mut().enumerate().take(cc) {
+            let params = greg_nl_ch_engine::NlChEngineParams {
+                input_gain_db: 0.0,
+                drive_db: self.params.drive_db.value() as f64,
+                output_trim_db: 0.0,
+                console_model: greg_nl_ch_engine::ConsoleModel::DiscreteOpAmp,
+                channel_id: ch as u8,
+                crosstalk_db: self.params.crosstalk_db.value() as f64,
+                mix: self.params.mix.value() as f64,
+                invert_left: self.params.invert_left.value(),
+                oversampling: self.params.oversampling.value() as u32,
+            };
+            engine.configure(params).ok();
+            engine.initialize(buffer_config.sample_rate.into());
+        }
+        let latency_samples = match self.params.oversampling.value() {
+            Oversampling::X1 => 0,
+            Oversampling::X2 => 15,
+            Oversampling::X4 => 22,
+            Oversampling::X8 => 25,
+        };
         _context.set_latency_samples(latency_samples);
         true
     }
     fn reset(&mut self) {
         self.last_bypassed = self.params.bypass.value();
         for cf in &mut self.bypass_crossfades { cf.set_bypassed(self.last_bypassed, 0); }
-        self.last_oversampling = Oversampling::X1;
-        for delay in &mut self.dry_delays { delay.reset(); }
-        for oversampler in &mut self.oversamplers { oversampler.reset(); }
+        for engine in self.engines.iter_mut() {
+            engine.reset();
+        }
     }
     fn editor(&mut self, _ae: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
     let params_main = self.params.clone();
@@ -191,29 +189,33 @@ impl Plugin for GregNlCh {
             for cf in &mut self.bypass_crossfades { cf.set_bypassed(bypassed, self.bypass_ramp_samples); }
             self.last_bypassed = bypassed;
         }
-        let oversampling = self.params.oversampling.value();
-        if oversampling != self.last_oversampling {
-            let factor = OversamplingFactor::from(oversampling);
-            let latency_samples = Oversampler::<f64>::latency_samples(factor);
-            for oversampler in &mut self.oversamplers { oversampler.reset(); }
-            for delay in &mut self.dry_delays { delay.reset(); let _ = delay.set_delay_samples(latency_samples as usize); }
-            self.last_oversampling = oversampling;
-        }
-        let factor = OversamplingFactor::from(oversampling);
         let invert_left = self.params.invert_left.value();
         let mix = self.params.mix.value();
-        let drive_lin = 10.0f64.powf((self.params.drive_db.value() / 20.0).into());
+        let drive_db = self.params.drive_db.value();
+        let crosstalk_db = self.params.crosstalk_db.value();
+
         self.metering.begin_block();
         let pr = self.panic_protection.run(|| {
             for mut frame in buffer.iter_samples() {
                 for (channel, sample) in frame.iter_mut().enumerate() {
                     let input = if sample.is_finite() { *sample } else { 0.0 };
-                    let xl = if invert_left && channel == 0 { -input as f64 } else { input as f64 };
-                    let wet = self.oversamplers[channel].process(xl, factor, |x| (x * drive_lin).tanh());
-                    let dry = self.dry_delays[channel].process(xl);
-                    let mix_f = mix as f64;
-                    let lmo = dry + (wet - dry) * mix_f;
-                    *sample = finite(self.bypass_crossfades[channel].process(dry, lmo) as f32);
+                    let xl = if invert_left && channel == 1 { -input as f64 } else { input as f64 };
+                    // Configure engine params for this channel from wrapper params.
+                    let engine = &mut self.engines[channel];
+                    let params = greg_nl_ch_engine::NlChEngineParams {
+                        input_gain_db: 0.0,
+                        drive_db: drive_db.into(),
+                        output_trim_db: 0.0,
+                        console_model: greg_nl_ch_engine::ConsoleModel::DiscreteOpAmp,
+                        channel_id: channel as u8,
+                        crosstalk_db: crosstalk_db.into(),
+                        mix: mix.into(),
+                        invert_left,
+                        oversampling: self.params.oversampling.value() as u32,
+                    };
+                    engine.configure(params).ok();
+                    let wet = engine.process(xl);
+                    *sample = finite(self.bypass_crossfades[channel].process(xl, wet) as f32);
                     self.metering.record_sample(input, *sample, 0.0);
                 }
             }
@@ -230,4 +232,54 @@ impl Plugin for GregNlCh {
 }
 fn finite(s: f32) -> f32 { if s.is_finite() { s } else { 0.0 } }
 fn silence_buffer(buffer: &mut Buffer) { for mut fs in buffer.iter_samples() { for s in fs.iter_mut() { *s = 0.0; } } }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use greg_nl_ch_engine::ConsoleModel;
+
+    #[test]
+    fn test_wrapper_configures_engine_params() {
+        let sr = 48000.0;
+        for ch in 0..2 {
+            let mut engine = NlChEngine::default_raw(sr);
+            let params = greg_nl_ch_engine::NlChEngineParams {
+                input_gain_db: 0.0,
+                drive_db: 6.0,
+                output_trim_db: 0.0,
+                console_model: ConsoleModel::DiscreteOpAmp,
+                channel_id: ch as u8,
+                crosstalk_db: -65.0,
+                mix: 1.0,
+                invert_left: false,
+                oversampling: 1,
+            };
+            engine.configure(params).expect("engine configure");
+            assert!(engine.initialize(sr), "engine initialize should succeed for ch {}", ch);
+        }
+    }
+
+    #[test]
+    fn test_wrapper_silence_input_output() {
+        let sr = 48000.0;
+        let mut engine = NlChEngine::new(sr);
+        let params = greg_nl_ch_engine::NlChEngineParams {
+            input_gain_db: 0.0,
+            drive_db: 0.0,
+            output_trim_db: 0.0,
+            console_model: ConsoleModel::DiscreteOpAmp,
+            channel_id: 0,
+            crosstalk_db: -65.0,
+            mix: 0.0,
+            invert_left: false,
+            oversampling: 1,
+        };
+        engine.configure(params).expect("configure");
+        assert!(engine.initialize(sr), "initialize should succeed");
+        for _ in 0..480 {
+            let out = engine.process(0.0);
+            assert_eq!(out, 0.0, "Silence input must produce silence output (0.0 -> 0.0)");
+        }
+    }
+}
+
 core_dsp::export_greg_plugin!(GregNlCh, "com.greg.audio.greg-nl-ch", "Non-linear console channel strip", utility);

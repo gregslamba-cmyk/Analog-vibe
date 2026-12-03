@@ -285,3 +285,8 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
 9. **`Spatial3dPannerAndSurroundRadar` (Gestione 3D & Surround):** Vista prospettica 3D (**Azimuth**, **Elevation**, **Distance/Spread**) trascinabile + mappa speaker **5.1 / 7.1 / Ambisonics**.
 10. **`AcousticRoomGeometryCanvas` (`greg_ambient_designer`):** Piantina/vista 3D vettoriale di stanze, chiese, boschi e colonne con materiali selezionabili, raggi di riflessione e grafico **RT60 per ottava**.
 - **Gain Staging Visivo (Channel Strip vs Console Mixer):** Nei Channel Strip standalone (`greg_nl_ch`, `greg-73-strip`, `greg_32c_strip`), lo stadio di pilotaggio della non-linearità di uscita (`Output Drive` pre-trasformatore + trim compensato) è esposto come **Knob rotativo** (`FlutedConsole` / `BakeliteSkirted`) per compattezza ed ergonomia; nel banco completo (`greg_nl_mixer`) e nella console DAW, lo stesso pilotaggio diventa un **Fader verticale (`ConsoleChannelFader` 100 mm)** con detent `0 dB`.
+
+## 11. MINIMALISMO GIAPPONESE (*MA*) PER PLUGIN DI PRECISIONE (`Digital-Vibe`)
+- **`Theme::ZenMinimal` (Minimalismo Funzionale Giapponese — per `greg-surgical-eq`, `greg-limiter`, `greg_meter_suite`, `greg_stereo_imager`, `greg_sat_eq`):**
+  - **Principio del *Ma* (spazio negativo):** ampio respiro tra i controlli, linee sottili da `1px`, tipografia ultra-nitida e zero decorazioni superflue affinché l'occhio vada solo su curve, spettro e numerica.
+  - **Varianti:** *Sumi Dark* (nero inchiostro `#141518` con accenti Rosso Vermiglio `#D94E3B` e Ciano `#3BC7E5`) e *Washi Light* (carta avorio `#EDEAE2` con testo inchiostro `#1A1B1E` e accento Rosso Vermiglio `#D94E3B`).

@@ -1849,6 +1849,7 @@ name = "greg_nl_ch"
 version = "0.1.0"
 dependencies = [
  "core-dsp",
+ "greg-nl-ch-engine",
  "greg_gui_core",
  "nih_plug",
  "nih_plug_vizia",
