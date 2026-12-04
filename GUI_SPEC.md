@@ -294,3 +294,27 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
   - **`KnobStyle::ZenMinimalRing`:** cerchio vuoto a tratto sottile (`1.5px`) con interno trasparente e un **piccolo cerchio pieno in Rosso Mattone** vicino al bordo interno come indicatore di posizione.
   - **`FaderStyle::ZenMinimalLine`:** singola linea guida sottile (`1px`) con cursore a cerchio vuoto scorrevole.
   - **Switch, Meter & EQ:** pulsanti a contorno sottile (`1px`) con punto/riempimento Rosso Mattone quando attivi; meter a barra sottile (`2–3px`) senza cornici; spettrometro e nodi EQ a cerchio vuoto coordinati ai knob.
+
+## 12. IDENTITÀ VISIVE DEDICATE PER `MASTERING-VIBE` & `CREATIVE-VIBE`
+- **`Mastering-Vibe` (`Theme::MasteringHybrid` — Alta Precisione Analogico + Digitale):**
+  - Telaio in titanio antracite (`#1D2024`) con incisioni laser a passo fine (niente ruggine o usura).
+  - **Sezione Analogica Calibrata:** doppi **VU meter balistici** retroilluminati ad alta precisione + manopole **stepped a scatti** in ottone/alluminio tornito.
+  - **Sezione Digitale di Misura:** display ad alto contrasto per **LUFS (Integrated / Short-Term), LRA, True-Peak, Correlazione di Fase, Goniometro** e curve Linear-Phase/Limiter.
+- **`Creative-Vibe` (`Theme::BauhausGrid` — Minimalismo Industriale Occidentale / Dieter Rams):**
+  - Design geometrico razionalista occidentale (distinto dal *Wabi-Sabi* giapponese di `Digital-Vibe`): griglie modulari nette per gli slot componibili ("plugin del plugin"), superfici opache Grigio Calce (`#242629`) o Gesso Tecnico (`#E9E9E6`).
+  - Manopole cilindriche piatte con tacca radiale netta, switch meccanici a barretta e accenti cromatici funzionali sobrî (**Arancio Segnale `#E85D2A`**, **Blu Tecnico `#2D6CDF`**, **Verde Oscilloscopio `#36A873`**).
+
+## 13. COERENZA STILISTICA TRASVERSALE & METER VIEW IN `+ ADV`
+- **Coerenza Stilistica (Zero Liste Rigide di Widget):** Qualsiasi suite può integrare qualsiasi tipologia di meter o controllo (VU meter, Peak/True-Peak, GR, LUFS, Spettrometro), declinandolo però nella grammatica visiva della propria suite:
+  - *Analog-Vibe:* materico e vissuto (vetro, scala retroilluminata, ombre, patina).
+  - *Digital-Vibe (Wa / Wabi-Sabi):* minimale quasi disegnato a tratto di penna/pennello: VU meter con arco sottile `1px` + lancetta lineare + punto Rosso Mattone; Peak meter delimitato esclusivamente da **due angoli contrapposti (`⌜` e `⌟`)** tracciati a filo d'inchiostro senza cornice chiusa, con barra sottile e segnapicco Rosso Mattone.
+  - *Mastering-Vibe:* alta precisione calibrata (VU incisi al laser affiancati a Peak/True-Peak/LUFS ad alta densità).
+  - *Creative-Vibe (Bauhaus / Rams):* geometrico razionalista occidentale con accenti funzionali primari.
+- **Opzione `Meter View` nel Pannello `+ ADV` (`Single` vs `Per-Channel`):** Ogni GUI espone nel cassetto `+ ADV` il selettore **`Meter View: Single | Per-Channel`** (alimentato via atomici lock-free da `GuiTelemetry`): di default mostra il meter compatto unico/stereo, mentre in modalità `Per-Channel` mostra i singoli meter per ciascun canale attivo (`1..=8ch`).
+
+## 14. FONT EMBEDDED OFL (`include_bytes!` — ZERO DIPENDENZA DAI FONT DI SISTEMA)
+- **Regola Obbligatoria:** Mai fare affidamento sui font di sistema dell'OS (rischiano di mancare su Linux/Windows/macOS impedendo il rendering del testo in `femtovg`). Tutti i font devono essere incorporati nel binario tramite `include_bytes!` in `crates/greg_gui_core/assets/fonts/` con licenza **SIL OFL** e registrati via `cx.add_font_mem(...)`.
+- **Set Font Ufficiale (3 famiglie OFL):**
+  - **UI Sans (`Inter`):** etichette minimaliste *Wa / Wabi-Sabi* (`Digital-Vibe`) e *Bauhaus / Rams* (`Creative-Vibe`).
+  - **Numerica & Strumentazione (`JetBrains Mono` / `IBM Plex Mono` tabular):** valori dB, Hz, LUFS, fase e scale calibrati di `Mastering-Vibe` (zero jitter orizzontale durante l'aggiornamento valori).
+  - **Serigrafia Pannelli (`Archivo` / `Space Grotesk`):** targhette e diciture incise per i telai storici di `Analog-Vibe`.

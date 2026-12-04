@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-04 05:32
+Generato automaticamente: 2026-12-04 06:42
 
 
 ================================================================================
@@ -195,6 +195,7 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 ## Stato Attuale Verificato
+- **GUI-PHOTOREAL-PRIMITIVES-02 — ✅ COMPLETATO (2026-12-04 — Cline):** Implementato rendering vettoriale fotorealistico in `greg_gui_core` con zero asset esterni e zero unsafe. Aggiunti: temi `ZenMinimalSumiDark` (#1A1B1D / #E5E2DA / #C8523B) e `ZenMinimalWashiLight` (#F4F2EC / #1A1B1E / #B8432E) in `gui_tokens.rs`; `KnobStyle::ZenMinimalRing` (anello 1.5px trasparente + puntino rosso-marrone interno) e `FaderStyle::ZenMinimalLine` (geometria pura senza asset); `KnobMaterial` enum (`AbsPlastic`, `BacheliteLucida`, `BacheliteSatin`, `TurnedAluminum`, `AgedBronze`, `MiniTrimPot`); `zen_minimal_red()` helper per colore d'accento per-tema. `materials.rs`: `draw_surface_material(..., aging: f32)` con patina procedurale su `EnamelCrepe`, `BrushedMetal`, `WalnutWood`, `TolexLeather` (aloni usura potenziometri, micro-graffi spigoli, vernice scrostata/ossidazione, ombre 45°). `meters.rs`: `View` per `AnalogVuMeter` (ago balistico con inerzia, scala crema, vetro riflesso diagonale, LED peak +3 VU) e `TubeGlowWindow` (valvola 12AX7/6SN7 con filamento + alone ambrato reattivo a `GuiTelemetry.saturation`). Unit test `zen_minimal_fader_geometry_bounds` + `zen_minimal_fader_geometry_clamps` PASS. `cargo test --offline -j 2 -p greg_gui_core` → **25 PASS**; `cargo clippy --offline -j 2 -p greg_gui_core --all-targets -- -D warnings` → **0 warning**. Build release PASS. Commit & subtree `gui main` in esecuzione.
 - **GUI-LAYOUT-ARCH-01 — ✅ COMPLETATO (2026-12-04 — Cline):** Rimossi enum duplicati (`KnobStyle` in `primitives/knob.rs` → re-export da `crate`, `MeterStyle` in `primitives/meter.rs` → re-export da `crate`, `KnobSize` rimosso da `knob.rs`), `GuiTheme` esteso a 9 temi (CobaltBlue, RoyalViolet, ObsidianGold, TolexCrimson, TweedAmber, ZenMinimalSumiDark, ZenMinimalWashiLight), `FaderStyle::VintageBakeliteLever`, `MeterStyle::TubeGlowWindow`, `KnobStyle::MiniTrimPot`, `LayoutProvider` trait decentralizzato con `param_snapshot()`/`band_specs()`/`theme()`/`surface_material()`, `LayoutCtx` con metodi `toolbar()`, `channel_column()`, `adv_panel()`, `knob()`, `eq_bands()`; lifetime espliciti, rimozione import inutilizzati, correzione `Atomic<u32>` telemetry (`gain_reduction_db` caricato con `load(Relaxed)`). `cargo build --offline -j 2 -p greg_gui_core` PASS (0 warning); `cargo test --offline -j 2 -p greg_gui_core` PASS; `cargo clippy --offline -j 2 -p greg_gui_core --all-targets -- -D warnings` 0 warning. Commit `4073768`; push origin main; subtree `gui main`.
 - **REFAC-REMAINING-ENGINES-06 Step 5/6 — ✅ COMPLETATO (2026-12-03 — Cline):** Estratta crate rlib `greg-nl-ch-engine` con `NlChEngine` (MonoEngine 1ch, `#![forbid(unsafe_code)]`, `f64` interno, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`). Engine include 4 modelli console (DiscreteOpAmp, OpAmp, Tube, Broadcast), EQ 3 bande, preamp transformer, drive saturato, output trim, bypass click-free crossfade. `configure()` valida range parametri; `initialize()` chiama `configure()` e fallisce se restituisce `Err`. Test regressione 9 PASS (default, configure/init, silenzio 0.0→0.0, indipendenza/reset canali, sample rate 44.1/48/96/192 kHz, modelli console, drive, mix). Verifiche: `cargo test --offline -j 2 -p greg-nl-ch-engine` → PASS; `cargo clippy --offline -j 2 -p greg-nl-ch-engine --all-targets -- -D warnings` → 0 warning; `cargo build --offline -j 2 --release -p greg_nl_ch` PASS; `clap-signal-host` PASS su `libgreg_nl_ch.so`. Wrapper `greg_nl_ch` migrato a `greg-nl-ch-engine::NlChEngine` per canale attivo (righe `engines: [NlChEngine; MAX_AUDIO_CHANNELS]`, `initialize()` chiama `engine.configure()` + `engine.initialize()` per canale, `process()` delega a `engine.process()` per campione, latenza dichiarata dal fattore oversampling: X1=0, X2=15, X4=22, X8=25; `invert_left` applicato su channel index 1 secondo convenzione signal-host; clippy 0 warning; test wrapper 2 PASS; `clap-signal-host` PASS su `libgreg_nl_ch.so`. Prossimo: greg_vca_comp_160/165, greg-class-a-preamp (1 per turno).
 - **REFAC-REMAINING-ENGINES-06 Step 4/6 — ✅ COMPLETATO (2026-12-03 — Cline):** Estratta crate rlib `greg-surgical-eq-engine` con `SurgicalEqEngine` (MonoEngine 1ch, `#![forbid(unsafe_code)]`, `f64` concreto, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`, doc comment completi). Wrapper `greg-surgical-eq` migrato: `SurgicalEq<BAND_COUNT, LINEAR_PHASE_TAPS, f64>` inline sostituito con `engines: [SurgicalEqEngine; plugin_support::MAX_AUDIO_CHANNELS]`; `initialize()` chiama `engine.configure()`/`engine.initialize()` e fallisce esplicitamente se `configure()` restituisce `Err`. Test regressione 4 PASS (engine vs wrapper, boost/cut + dynamic EQ per banda, indipendenza/reset tra canali e silenzio 0.0→0.0). Verifiche: `cargo test --offline -j 2 -p greg-surgical-eq-engine -p greg-surgical-eq` → PASS; `cargo clippy --offline -j 2 -p greg-surgical-eq-engine -p greg-surgical-eq --all-targets -- -D warnings` → 0 warning; `cargo build --offline -j 2 --release -p greg-surgical-eq` PASS; `clap-signal-host` PASS su `libgreg_surgical_eq.so`. Prossimo: greg_vca_comp_160/165, greg_nl_ch, greg-class-a-preamp (1 per turno). — ✅ COMPLETATO (2026-12-02 — Cline):** Estratto e completato `greg-gate-engine` rlib (`GateEngine`, `GateEngineParams`, 5 test PASS). Migrazione `greg-gate` a engine per canale attivo, `initialize()` fallisce se `configure()`/`initialize()` errore. Parametri MIDI esposti (`MIDI Trigger Mode` 5 opzioni, `Pulse Length`, `MIDI Note`, `MIDI Channel`, `Velocity Mode`) e forwarding `context.send_event` zero-alloc. `cargo test --offline -p greg-gate-engine -p greg-gate` → PASS (5+4), `clippy -D warnings` 0 warning, build release PASS, `clap-signal-host` PASS su `libgreg_gate.so`. Task `REFAC-TAPE-GATE-LIM-ENGINE-05` completato.
@@ -319,6 +320,22 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 # ============================================
 
 task REFAC-A2A-ENGINE-01 — Estrazione greg-a2a-engine come MonoEngine rlib e migrazione wrapper [✅ COMPLETATO — Cline]
+
+# ============================================
+# TASK ATTIVO — GUI-PHOTOREAL-PRIMITIVES-02 (solo crate crates/greg_gui_core)
+# ============================================
+
+task GUI-PHOTOREAL-PRIMITIVES-02 — Implementare rendering vettoriale fotorealistico in greg_gui_core (Valvole con bagliore dinamico, Patina aging, Manopole vintage, Fader da banco e VU balistico) + ZenMinimal [✅ COMPLETATO — Cline]
+  File target: crates/greg_gui_core/src/{materials.rs, knobs.rs, meters.rs, lib.rs, gui_tokens.rs, primitives/fader.rs}
+  Vincolo: Zero asset esterni/bitmap, zero allocazioni/lock thread audio, `#![forbid(unsafe_code)]`, `-j 2` su cargo, no `sleep` lunghi.
+  Azioni:
+  1. gui_tokens.rs: Aggiungere ThemePalette esplicite per ZenMinimalSumiDark (#1A1B1D / #E5E2DA / #C8523B) e ZenMinimalWashiLight (#F4F2EC / #1A1B1E / #B8432E).
+  2. lib.rs: Aggiungere KnobStyle::ZenMinimalRing, FaderStyle::ZenMinimalLine, Switch sottile 1px; aggiornare RotaryKnob::draw per ZenMinimalRing; aggiungere rendering TubeGlowWindow (valvola 12AX7/6SN7 con filamento + alone ambrato reattivo a GuiTelemetry.saturation); aggiungere rendering AnalogVuMeter balistico (ago inerzia, vetro riflesso diagonale, LED peak +3 VU).
+  3. materials.rs: Aggiungere parametro `aging: f32` (0.0..1.0) a `draw_surface_material`; implementare patina procedurali per EnamelCrepe, BrushedMetal, WalnutWood, TolexLeather (aloni usura potenziometri, micro-graffi spigoli, vernice scrostata/ossidazione, ombre 45°).
+  4. primitives/fader.rs: Aggiungere FaderStyle::ZenMinimalLine.
+  5. meters.rs: Implementare View per AnalogVuMeter e TubeGlowWindow.
+  6. Test unitari di copertura per i nuovi stili/temi.
+  Criteri: `cargo test --offline -j 2 -p greg_gui_core` PASS; `cargo clippy --offline -j 2 -p greg_gui_core --all-targets -- -D warnings` 0 warning.
   Dipendenza: nessuna.
   File target: plugins/greg-a2a-engine/Cargo.toml, plugins/greg-a2a-engine/src/lib.rs, plugins/greg-a2a/Cargo.toml, plugins/greg-a2a/src/lib.rs, Cargo.toml (workspace).
   Obiettivo: creata crate rlib `greg-a2a-engine` con A2aEngine (cella opto OptoCell, sidechain HPF, detector surround-aware), wrapper migrato a engine per canale attivo, 3+ test regressione, initialize() fallisce se configure() errore.
@@ -500,7 +517,7 @@ task GUI-CORE-TOOLBAR-03 — Toolbar e telemetria GUI [GIALLO] [Cline]
   Azioni:
   1. Aggiungere A/B compare, Copy/Paste, Save Default, Preset Browser, indicatori livello/GR reali barra superiore.
   2. Collegare controlli a `GregGuiData::params` e `EditorData::params`.
-  3. Aggiungere Inspector UI lock-free per canale attivo nel pannello `+ ADV` (RMS/Peak, Gain Reduction e fase letti via `AtomicU32` da `GuiTelemetry`, zero `eprintln!` o syscall sul thread audio).
+  3. Aggiungere nel pannello `+ ADV` il selettore **`Meter View: Single | Per-Channel`** (meter unico/stereo compatto vs singoli meter per ciascun canale attivo `1..=8ch`) e l'Inspector UI lock-free (RMS/Peak, Gain Reduction e fase letti via `AtomicU32` da `GuiTelemetry`, zero `eprintln!` o syscall sul thread audio).
   4. Test unitari apertura/preset, inspector lock-free e sincronizzazione parametri.
   Criteri: `cargo test --offline -p greg_gui_core` PASS; clippy `-D warnings` PASS.
 
@@ -627,7 +644,7 @@ task TAPE-RACK-MACHINES-01 — Estendere greg-tape-engine e il rack UI di greg_t
   Criteri: `cargo test --offline -p greg-tape-engine -p greg_tape`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 task GATE-MIDI-TRIGGER-01 — COMPLETATO — migrazione rlib engine e trigger configurabili MIDI
 
-task GUI-LAYOUT-ARCH-01 — LayoutProvider decentrato + LayoutCtx a primitive vincolate [NERO] [IN CORSO — Cline]
+task GUI-LAYOUT-ARCH-01 — LayoutProvider decentrato + LayoutCtx a primitive vincolate [NERO] [✅ COMPLETATO — Cline]
   File target: crates/greg_gui_core/src/{layout_ctx.rs, layout_provider.rs, primitives/*}, plugins/*/src/editor.rs
   Vincolo: il plugin NON accede a Vizia raw. LayoutCtx espone solo primitive (toolbar, channel_column,
            adv_panel, preset_browser, knob [riusando KnobStyle esistente + MiniTrimPot], fader [ConsoleChannelFader, MiniHorizontalSlider, VintageBakeliteLever], meter [AnalogVuMeter balistico, LedPeakMeter, GainReductionMeter, TubeGlowWindow con bagliore legato alla saturazione], SurfaceMaterial con patina aging 0.0..1.0). Pulire i file 0-byte/bak2 e deduplicare gli enum tra knobs.rs e lib.rs. Nessun enum chiuso di layout_id nel core.
@@ -1056,6 +1073,30 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
   - **`KnobStyle::ZenMinimalRing`:** cerchio vuoto a tratto sottile (`1.5px`) con interno trasparente e un **piccolo cerchio pieno in Rosso Mattone** vicino al bordo interno come indicatore di posizione.
   - **`FaderStyle::ZenMinimalLine`:** singola linea guida sottile (`1px`) con cursore a cerchio vuoto scorrevole.
   - **Switch, Meter & EQ:** pulsanti a contorno sottile (`1px`) con punto/riempimento Rosso Mattone quando attivi; meter a barra sottile (`2–3px`) senza cornici; spettrometro e nodi EQ a cerchio vuoto coordinati ai knob.
+
+## 12. IDENTITÀ VISIVE DEDICATE PER `MASTERING-VIBE` & `CREATIVE-VIBE`
+- **`Mastering-Vibe` (`Theme::MasteringHybrid` — Alta Precisione Analogico + Digitale):**
+  - Telaio in titanio antracite (`#1D2024`) con incisioni laser a passo fine (niente ruggine o usura).
+  - **Sezione Analogica Calibrata:** doppi **VU meter balistici** retroilluminati ad alta precisione + manopole **stepped a scatti** in ottone/alluminio tornito.
+  - **Sezione Digitale di Misura:** display ad alto contrasto per **LUFS (Integrated / Short-Term), LRA, True-Peak, Correlazione di Fase, Goniometro** e curve Linear-Phase/Limiter.
+- **`Creative-Vibe` (`Theme::BauhausGrid` — Minimalismo Industriale Occidentale / Dieter Rams):**
+  - Design geometrico razionalista occidentale (distinto dal *Wabi-Sabi* giapponese di `Digital-Vibe`): griglie modulari nette per gli slot componibili ("plugin del plugin"), superfici opache Grigio Calce (`#242629`) o Gesso Tecnico (`#E9E9E6`).
+  - Manopole cilindriche piatte con tacca radiale netta, switch meccanici a barretta e accenti cromatici funzionali sobrî (**Arancio Segnale `#E85D2A`**, **Blu Tecnico `#2D6CDF`**, **Verde Oscilloscopio `#36A873`**).
+
+## 13. COERENZA STILISTICA TRASVERSALE & METER VIEW IN `+ ADV`
+- **Coerenza Stilistica (Zero Liste Rigide di Widget):** Qualsiasi suite può integrare qualsiasi tipologia di meter o controllo (VU meter, Peak/True-Peak, GR, LUFS, Spettrometro), declinandolo però nella grammatica visiva della propria suite:
+  - *Analog-Vibe:* materico e vissuto (vetro, scala retroilluminata, ombre, patina).
+  - *Digital-Vibe (Wa / Wabi-Sabi):* minimale quasi disegnato a tratto di penna/pennello: VU meter con arco sottile `1px` + lancetta lineare + punto Rosso Mattone; Peak meter delimitato esclusivamente da **due angoli contrapposti (`⌜` e `⌟`)** tracciati a filo d'inchiostro senza cornice chiusa, con barra sottile e segnapicco Rosso Mattone.
+  - *Mastering-Vibe:* alta precisione calibrata (VU incisi al laser affiancati a Peak/True-Peak/LUFS ad alta densità).
+  - *Creative-Vibe (Bauhaus / Rams):* geometrico razionalista occidentale con accenti funzionali primari.
+- **Opzione `Meter View` nel Pannello `+ ADV` (`Single` vs `Per-Channel`):** Ogni GUI espone nel cassetto `+ ADV` il selettore **`Meter View: Single | Per-Channel`** (alimentato via atomici lock-free da `GuiTelemetry`): di default mostra il meter compatto unico/stereo, mentre in modalità `Per-Channel` mostra i singoli meter per ciascun canale attivo (`1..=8ch`).
+
+## 14. FONT EMBEDDED OFL (`include_bytes!` — ZERO DIPENDENZA DAI FONT DI SISTEMA)
+- **Regola Obbligatoria:** Mai fare affidamento sui font di sistema dell'OS (rischiano di mancare su Linux/Windows/macOS impedendo il rendering del testo in `femtovg`). Tutti i font devono essere incorporati nel binario tramite `include_bytes!` in `crates/greg_gui_core/assets/fonts/` con licenza **SIL OFL** e registrati via `cx.add_font_mem(...)`.
+- **Set Font Ufficiale (3 famiglie OFL):**
+  - **UI Sans (`Inter`):** etichette minimaliste *Wa / Wabi-Sabi* (`Digital-Vibe`) e *Bauhaus / Rams* (`Creative-Vibe`).
+  - **Numerica & Strumentazione (`JetBrains Mono` / `IBM Plex Mono` tabular):** valori dB, Hz, LUFS, fase e scale calibrati di `Mastering-Vibe` (zero jitter orizzontale durante l'aggiornamento valori).
+  - **Serigrafia Pannelli (`Archivo` / `Space Grotesk`):** targhette e diciture incise per i telai storici di `Analog-Vibe`.
 
 ================================================================================
 ## FILE: ARCHITECTURE.md
@@ -2457,6 +2498,7 @@ Moduli analizzati: `loudness_metering.rs`, `psychoacoustics.rs`, `dsp_graph.rs`,
 # TODO — Analog-Vibe (Suite Plugin & Release — Collegato a `ROADMAP.md`)
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
+- [x] **GUI-CORE-PHOTOREAL-PRIMITIVES-02 — ✅ COMPLETATO (2026-12-04 — Cline):** Rendering vettoriale fotorealistico procedurale in `crates/greg_gui_core` (zero asset/bitmap, zero `unsafe`). Temi `ZenMinimalSumiDark`/`ZenMinimalWashiLight`; `KnobStyle::ZenMinimalRing` + `FaderStyle::ZenMinimalLine`; `KnobMaterial` (ABS, Bachelite lucida/satinata, Alluminio tornito, Ottone invecchiato, MiniTrimPot); `draw_surface_material(aging: f32)` con patina procedurale (aloni usura, micro-graffi, vernice scrostata, ossidazione `#7A3B1E`/`#9C4A24`) su EnamelCrepe/BrushedMetal/WalnutWood/TolexLeather; `AnalogVuMeter` balistico (ago con inerzia, vetro riflesso diagonale, LED peak +3 VU) e `TubeGlowWindow` (filamento 12AX7/6SN7 + alone ambrato reattivo a `GuiTelemetry.saturation`). `cargo test --offline -j 2 -p greg_gui_core` → 25 PASS; `cargo clippy --offline -j 2 -p greg_gui_core --all-targets -- -D warnings` → 0 warning.
 - [ ] **PLUGIN-HOST-GRAPH-01 — backend CLAP base implementato, integrazione prodotti aperta:** `dsp_graph` supporta porte multiple in uscita, routing multicanale e PDC; `greg_plugin_host` carica e processa CLAP reali, gestisce parametri/stato/latenza e il test fixture ha passato 20 istanze simultanee. Restano editor nativo, sidechain/porte ausiliarie, catene per banda e patchbay libera in `greg_bay`; il crossover del rack ha ancora bande/frequenze fisse. Dettagli aggiornati in `doit.txt`.
 - [x] **CHANNEL-STRIP-73-01:** completare il riuso effettivo degli engine nei wrapper standalone e nel strip; poi chiudere oversampling, linking/modalità canale, filtri e ascolto sidechain, inversione, analog drift, ordine commutabile e validazione host 1–8 canali. Prossimo task atomico pronto per Cline: `CHANNEL-STRIP-73-02` (wrapper gain → `PreampEngine`). **Completato CHANNEL-STRIP-73-02:** wrapper `greg-73-gain` ora usa `greg-73-gain-engine::PreampEngine`; test equivalenza PASS; build release PASS; clap-signal-host PASS. **Completato MIG-73-EQ-ENGINE-01:** wrapper `greg-73-eq` ora usa `greg-73-eq-engine::EqEngine`; test equivalenza PASS; build release PASS; clap-signal-host PASS. **Completato MIG-73-COMP-ENGINE-01:** wrapper `greg-73-comp` ora usa `greg-73-comp-engine::CompressorEngine`; test equivalenza PASS; build release PASS; clap-signal-host PASS. **Completato MONOENGINE-VERIFY-01:** grep conferma zero duplicati DSP (`DiscretePreamp`/`InductorEq`/`VcaBusComp` solo negli engine); `greg-73-strip` dipende dai 3 engine rlib; test 8 pacchetti PASS (14 test); clippy `-D warnings` 0 warning. Prossimo task atomico: `REFAC-A2A-ENGINE-01` (estrazione `greg-a2a-engine` rlib).
 - [x] **REFAC-A2A-ENGINE-01 — ✅ COMPLETATO — Cline:** Creata crate rlib `greg-a2a-engine` con `A2aEngine<f64>` (OptoCell, sidechain HPF, detector surround-aware Silverface/Vintage). Wrapper `greg-a2a` migrato a `engines: [A2aEngine<f64>; MAX_AUDIO_CHANNELS]`; `initialize()` fallisce se `configure()` restituisce Err. Aggiunti test regressione (revisioni, canali, gain reduction, silenzio 0.0→0.0, sample rate). Crate aggiunto a workspace `Cargo.toml`.

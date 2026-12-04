@@ -4,6 +4,22 @@
 # ============================================
 
 task REFAC-A2A-ENGINE-01 — Estrazione greg-a2a-engine come MonoEngine rlib e migrazione wrapper [✅ COMPLETATO — Cline]
+
+# ============================================
+# TASK ATTIVO — GUI-PHOTOREAL-PRIMITIVES-02 (solo crate crates/greg_gui_core)
+# ============================================
+
+task GUI-PHOTOREAL-PRIMITIVES-02 — Implementare rendering vettoriale fotorealistico in greg_gui_core (Valvole con bagliore dinamico, Patina aging, Manopole vintage, Fader da banco e VU balistico) + ZenMinimal [✅ COMPLETATO — Cline]
+  File target: crates/greg_gui_core/src/{materials.rs, knobs.rs, meters.rs, lib.rs, gui_tokens.rs, primitives/fader.rs}
+  Vincolo: Zero asset esterni/bitmap, zero allocazioni/lock thread audio, `#![forbid(unsafe_code)]`, `-j 2` su cargo, no `sleep` lunghi.
+  Azioni:
+  1. gui_tokens.rs: Aggiungere ThemePalette esplicite per ZenMinimalSumiDark (#1A1B1D / #E5E2DA / #C8523B) e ZenMinimalWashiLight (#F4F2EC / #1A1B1E / #B8432E).
+  2. lib.rs: Aggiungere KnobStyle::ZenMinimalRing, FaderStyle::ZenMinimalLine, Switch sottile 1px; aggiornare RotaryKnob::draw per ZenMinimalRing; aggiungere rendering TubeGlowWindow (valvola 12AX7/6SN7 con filamento + alone ambrato reattivo a GuiTelemetry.saturation); aggiungere rendering AnalogVuMeter balistico (ago inerzia, vetro riflesso diagonale, LED peak +3 VU).
+  3. materials.rs: Aggiungere parametro `aging: f32` (0.0..1.0) a `draw_surface_material`; implementare patina procedurali per EnamelCrepe, BrushedMetal, WalnutWood, TolexLeather (aloni usura potenziometri, micro-graffi spigoli, vernice scrostata/ossidazione, ombre 45°).
+  4. primitives/fader.rs: Aggiungere FaderStyle::ZenMinimalLine.
+  5. meters.rs: Implementare View per AnalogVuMeter e TubeGlowWindow.
+  6. Test unitari di copertura per i nuovi stili/temi.
+  Criteri: `cargo test --offline -j 2 -p greg_gui_core` PASS; `cargo clippy --offline -j 2 -p greg_gui_core --all-targets -- -D warnings` 0 warning.
   Dipendenza: nessuna.
   File target: plugins/greg-a2a-engine/Cargo.toml, plugins/greg-a2a-engine/src/lib.rs, plugins/greg-a2a/Cargo.toml, plugins/greg-a2a/src/lib.rs, Cargo.toml (workspace).
   Obiettivo: creata crate rlib `greg-a2a-engine` con A2aEngine (cella opto OptoCell, sidechain HPF, detector surround-aware), wrapper migrato a engine per canale attivo, 3+ test regressione, initialize() fallisce se configure() errore.
@@ -185,7 +201,7 @@ task GUI-CORE-TOOLBAR-03 — Toolbar e telemetria GUI [GIALLO] [Cline]
   Azioni:
   1. Aggiungere A/B compare, Copy/Paste, Save Default, Preset Browser, indicatori livello/GR reali barra superiore.
   2. Collegare controlli a `GregGuiData::params` e `EditorData::params`.
-  3. Aggiungere Inspector UI lock-free per canale attivo nel pannello `+ ADV` (RMS/Peak, Gain Reduction e fase letti via `AtomicU32` da `GuiTelemetry`, zero `eprintln!` o syscall sul thread audio).
+  3. Aggiungere nel pannello `+ ADV` il selettore **`Meter View: Single | Per-Channel`** (meter unico/stereo compatto vs singoli meter per ciascun canale attivo `1..=8ch`) e l'Inspector UI lock-free (RMS/Peak, Gain Reduction e fase letti via `AtomicU32` da `GuiTelemetry`, zero `eprintln!` o syscall sul thread audio).
   4. Test unitari apertura/preset, inspector lock-free e sincronizzazione parametri.
   Criteri: `cargo test --offline -p greg_gui_core` PASS; clippy `-D warnings` PASS.
 
@@ -312,7 +328,7 @@ task TAPE-RACK-MACHINES-01 — Estendere greg-tape-engine e il rack UI di greg_t
   Criteri: `cargo test --offline -p greg-tape-engine -p greg_tape`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 task GATE-MIDI-TRIGGER-01 — COMPLETATO — migrazione rlib engine e trigger configurabili MIDI
 
-task GUI-LAYOUT-ARCH-01 — LayoutProvider decentrato + LayoutCtx a primitive vincolate [NERO] [IN CORSO — Cline]
+task GUI-LAYOUT-ARCH-01 — LayoutProvider decentrato + LayoutCtx a primitive vincolate [NERO] [✅ COMPLETATO — Cline]
   File target: crates/greg_gui_core/src/{layout_ctx.rs, layout_provider.rs, primitives/*}, plugins/*/src/editor.rs
   Vincolo: il plugin NON accede a Vizia raw. LayoutCtx espone solo primitive (toolbar, channel_column,
            adv_panel, preset_browser, knob [riusando KnobStyle esistente + MiniTrimPot], fader [ConsoleChannelFader, MiniHorizontalSlider, VintageBakeliteLever], meter [AnalogVuMeter balistico, LedPeakMeter, GainReductionMeter, TubeGlowWindow con bagliore legato alla saturazione], SurfaceMaterial con patina aging 0.0..1.0). Pulire i file 0-byte/bak2 e deduplicare gli enum tra knobs.rs e lib.rs. Nessun enum chiuso di layout_id nel core.
