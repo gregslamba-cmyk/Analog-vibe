@@ -10,6 +10,7 @@
 
 use core_dsp::core_dsp_modules::{
     filters::FilterType,
+    nonlinear_stages::{AcCoupling, NonlinearMode, process_nonlinear},
     opto_compressor::{OptoCell, OptoMode, target_reduction_db},
     routing_matrix::TrackSpec,
 };
@@ -45,7 +46,8 @@ pub enum RevMode {
 /// Motore mono completo per compressore opto-valvolare Greg-A2A.
 ///
 /// Incapsula lo stato mono di una singola cella ottica con sidechain HPF,
-/// detector surround-aware e gestione canali multipli (1..=8ch).
+/// detector RMS liscio privo di ripple a frequenza audio, stadi valvolari
+/// unity-compensated senza clipping duro e gestione canali multipli (1..=8ch).
 #[derive(Clone, Debug)]
 pub struct A2aEngine {
     /// Sample rate in Hz (used by OptoCell and SidechainProcessor).
@@ -58,9 +60,26 @@ pub struct A2aEngine {
     pub params: A2aEngineParams,
     /// Sidechain high-pass filter frequency in Hz (20..=500, default 30).
     pub sc_hpf_freq_hz: f64,
+    /// Makeup gain in dB (-24..=24, default 0.0).
+    pub gain_db: f64,
+    /// Optional tube drive in dB (0..=12, default 0.0).
+    pub tube_drive_db: f64,
     /// RMS detector left/right surround values (adjacent channels).
     pub rms_left: f64,
     pub rms_right_surround: f64,
+    /// Two-pole squared-RMS detector state (eliminates 2*f audio-frequency ripple on OptoCell).
+    rms_sq_1: f64,
+    rms_sq_2: f64,
+    /// Cached 1-pole smoothing coefficient for the RMS energy integrator.
+    rms_alpha: f64,
+    /// Extra optical persistence state for Vintage T4 cell character.
+    vintage_env: f64,
+    /// Smoothing coefficient for Vintage cell persistence.
+    vintage_alpha: f64,
+    /// DC blocker after asymmetric tube stage.
+    ac_coupling: AcCoupling,
+    /// Flag tracking whether configure() was called explicitly.
+    configured: bool,
     /// Flag tracking whether initialize() was called correctly.
     pub initialized: bool,
     /// TrackSpec for channel configuration (1..=8).
@@ -71,6 +90,7 @@ impl A2aEngine {
     /// Crea un nuovo motore con parametri default per sample_rate e track_spec.
     pub fn new(sample_rate: f64, track_spec: TrackSpec) -> Self {
         let mut engine = Self::with_params(sample_rate, A2aEngineParams::default(), track_spec);
+        let _ = engine.configure(A2aEngineParams::default());
         engine.initialize(sample_rate);
         engine
     }
@@ -89,102 +109,179 @@ impl A2aEngine {
             sidechain,
             params,
             sc_hpf_freq_hz: 30.0,
+            gain_db: 0.0,
+            tube_drive_db: 0.0,
             rms_left: 0.0,
             rms_right_surround: 0.0,
+            rms_sq_1: 0.0,
+            rms_sq_2: 0.0,
+            rms_alpha: 0.99,
+            vintage_env: 0.0,
+            vintage_alpha: 0.99,
+            ac_coupling: AcCoupling::new(),
+            configured: false,
             initialized: false,
             track_spec,
         }
     }
 
+    /// Imposta il makeup gain in dB ([-24.0, 24.0]).
+    pub fn set_gain_db(&mut self, db: f64) {
+        self.gain_db = if db.is_finite() { db.clamp(-24.0, 24.0) } else { 0.0 };
+    }
+
+    /// Imposta il drive valvolare in dB ([0.0, 12.0]).
+    pub fn set_tube_drive_db(&mut self, db: f64) {
+        self.tube_drive_db = if db.is_finite() { db.clamp(0.0, 12.0) } else { 0.0 };
+    }
+
     /// Configura i parametri del motore. Restituisce `Err` se fuori range.
     pub fn configure(&mut self, params: A2aEngineParams) -> Result<(), String> {
-        if params.peak_reduction_db > 100.0 {
+        if !params.peak_reduction_db.is_finite() || params.peak_reduction_db < 0.0 || params.peak_reduction_db > 100.0 {
             return Err(format!(
-                "peak_reduction_db {} exceeds max 100.0",
+                "peak_reduction_db {} out of range [0.0, 100.0]",
                 params.peak_reduction_db
             ));
         }
-        if params.threshold_db > 0.0 {
+        if !params.threshold_db.is_finite() || params.threshold_db > 0.0 {
             return Err(format!(
                 "threshold_db {} should be <= 0.0",
                 params.threshold_db
             ));
         }
         self.params = params;
+        self.configured = true;
         Ok(())
     }
 
     /// Inizializza il motore per `sample_rate`.
     /// Fallisce se `configure()` non ha avuto successo o se sample_rate non è valido.
     pub fn initialize(&mut self, sample_rate: f64) -> bool {
-        if !self.configure(self.params).is_ok() {
+        if !self.configured || self.configure(self.params).is_err() {
             return false;
         }
         if !sample_rate.is_finite() || sample_rate <= 0.0 {
             return false;
         }
+        self.sample_rate = sample_rate;
         if !self.opto_cell.initialize(sample_rate) {
             return false;
         }
-        let sc_ok = self
-            .sidechain
-            .configure(sample_rate, FilterType::HighPass, self.sc_hpf_freq_hz.clamp(20.0, 500.0), 0.707, 0.0);
+        let sc_ok = self.sidechain.configure(
+            sample_rate,
+            FilterType::HighPass,
+            self.sc_hpf_freq_hz.clamp(20.0, 500.0),
+            0.707,
+            0.0,
+        );
         if !sc_ok {
             return false;
         }
+        self.sidechain.set_filter_enabled(self.params.sidechain_hpf_active);
+        if !self.ac_coupling.configure(sample_rate, Some(7.0)) {
+            return false;
+        }
+        // Two cascaded 15 ms RMS energy poles (~21 ms effective integration) suppress 100 Hz
+        // ripple by ~39 dB on a 50 Hz sine so OptoCell receives a smooth DC control level.
+        self.rms_alpha = (-1.0 / (0.015 * sample_rate)).exp().clamp(0.0, 0.999_999);
+        // Vintage T4 cell has slightly slower EL-panel persistence (~12 ms pre-smoothing).
+        self.vintage_alpha = (-1.0 / (0.012 * sample_rate)).exp().clamp(0.0, 0.999_999);
         self.rms_left = 0.0;
         self.rms_right_surround = 0.0;
+        self.rms_sq_1 = 0.0;
+        self.rms_sq_2 = 0.0;
+        self.vintage_env = 0.0;
         self.initialized = true;
         true
     }
 
+    /// Aggiorna il detector RMS liscio (privo di ripple a frequenza audio) a partire
+    /// dalla chiave `key` (ampiezza raddrizzata o lineare) e restituisce il livello RMS.
+    #[inline]
+    pub fn update_smooth_rms(&mut self, key: f64) -> f64 {
+        let k = if key.is_finite() { key } else { 0.0 };
+        let sq = k * k;
+        self.rms_sq_1 = Self::flush_denormal(self.rms_alpha * self.rms_sq_1 + (1.0 - self.rms_alpha) * sq);
+        self.rms_sq_2 = Self::flush_denormal(self.rms_alpha * self.rms_sq_2 + (1.0 - self.rms_alpha) * self.rms_sq_1);
+        let rms = self.rms_sq_2.max(0.0).sqrt();
+        self.rms_left = rms;
+        rms
+    }
+
+    /// Elabora la cella ottica `OptoCell` a partire dal livello RMS in dBFS,
+    /// applicando la risposta caratteristica `Silverface` vs `Vintage`.
+    #[inline]
+    pub fn process_opto_cell(&mut self, level_db: f64, peak_reduction_db: f64, mode: OptoMode, rev_mode: RevMode) -> f64 {
+        let raw_target = target_reduction_db(level_db, peak_reduction_db, mode);
+        let shaped_target = match rev_mode {
+            RevMode::Silverface => raw_target,
+            RevMode::Vintage => {
+                // Vintage T4A/early-T4B exhibits gentler electroluminescent panel buildup
+                self.vintage_env = Self::flush_denormal(
+                    self.vintage_alpha * self.vintage_env + (1.0 - self.vintage_alpha) * raw_target,
+                );
+                self.vintage_env
+            }
+        };
+        self.opto_cell.process(shaped_target)
+    }
+
     /// Processa un buffer di audio samples mono.
     /// Zero allocazioni heap, zero `.unwrap()`/`.expect()`, NaN/Inf → 0.0,
-    /// input `0.0 → output 0.0`.
+    /// input `0.0 → output 0.0`, gain staging interno unity-compensated senza clipping duro.
     pub fn process(&mut self, input: &[f64], output: &mut [f64]) -> usize {
         debug_assert_eq!(input.len(), output.len(),
             "A2aEngine::process: input and output lengths must match");
         let n = input.len();
         if n == 0 { return 0; }
         let all_zero = input.iter().all(|&x| x == 0.0);
-        if all_zero { output.fill(0.0); return n; }
+        if all_zero && self.opto_cell.reduction_db() < 1e-12 && self.rms_sq_2 < 1e-24 {
+            output.fill(0.0);
+            return n;
+        }
+        self.sidechain.set_filter_enabled(self.params.sidechain_hpf_active);
+        let makeup_lin = 10.0_f64.powf(self.gain_db / 20.0);
+        let drive_factor = 1.0 + 0.35 * (10.0_f64.powf(self.tube_drive_db / 20.0) - 1.0);
+
         for (i, input_sample) in input.iter().enumerate() {
-            let mut sample = *input_sample;
-            if self.params.sidechain_hpf_active {
-                let hp_out = self.sidechain.process(sample);
-                sample = hp_out;
+            let sample = if input_sample.is_finite() { *input_sample } else { 0.0 };
+            if sample == 0.0 && self.rms_sq_2 < 1e-24 && self.opto_cell.reduction_db() < 1e-12 {
+                output[i] = 0.0;
+                continue;
             }
-            let abs_val = sample.abs();
-            let alpha_rms =
-                f64::exp(-1.0 / (0.001 * self.sample_rate.max(1.0)));
-            self.rms_left =
-                Self::flush_denormal(alpha_rms * self.rms_left + (1.0 - alpha_rms) * abs_val);
+            // Sidechain detection ONLY: never overwrite the audio sample with rectified sidechain output!
+            let key = self.sidechain.process(sample);
+            let rms = self.update_smooth_rms(key);
             let detector_input =
                 if self.params.rev_mode == RevMode::Vintage && self.rms_right_surround > 0.0 {
-                    let surround_rms =
-                        (self.rms_left * self.rms_left + self.rms_right_surround * self.rms_right_surround).sqrt();
-                    self.rms_left = surround_rms;
-                    surround_rms
+                    (rms * rms + self.rms_right_surround * self.rms_right_surround).sqrt()
                 } else {
-                    self.rms_left
+                    rms
                 };
             let level_db = 20.0 * detector_input.max(1.0e-12).log10();
-            let target_reduction = target_reduction_db(
+            let reduction_db = self.process_opto_cell(
                 level_db,
                 self.params.peak_reduction_db,
                 self.params.mode,
+                self.params.rev_mode,
             );
-            let reduction_db = self.opto_cell.process(target_reduction);
-            if reduction_db > 0.0 {
-                let attenuation = f64::powf(10.0_f64, -reduction_db / 20.0);
-                let attenuation = if attenuation.is_nan() || attenuation.is_infinite() {
-                    0.0
-                } else {
-                    attenuation
-                };
-                sample *= attenuation;
+            let attenuation = if reduction_db > 0.0 {
+                let a = 10.0_f64.powf(-reduction_db / 20.0);
+                if a.is_finite() { a } else { 1.0 }
+            } else {
+                1.0
+            };
+
+            let mut out = sample * attenuation * makeup_lin;
+            // Unity-compensated tube warmth at 0 VU (-18 dBFS) headroom (pad = 0.25 -> -12 dB)
+            if self.tube_drive_db > 0.0 && out != 0.0 {
+                const HEADROOM_PAD: f64 = 0.25;
+                let padded = out * HEADROOM_PAD;
+                let sat = process_nonlinear(padded, drive_factor, NonlinearMode::TubeTriode);
+                let unpadded = sat / HEADROOM_PAD;
+                out = self.ac_coupling.process(unpadded, 0);
             }
-            output[i] = sample.clamp(-1.0, 1.0);
+            output[i] = if out.is_finite() { Self::flush_denormal(out) } else { 0.0 };
         }
         n
     }
@@ -193,8 +290,12 @@ impl A2aEngine {
     pub fn reset(&mut self) {
         self.opto_cell.reset();
         self.sidechain.reset();
+        self.ac_coupling.reset();
         self.rms_left = 0.0;
         self.rms_right_surround = 0.0;
+        self.rms_sq_1 = 0.0;
+        self.rms_sq_2 = 0.0;
+        self.vintage_env = 0.0;
         self.initialized = false;
     }
 
@@ -260,9 +361,7 @@ mod tests {
 
     #[test]
     fn test_a2a_engine_initialize_fails_without_configure() {
-        let mut engine = A2aEngine::new(48000.0, TrackSpec::new(ChannelFormat::Stereo, 0));
-        // Never called configure - but new() calls it internally, so test configure omission
-        // Let's test directly
+        let _engine = A2aEngine::new(48000.0, TrackSpec::new(ChannelFormat::Stereo, 0));
         let mut engine2 = A2aEngine::with_params(48000.0, A2aEngineParams::default(), TrackSpec::new(ChannelFormat::Stereo, 0));
         let init_ok = engine2.initialize(48000.0);
         // Should fail because configure was never called with valid params after with_params
@@ -309,7 +408,7 @@ mod tests {
         // Input forte che dovrebbe attivare la compressione
         let input: Vec<f64> = vec![0.5; 480]; // -6 dBFS approx
         let mut output = vec![0.0; 480];
-        let n = engine.process(&input, &mut output);
+        let _n = engine.process(&input, &mut output);
 
         // Output deve essere più basso dell'input (compressão attiva)
         // E la riduzione deve essere > 0 dB
@@ -390,13 +489,16 @@ mod tests {
         };
         engine_44.configure(params).expect("configure should succeed");
         engine_96.configure(params).expect("configure should succeed");
+        assert!(engine_44.initialize(44100.0));
+        assert!(engine_96.initialize(96000.0));
 
-        let input: Vec<f64> = vec![0.3; 44100];
+        let input_44: Vec<f64> = vec![0.3; 44100];
+        let input_96: Vec<f64> = vec![0.3; 96000];
         let mut output_44 = vec![0.0; 44100];
         let mut output_96 = vec![0.0; 96000];
 
-        engine_44.process(&input, &mut output_44);
-        engine_96.process(&input, &mut output_96);
+        engine_44.process(&input_44, &mut output_44);
+        engine_96.process(&input_96, &mut output_96);
 
         // Output should be finite and within [-1, 1]
         for &s in &output_44 {
@@ -405,5 +507,85 @@ mod tests {
         for &s in &output_96 {
             assert!(s.is_finite() && s >= -1.0 && s <= 1.0, "96khz output sample out of range");
         }
+    }
+
+    #[test]
+    fn a2a_50hz_sine_has_smooth_opto_envelope_and_clean_thd() {
+        let sr = 48_000.0;
+        let mut engine = A2aEngine::new(sr, TrackSpec::new(ChannelFormat::Stereo, 0));
+        let params = A2aEngineParams {
+            peak_reduction_db: 18.0,
+            threshold_db: -20.0,
+            mode: OptoMode::Compress,
+            sidechain_hpf_active: false,
+            rev_mode: RevMode::Vintage,
+        };
+        engine.configure(params).unwrap();
+        assert!(engine.initialize(sr));
+        engine.set_tube_drive_db(0.0);
+
+        let n = 48_000;
+        let input: Vec<f64> = (0..n)
+            .map(|i| 0.5 * (std::f64::consts::TAU * 50.0 * i as f64 / sr).sin())
+            .collect();
+        let mut output = vec![0.0; n];
+        let mut gr_min = f64::INFINITY;
+        let mut gr_max = 0.0_f64;
+
+        for i in 0..n {
+            engine.process(&input[i..i + 1], &mut output[i..i + 1]);
+            if i >= 24_000 {
+                let gr = engine.current_reduction_db();
+                gr_min = gr_min.min(gr);
+                gr_max = gr_max.max(gr);
+            }
+        }
+        let gr_ripple = gr_max - gr_min;
+        assert!(
+            gr_ripple < 0.1,
+            "OptoCell GR ripple on 50 Hz sine too high: {gr_ripple:.4} dB (min={gr_min:.3}, max={gr_max:.3})"
+        );
+        assert!(gr_max > 1.0, "expected active compression on 50 Hz signal");
+
+        // Compute THD over exact integer number of 50 Hz cycles (last 24000 samples = 25 cycles)
+        let tail = &output[24_000..];
+        let len = tail.len() as f64;
+        let (mut re1, mut im1) = (0.0_f64, 0.0_f64);
+        let mut total_energy = 0.0_f64;
+        for (k, &s) in tail.iter().enumerate() {
+            let angle = std::f64::consts::TAU * 50.0 * k as f64 / sr;
+            re1 += s * angle.cos();
+            im1 -= s * angle.sin();
+            total_energy += s * s;
+        }
+        let fund_rms_sq = 2.0 * (re1 * re1 + im1 * im1) / (len * len);
+        let mean_energy = total_energy / len;
+        let harmonic_energy = (mean_energy - fund_rms_sq).max(0.0);
+        let thd = (harmonic_energy / fund_rms_sq.max(1e-24)).sqrt();
+        assert!(
+            thd < 0.01,
+            "50 Hz sine THD too high on A2A: {:.3}%",
+            thd * 100.0
+        );
+    }
+
+    #[test]
+    fn a2a_unity_headroom_has_no_hard_clipping() {
+        let sr = 48_000.0;
+        let mut engine = A2aEngine::new(sr, TrackSpec::new(ChannelFormat::Stereo, 0));
+        let params = A2aEngineParams {
+            peak_reduction_db: 0.0,
+            threshold_db: 0.0,
+            mode: OptoMode::Compress,
+            sidechain_hpf_active: false,
+            rev_mode: RevMode::Silverface,
+        };
+        engine.configure(params).unwrap();
+        assert!(engine.initialize(sr));
+        let input = vec![1.5; 64];
+        let mut output = vec![0.0; 64];
+        engine.process(&input, &mut output);
+        let peak = output.iter().copied().fold(0.0_f64, f64::max);
+        assert!(peak > 1.2, "signal above 1.0 should not be hard-clamped: peak={peak}");
     }
 }

@@ -73,6 +73,25 @@ enum Mode {
     #[name = "Limit"]
     Limit,
 }
+
+#[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
+enum T4Cell {
+    #[id = "silverface"]
+    #[name = "Silverface"]
+    Silverface,
+    #[id = "vintage"]
+    #[name = "Vintage"]
+    Vintage,
+}
+
+impl From<T4Cell> for RevMode {
+    fn from(value: T4Cell) -> Self {
+        match value {
+            T4Cell::Silverface => RevMode::Silverface,
+            T4Cell::Vintage => RevMode::Vintage,
+        }
+    }
+}
 #[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
 enum Oversampling {
     #[id = "1x"]
@@ -136,6 +155,8 @@ struct GregA2aParams {
     gain: FloatParam,
     #[id = "mode"]
     mode: EnumParam<Mode>,
+    #[id = "t4_cell"]
+    t4_cell: EnumParam<T4Cell>,
     #[id = "tube_drive"]
     tube_drive: FloatParam,
     #[id = "oversampling"]
@@ -189,6 +210,7 @@ impl Default for GregA2aParams {
             )
             .with_unit(" dB"),
             mode: EnumParam::new("Mode", Mode::Compress),
+            t4_cell: EnumParam::new("T4 Cell", T4Cell::Vintage),
             tube_drive: FloatParam::new(
                 "Tube Drive",
                 0.0,
@@ -298,9 +320,23 @@ impl GregA2a {
         }
     }
 
-    /// Sidechain configuration is handled per-engine via A2aEngineParams.
-    fn configure_sidechains(&mut self, _settings: SidechainSettings) -> bool {
-        true
+    /// Sidechain configuration is handled per-engine via A2aEngine.
+    fn configure_sidechains(&mut self, settings: SidechainSettings) -> bool {
+        let freq = settings.frequency.clamp(20.0, self.sample_rate * 0.49);
+        let configured = self.engines.iter_mut().all(|engine| {
+            engine.sc_hpf_freq_hz = freq.clamp(20.0, 500.0);
+            engine.sidechain.configure(
+                self.sample_rate,
+                SidechainFilter::from(settings.filter).into(),
+                freq,
+                settings.q,
+                settings.gain,
+            )
+        });
+        if configured {
+            self.last_sidechain_settings = settings;
+        }
+        configured
     }
 }
 
@@ -346,6 +382,7 @@ impl Plugin for GregA2a {
             return false;
         }
 
+        let rev_mode = RevMode::from(self.params.t4_cell.value());
         let mut all_engines_ok = true;
         for engine in &mut self.engines.iter_mut().take(channel_count) {
             let params = A2aEngineParams {
@@ -355,19 +392,21 @@ impl Plugin for GregA2a {
                     Mode::Compress => OptoMode::Compress,
                     Mode::Limit => OptoMode::Limit,
                 },
-                sidechain_hpf_active: self.params.sidechain_filter_enabled.value(),
-                rev_mode: RevMode::Silverface,
+                sidechain_hpf_active: self.params.sidechain_filter_enabled.value()
+                    || self.params.dynamics.sc_hpf.value(),
+                rev_mode,
             };
             // Fail explicitly if configure() returns error
             if engine.configure(params).is_err() {
                 all_engines_ok = false;
                 continue;
             }
+            engine.sc_hpf_freq_hz = (self.params.sidechain_frequency.value() as f64).clamp(20.0, 500.0);
             if !engine.initialize(self.sample_rate) {
                 all_engines_ok = false;
             }
         }
-        let sidechains_initialized = true; // Sidechains are now part of each engine
+        let sidechains_initialized = self.configure_sidechains(self.sidechain_settings());
         let initialized = all_engines_ok;
         let oversampling = self.params.oversampling.value();
         let factor = OversamplingFactor::from(oversampling);
@@ -381,7 +420,7 @@ impl Plugin for GregA2a {
             AnalogVariance::from_seed(13579, 0.03, 0.01, self.params.analog_drift.value() as f64);
         self.analog_variance = variance;
         for sag in &mut self.power_sags {
-            sag.initialize(self.sample_rate, 0.1, 0.3);
+            sag.initialize(self.sample_rate, 0.1, 0.15);
         }
         for stage in &mut self.tube_stages_ecc83 {
             *stage = Some(TubeStage::new(
@@ -404,13 +443,16 @@ impl Plugin for GregA2a {
         for t in &mut self.transformers {
             t.reset();
         }
+        let mut ac_ok = true;
         for ac in &mut self.ac_couplings {
-            ac.reset();
+            if !ac.configure(self.sample_rate, Some(7.0)) {
+                ac_ok = false;
+            }
         }
         for pe in &mut self.pre_emphases {
             pe.reset();
         }
-        if initialized && delays_initialized {
+        if initialized && delays_initialized && ac_ok {
             self.last_oversampling = oversampling;
             self.last_bypassed = self.params.bypass.value();
             self.bypass_ramp_samples = (self.sample_rate * 0.005).round().max(1.0) as u32;
@@ -425,7 +467,7 @@ impl Plugin for GregA2a {
             }
             context.set_latency_samples(latency_samples);
         }
-        initialized && sidechains_initialized && delays_initialized
+        initialized && sidechains_initialized && delays_initialized && ac_ok
     }
 
     fn reset(&mut self) {
@@ -472,17 +514,23 @@ impl Plugin for GregA2a {
         let params_main = self.params.clone();
         let param_defs: &'static [greg_gui_core::ParamDef] =
             greg_gui_core::greg_static_params!(vec![
+                greg_gui_core::ParamDef::knob("Gain", Box::new(|cx| {
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.gain, KnobSize::Large);
+                })),
                 greg_gui_core::ParamDef::knob("Peak Reduction", Box::new(|cx| {
                     RotaryKnob::new(cx, EditorData::params, |p| &p.peak_reduction, KnobSize::Large);
-                })),
-                greg_gui_core::ParamDef::knob("Gain", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.gain, KnobSize::Medium);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Mode", Box::new(|cx| {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.mode);
                 })),
+                greg_gui_core::ParamDef::enum_switch("T4 Cell", Box::new(|cx| {
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.t4_cell);
+                })),
                 greg_gui_core::ParamDef::knob("Tube Drive", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.tube_drive, KnobSize::Large);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.tube_drive, KnobSize::Medium);
+                })),
+                greg_gui_core::ParamDef::toggle("SC HPF", Box::new(|cx| {
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter_enabled);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Oversampling", Box::new(|cx| {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling);
@@ -493,24 +541,35 @@ impl Plugin for GregA2a {
             "Greg A2A",
             self.telemetry.clone(),
             move |cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.peak_reduction, KnobSize::Large);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.gain, KnobSize::Medium);
-                EnumSwitch::new(cx, EditorData::params, |p| &p.mode);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.tube_drive, KnobSize::Large);
-                EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling);
+                VStack::new(cx, |cx| {
+                    Label::new(cx, "Main Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.gain, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.peak_reduction, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.mode).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.t4_cell).width(Pixels(115.0)).height(Pixels(24.0));
+                })
+                .child_space(Pixels(10.0));
             },
             move |cx| {
-                ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
-                ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left);
-                ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_right);
-                ToggleSwitch::new(cx, EditorData::params, |p| &p.external_sidechain);
-                ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter_enabled);
-                ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_listen);
-                EnumSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Large);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Large);
+                VStack::new(cx, |cx| {
+                    Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.tube_drive, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter_enabled).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_listen).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.external_sidechain).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_right).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.dynamics.channel_mode).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.dynamics.channel_setup).width(Pixels(115.0)).height(Pixels(24.0));
+                })
+                .child_space(Pixels(10.0));
             },
             Some(param_defs),
             move |cx| EditorData { params: params_main.clone() }.build(cx),
@@ -549,9 +608,12 @@ impl Plugin for GregA2a {
         {
             return ProcessStatus::Error("invalid A2A sidechain filter configuration");
         }
+        let sc_hpf_enabled =
+            self.params.sidechain_filter_enabled.value() || self.params.dynamics.sc_hpf.value();
+        let sc_listen = self.params.sidechain_listen.value() || self.params.dynamics.sc_listen.value();
         for engine in &mut self.engines {
-            engine.sidechain.set_filter_enabled(self.params.sidechain_filter_enabled.value());
-            engine.sidechain.set_listen(self.params.sidechain_listen.value());
+            engine.sidechain.set_filter_enabled(sc_hpf_enabled);
+            engine.sidechain.set_listen(sc_listen);
         }
 
         let bypassed = self.params.bypass.value();
@@ -563,28 +625,51 @@ impl Plugin for GregA2a {
         }
 
         let factor = OversamplingFactor::from(oversampling);
-        let use_external_sidechain = self.params.external_sidechain.value();
+        let use_external_sidechain = self.params.external_sidechain.value()
+            || self.params.dynamics.sc_source.value() == plugin_support::SidechainSource::External;
         let external_sidechain = aux
             .inputs
             .first_mut()
             .map(|sidechain| sidechain.as_slice_immutable());
+        let mode = match self.params.mode.value() {
+            Mode::Compress => OptoMode::Compress,
+            Mode::Limit => OptoMode::Limit,
+        };
+        let rev_mode = RevMode::from(self.params.t4_cell.value());
+        let peak_reduction_db = self.params.peak_reduction.value() as f64;
+        let makeup_gain = gain_from_db64(self.params.gain.value() as f64);
+        let drive_db = self.params.tube_drive.value() as f64;
+        let tube_drive = 1.0 + 0.25 * (gain_from_db64(drive_db) - 1.0);
+        let drift_amount = (self.params.analog_drift.value() as f64).clamp(0.0, 1.0);
+        let link_mode = self.params.dynamics.channel_mode.value();
+        let invert_left = self.params.invert_left.value();
+        let invert_right = self.params.invert_right.value();
+
         self.metering.begin_block();
         let protection_result = self.panic_protection.run(|| {
             let mut frame_index = 0;
             for mut channel_samples in buffer.iter_samples() {
+                let ch_count = channel_samples.len().min(plugin_support::MAX_AUDIO_CHANNELS);
+                let mut raw = [0.0_f64; plugin_support::MAX_AUDIO_CHANNELS];
+                let mut phase_inputs = [0.0_f64; plugin_support::MAX_AUDIO_CHANNELS];
+                let mut drys = [0.0_f64; plugin_support::MAX_AUDIO_CHANNELS];
+                let mut keys = [0.0_f64; plugin_support::MAX_AUDIO_CHANNELS];
+
                 for (channel, sample) in channel_samples.iter_mut().enumerate() {
-                    // Internal path: double precision (f64). Conversions from/to the host f32 buffer
-                    // happen strictly at the buffer borders.
+                    if channel >= ch_count {
+                        break;
+                    }
                     let input = finite_f64(*sample as f64);
-                    let invert = if (channel == 0 && self.params.invert_left.value())
-                        || (channel == 1 && self.params.invert_right.value())
-                    {
+                    raw[channel] = input;
+                    let invert = if (channel == 0 && invert_left) || (channel == 1 && invert_right) {
                         -1.0
                     } else {
                         1.0
                     };
                     let phase_input = input * invert;
-                    let dry = self.dry_delays[channel].process(phase_input);
+                    phase_inputs[channel] = phase_input;
+                    drys[channel] = self.dry_delays[channel].process(phase_input);
+
                     let external_key = external_sidechain.as_ref().and_then(|channels| {
                         self.routing_matrix
                             .sidechain_channel(channel, channels.len())
@@ -594,49 +679,85 @@ impl Plugin for GregA2a {
                             .filter(|value| value.is_finite())
                             .map(|value| value as f64)
                     });
-                    let key = self.engines[channel].sidechain.process_key(
+                    keys[channel] = self.engines[channel].sidechain.process_key(
                         phase_input,
                         external_key,
                         use_external_sidechain,
                     );
-                    if self.params.sidechain_listen.value() {
+                }
+
+                // Multi-channel detector link (with LFE ch 3 isolated in SurroundStemLink)
+                if ch_count >= 2
+                    && matches!(
+                        link_mode,
+                        plugin_support::MultiChannelLinkMode::AllLinked
+                            | plugin_support::MultiChannelLinkMode::SurroundStemLink
+                    )
+                {
+                    let isolate_lfe = matches!(
+                        link_mode,
+                        plugin_support::MultiChannelLinkMode::SurroundStemLink
+                    ) && ch_count >= 6;
+                    let mut max_key = 0.0_f64;
+                    for (ch, &k) in keys.iter().enumerate().take(ch_count) {
+                        if isolate_lfe && ch == 3 {
+                            continue;
+                        }
+                        if k.abs() > max_key {
+                            max_key = k.abs();
+                        }
+                    }
+                    for (ch, k) in keys.iter_mut().enumerate().take(ch_count) {
+                        if isolate_lfe && ch == 3 {
+                            continue;
+                        }
+                        *k = max_key;
+                    }
+                }
+
+                for (channel, sample) in channel_samples.iter_mut().enumerate() {
+                    if channel >= ch_count {
+                        break;
+                    }
+                    let input = raw[channel];
+                    let phase_input = phase_inputs[channel];
+                    let dry = drys[channel];
+                    let key = keys[channel];
+
+                    if sc_listen {
                         *sample = finite_f64(key) as f32;
                         self.metering.record_sample(input as f32, *sample, 0.0);
+                        self.telemetry.push_in_peak(channel, input as f32);
+                        self.telemetry.push_out_peak(channel, *sample);
                         continue;
                     }
-                    let level_db = 20.0 * key.max(1.0e-12).log10();
-                    let mode = match self.params.mode.value() {
-                        Mode::Compress => OptoMode::Compress,
-                        Mode::Limit => OptoMode::Limit,
-                    };
-                    let target_reduction =
-                        target_reduction_db(level_db, self.params.peak_reduction.value() as f64, mode);
-                    let reduction_db = self.engines[channel].opto_cell.process(target_reduction);
-                    let makeup_gain = gain_from_db64(self.params.gain.value() as f64 - reduction_db);
-                    let drive_db = self.params.tube_drive.value() as f64;
-                    let tube_drive = 1.0 + 0.2 * (gain_from_db64(drive_db) - 1.0);
-                    let compressed = phase_input * makeup_gain;
-                    let drift = if channel == 0 {
+
+                    // Smooth 2-pole RMS detector eliminates audio-frequency ripple on OptoCell
+                    let rms = self.engines[channel].update_smooth_rms(key);
+                    let level_db = 20.0 * rms.max(1.0e-12).log10();
+                    let reduction_db = self.engines[channel].process_opto_cell(
+                        level_db,
+                        peak_reduction_db,
+                        mode,
+                        rev_mode,
+                    );
+
+                    // T4B passive shunt attenuation followed by unity-compensated tube/transformer stages
+                    // operating at 0 VU (-18 dBFS) internal headroom (pad = 0.25 -> -12 dB).
+                    const ANALOG_HEADROOM_PAD: f64 = 0.25;
+                    let atten = gain_from_db64(-reduction_db);
+                    let leveled = phase_input * atten * makeup_gain;
+                    let drift_base = if channel == 0 {
                         self.analog_variance.left_gain
                     } else {
                         self.analog_variance.right_gain
                     };
-                    let sag_gain = self.power_sags[channel].gain(compressed);
-                    let pre_emph = self.pre_emphases[channel].pre_emphasis(
-                        compressed * drift * sag_gain,
-                        0.3,
-                        channel,
-                    );
-                    let oversampler = &mut self.oversamplers[channel];
-                    let saturated = oversampler.process(pre_emph, factor, |value| {
-                        tube_saturate(value, tube_drive)
-                    });
-                    let de_emph = self.pre_emphases[channel].de_emphasis(saturated, 0.3, channel);
-                    let ac_coupled = self.ac_couplings[channel].process(de_emph, channel);
-                    // Input transformer (UtcHa100x)
+                    let drift = 1.0 + (drift_base - 1.0) * drift_amount;
+                    let sag_gain = self.power_sags[channel].gain(leveled * ANALOG_HEADROOM_PAD);
+                    let padded = leveled * ANALOG_HEADROOM_PAD * drift * sag_gain;
+
                     let input_txfm_out = self.input_transformers[channel]
-                        .process(ac_coupled, 1.0, 0.5, 0.2);
-                    // Tube stages: Ecc83 (12AX7) then Ecc81 (cathode follower)
+                        .process(padded, 0.75, 0.04, 0.15);
                     let tube_ecc83_out = self.tube_stages_ecc83[channel]
                         .as_mut()
                         .map(|s| s.process_sample(input_txfm_out, 0.0))
@@ -645,15 +766,37 @@ impl Plugin for GregA2a {
                         .as_mut()
                         .map(|s| s.process_sample(tube_ecc83_out, 0.0))
                         .unwrap_or(tube_ecc83_out);
-                    // Output transformer (UtcA10)
-                    let transformer_out = self.output_transformers[channel]
-                        .process(tube_ecc81_out, 1.0, 0.5, 0.2);
+
+                    let oversampler = &mut self.oversamplers[channel];
+                    let saturated = if drive_db > 0.0 {
+                        let pre_emph = self.pre_emphases[channel].pre_emphasis(
+                            tube_ecc81_out,
+                            0.2,
+                            channel,
+                        );
+                        let sat = oversampler.process(pre_emph, factor, |value| {
+                            tube_saturate(value, tube_drive)
+                        });
+                        self.pre_emphases[channel].de_emphasis(sat, 0.2, channel)
+                    } else {
+                        oversampler.process(tube_ecc81_out, factor, |value| value)
+                    };
+
+                    let output_txfm_out = self.output_transformers[channel]
+                        .process(saturated, 0.75, 0.04, 0.15);
+                    let unpadded = output_txfm_out / ANALOG_HEADROOM_PAD;
+                    let ac_coupled = self.ac_couplings[channel].process(unpadded, channel);
+
                     *sample = finite_f64(
-                        self.bypass_crossfades[channel].process(dry, transformer_out),
+                        self.bypass_crossfades[channel].process(dry, ac_coupled),
                     ) as f32;
                     self.metering.record_sample(input as f32, *sample, reduction_db as f32);
                     self.telemetry.push_in_peak(channel, input as f32);
                     self.telemetry.push_out_peak(channel, *sample);
+                }
+
+                if ch_count >= 2 {
+                    self.metering.record_stereo_sample(raw[0] as f32, raw[1] as f32);
                 }
                 frame_index += 1;
             }
@@ -668,12 +811,27 @@ impl Plugin for GregA2a {
         if snap.output_peak_dbfs.is_finite() {
             self.telemetry.push_out_peak(0, to_linear(snap.output_peak_dbfs));
         }
-        self.telemetry.set_gr_and_phase(snap.gain_reduction_db, snap.phase_correlation);
+        // Telemetry expects negative dB for gain reduction meter!
+        self.telemetry.set_gr_and_phase(-snap.gain_reduction_db.abs(), snap.phase_correlation);
         if protection_result == ProtectionResult::Tripped {
             silence_buffer(buffer);
         }
 
         ProcessStatus::Normal
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_params_expose_authentic_la2a_controls() {
+        let params = GregA2aParams::default();
+        assert_eq!(params.t4_cell.value(), T4Cell::Vintage);
+        assert_eq!(params.mode.value(), Mode::Compress);
+        assert_eq!(params.peak_reduction.value(), 0.0);
+        assert_eq!(params.gain.value(), 0.0);
     }
 }
 

@@ -4,20 +4,14 @@
 use std::{array, sync::Arc};
 
 use core_dsp::core_dsp_modules::{
-    analog_variance::{AnalogVariance, ThermalDrift},
-    component_models::{
-        SolidStateModel, SolidStateStage, TransformerModel, TubeModel, TubeStage, create_transformer,
-    },
+    analog_variance::AnalogVariance,
     metering::Metering,
-    nonlinear_stages::{
-        AcCoupling, DynamicMirrorPreEmphasis, MillerRollOff, SlewRateLimiter, tube_saturate,
-    },
     panic_protection::{PanicProtection, ProtectionResult},
-    psu_sag::PsuSag,
     realtime_controls::{BypassCrossfade, LatencyDelay},
     resampler_bitdepth::{Oversampler, OversamplingFactor},
     sidechain_processor::{SidechainFilter, SidechainProcessor},
 };
+use greg_fet_comp_engine::{FetCompEngine, FetRevision};
 use nih_plug_vizia::vizia::prelude::*;
 use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
@@ -44,70 +38,17 @@ enum Revision {
     AllButtons,
 }
 
-#[allow(dead_code)] // Several revision-model helpers are part of the physical-model API and wired incrementally.
+#[allow(dead_code)] // Several revision-model helpers are part of the physical-model API.
 impl Revision {
-    /// Returns the input transformer for this revision.
-    fn input_transformer(&self) -> Option<TransformerModel> {
+    /// Maps UI revision to `FetCompEngine` revision + All-Buttons flag.
+    fn to_engine_revision(self) -> (FetRevision, bool) {
         match self {
-            Revision::RevA => Some(TransformerModel::GregDiscreteTfmBroadbandA), // Bluestripe input transformer
-            Revision::RevD | Revision::RevE | Revision::RevF => None, // No input transformer in LN/Rev F
-            Revision::AllButtons => Some(TransformerModel::GregDiscreteTfmBroadbandA), // Same as Rev A
+            Revision::RevA => (FetRevision::RevA, false),
+            Revision::RevD => (FetRevision::RevD, false),
+            Revision::RevE => (FetRevision::RevE, false),
+            Revision::RevF => (FetRevision::RevF, false),
+            Revision::AllButtons => (FetRevision::RevA, true),
         }
-    }
-
-    /// Returns the JFET model for the gain reduction element.
-    fn jfet_model(&self) -> SolidStateModel {
-        match self {
-            Revision::RevA => SolidStateModel::GregDiscreteFetWarm, // Warm JFET
-            Revision::RevD | Revision::RevE => SolidStateModel::GregDiscreteFetWarm, // Low-noise JFET
-            Revision::RevF => SolidStateModel::GregDiscreteFetWarm, // Same JFET, different circuit
-            Revision::AllButtons => SolidStateModel::GregDiscreteFetWarm,
-        }
-    }
-
-    /// Returns the output stage tube/solid-state model.
-    fn output_stage(&self) -> (Option<TubeModel>, Option<SolidStateModel>) {
-        match self {
-            Revision::RevA => (Some(TubeModel::Ecc83_12ax7), Some(SolidStateModel::GregDiscreteClassA)), // Class A output
-            Revision::RevD | Revision::RevE => (Some(TubeModel::Ecc83_12ax7), None), // LN uses tube output
-            Revision::RevF => (None, Some(SolidStateModel::GregDiscreteOpAmpA)), // Push-pull Class AB
-            Revision::AllButtons => (Some(TubeModel::Ecc83_12ax7), Some(SolidStateModel::GregDiscreteClassA)), // Saturated Class A
-        }
-    }
-
-    /// Returns the output transformer model.
-    fn output_transformer(&self) -> TransformerModel {
-        TransformerModel::GregDiscreteTfmBroadbandB // All revisions use GregDiscreteTfmBroadbandB output
-    }
-
-    /// Returns true if this revision has the All-Buttons aggressive behavior.
-    fn is_all_buttons(&self) -> bool {
-        matches!(self, Revision::AllButtons)
-    }
-
-    /// Returns the JFET bias shift per ratio (simulates changing threshold with ratio).
-    fn jfet_bias_shift(&self, ratio: f32) -> f64 {
-        // In the 1176, changing ratio changes the feedback/bias on the JFET gate
-        // Higher ratio = more negative gate bias = lower effective threshold
-        let base_bias = match self {
-            Revision::RevA => 0.15,   // Warmest, slightly higher bias
-            Revision::RevD | Revision::RevE => 0.12, // Lower noise, tighter bias
-            Revision::RevF => 0.10,   // More linear
-            Revision::AllButtons => 0.18, // Aggressive bias for All-Buttons
-        };
-        // Bias shifts negatively as ratio increases (in Hz domain)
-        let ratio_factor = ((ratio / 4.0).ln() * 0.05) as f64;
-        base_bias - ratio_factor
-    }
-
-    /// Returns attack hesitation factor for All-Buttons mode.
-    fn attack_hesitation(&self) -> f64 {
-        if self.is_all_buttons() { 1.5 } else { 1.0 }
-    }
-
-    /// Returns saturation drive multiplier for All-Buttons mode.
-    fn saturation_drive(&self) -> f64 {
-        if self.is_all_buttons() { 1.8 } else { 1.0 }
     }
 }
 
@@ -289,14 +230,14 @@ impl Default for GregFet76Params {
             .with_unit(" dB"),
             attack: FloatParam::new(
                 "Attack",
-                0.005,
-                FloatRange::Linear { min: 0.001, max: 10.0 },
+                0.1,
+                FloatRange::Linear { min: 0.02, max: 0.8 },
             )
             .with_unit(" ms"),
             release: FloatParam::new(
                 "Release",
-                0.1,
-                FloatRange::Linear { min: 0.01, max: 10.0 },
+                100.0,
+                FloatRange::Linear { min: 50.0, max: 1100.0 },
             )
             .with_unit(" ms"),
             output_gain: FloatParam::new(
@@ -371,22 +312,11 @@ struct GregFet76 {
     params: Arc<GregFet76Params>,
     routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix,
     channel_setup: plugin_support::multichannel::ChannelSetup,
+    engines: [FetCompEngine; plugin_support::MAX_AUDIO_CHANNELS],
     sidechains: [SidechainProcessor<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     last_sidechain_settings: SidechainSettings,
     oversamplers: [Oversampler<f64>; plugin_support::MAX_AUDIO_CHANNELS],
-    // Physical component models from core_dsp::component_models
-    input_transformers: [Option<core_dsp::core_dsp_modules::transformer_hysteresis::TransformerHysteresis>; plugin_support::MAX_AUDIO_CHANNELS],
-    output_transformers: [core_dsp::core_dsp_modules::transformer_hysteresis::TransformerHysteresis; plugin_support::MAX_AUDIO_CHANNELS],
-    jfet_stages: [SolidStateStage; plugin_support::MAX_AUDIO_CHANNELS],
-    output_tubes: [Option<TubeStage>; plugin_support::MAX_AUDIO_CHANNELS],
-    output_solid_states: [Option<SolidStateStage>; plugin_support::MAX_AUDIO_CHANNELS],
-    ac_couplings: [AcCoupling; plugin_support::MAX_AUDIO_CHANNELS],
-    slew_limiters: [SlewRateLimiter; plugin_support::MAX_AUDIO_CHANNELS],
-    miller_rolloffs: [MillerRollOff; plugin_support::MAX_AUDIO_CHANNELS],
-    pre_emphases: [DynamicMirrorPreEmphasis; plugin_support::MAX_AUDIO_CHANNELS],
-    power_sags: [PsuSag<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     analog_variance: AnalogVariance,
-    thermal_drift: ThermalDrift,
     bypass_crossfades: [BypassCrossfade<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     dry_delays: [LatencyDelay<f64, 32>; plugin_support::MAX_AUDIO_CHANNELS],
     sample_rate: f64,
@@ -405,6 +335,7 @@ impl Default for GregFet76 {
             params: Arc::new(GregFet76Params::default()),
             routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix::default(),
             channel_setup: ChannelSetup::default(),
+            engines: array::from_fn(|_| FetCompEngine::new(48_000.0)),
             sidechains: array::from_fn(|_| SidechainProcessor::default()),
             last_sidechain_settings: SidechainSettings {
                 filter: ScFilter::HighPass,
@@ -413,23 +344,7 @@ impl Default for GregFet76 {
                 gain: 0.0,
             },
             oversamplers: [Oversampler::default(); plugin_support::MAX_AUDIO_CHANNELS],
-            // Initialize physical component models based on default revision (Rev D)
-            input_transformers: array::from_fn(|_| {
-                Revision::RevD.input_transformer().map(|model| {
-                    create_transformer(model, 48000.0)
-                })
-            }),
-            output_transformers: array::from_fn(|_| create_transformer(TransformerModel::GregDiscreteTfmBroadbandB, 48000.0)),
-            jfet_stages: array::from_fn(|_| SolidStateStage::new(SolidStateModel::GregDiscreteFetWarm, 48000.0)),
-            output_tubes: array::from_fn(|_| None),
-            output_solid_states: array::from_fn(|_| None),
-            ac_couplings: array::from_fn(|_| AcCoupling::default()),
-            slew_limiters: array::from_fn(|_| SlewRateLimiter::default()),
-            miller_rolloffs: array::from_fn(|_| MillerRollOff::default()),
-            pre_emphases: array::from_fn(|_| DynamicMirrorPreEmphasis::default()),
-            power_sags: [PsuSag::default(); plugin_support::MAX_AUDIO_CHANNELS],
             analog_variance: AnalogVariance::from_seed(76_76, 0.03, 0.01, 0.2),
-            thermal_drift: ThermalDrift::default(),
             bypass_crossfades: [BypassCrossfade::default(); plugin_support::MAX_AUDIO_CHANNELS],
             dry_delays: [LatencyDelay::default(); plugin_support::MAX_AUDIO_CHANNELS],
             sample_rate: 0.0,
@@ -530,32 +445,15 @@ impl Plugin for GregFet76 {
             self.params.analog_drift.value() as f64,
         );
         self.analog_variance = variance;
-        self.thermal_drift.configure(self.sample_rate);
 
-        for sag in &mut self.power_sags {
-            sag.initialize(self.sample_rate, 0.1, 0.3);
-        }
-        for t in &mut self.output_transformers {
-            t.reset();
-        }
-        for t in self.input_transformers.iter_mut().flatten() {
-            t.reset();
-        }
-        for ac in &mut self.ac_couplings {
-            ac.reset();
-        }
-        for sl in &mut self.slew_limiters {
-            sl.reset();
-        }
-        for m in &mut self.miller_rolloffs {
-            m.reset();
-            m.configure(self.sample_rate);
-        }
-        for pe in &mut self.pre_emphases {
-            pe.reset();
+        let mut engines_ok = true;
+        for engine in self.engines.iter_mut().take(channel_count) {
+            if engine.configure(self.sample_rate).is_err() {
+                engines_ok = false;
+            }
         }
 
-        let initialized = sidechains_initialized && delays_initialized;
+        let initialized = sidechains_initialized && delays_initialized && engines_ok;
         if initialized {
             self.last_oversampling = oversampling;
             self.last_revision = self.params.revision.value();
@@ -576,6 +474,9 @@ impl Plugin for GregFet76 {
     }
 
     fn reset(&mut self) {
+        for engine in &mut self.engines {
+            engine.reset();
+        }
         for sidechain in &mut self.sidechains {
             sidechain.reset();
         }
@@ -585,37 +486,6 @@ impl Plugin for GregFet76 {
         for delay in &mut self.dry_delays {
             delay.reset();
         }
-        for sag in &mut self.power_sags {
-            sag.reset();
-        }
-        for t in &mut self.output_transformers {
-            t.reset();
-        }
-        for t in self.input_transformers.iter_mut().flatten() {
-            t.reset();
-        }
-        for ac in &mut self.ac_couplings {
-            ac.reset();
-        }
-        for sl in &mut self.slew_limiters {
-            sl.reset();
-        }
-        for m in &mut self.miller_rolloffs {
-            m.reset();
-        }
-        for pe in &mut self.pre_emphases {
-            pe.reset();
-        }
-        for jfet in &mut self.jfet_stages {
-            jfet.reset();
-        }
-        for t in self.output_tubes.iter_mut().flatten() {
-            t.reset();
-        }
-        for s in self.output_solid_states.iter_mut().flatten() {
-            s.reset();
-        }
-        self.thermal_drift.reset();
         self.last_bypassed = self.params.bypass.value();
         for crossfade in &mut self.bypass_crossfades {
             crossfade.set_bypassed(self.last_bypassed, 0);
@@ -769,6 +639,22 @@ fn process(
 
         let stereo_link = (self.params.stereo_link.value().clamp(0.0, 100.0) / 100.0) as f64;
         let mix = (self.params.mix.value().clamp(0.0, 100.0) / 100.0) as f64;
+        let revision = self.params.revision.value();
+        let (eng_rev, all_buttons) = revision.to_engine_revision();
+        let attack_ms = self.params.attack.value() as f64;
+        let release_ms = self.params.release.value() as f64;
+        let out_gain = db_to_gain64(self.params.output.value() + self.params.output_gain.value());
+        let drift_amount = (self.params.analog_drift.value() as f64).clamp(0.0, 1.0);
+        let active_ch = self.routing_matrix.channel_count().min(plugin_support::MAX_AUDIO_CHANNELS);
+
+        for engine in self.engines.iter_mut().take(active_ch) {
+            engine.set_revision(eng_rev);
+            engine.set_all_buttons(all_buttons);
+            engine.set_threshold_db(threshold_db);
+            engine.set_ratio(ratio);
+            engine.set_attack_ms(attack_ms);
+            engine.set_release_ms(release_ms);
+        }
 
         self.metering.begin_block();
         let protection_result = self.panic_protection.run(|| {
@@ -824,8 +710,8 @@ fn process(
                 if stereo_link > 0.0 && ch_count >= 2 {
                     let mut max_key = 0.0_f64;
                     for &k in &keys[0..ch_count] {
-                        if k > max_key {
-                            max_key = k;
+                        if k.abs() > max_key {
+                            max_key = k.abs();
                         }
                     }
                     for key in keys.iter_mut().take(ch_count) {
@@ -833,10 +719,7 @@ fn process(
                     }
                 }
 
-                // Phase 3: process each channel with linked keys (f64 internal)
-                let revision = self.params.revision.value();
-                let jfet_bias = revision.jfet_bias_shift(ratio as f32);
-
+                // Phase 3: process each channel via FetCompEngine (dual-RC feedback + All-Buttons overshoot)
                 for (channel, sample) in channel_samples.iter_mut().enumerate() {
                     if channel >= ch_count {
                         break;
@@ -852,115 +735,57 @@ fn process(
                         continue;
                     }
 
-                    let level_db = 20.0 * key.max(1.0e-12).log10();
-                    let gr = fet_gain_reduction_f64(level_db, threshold_db, ratio);
-                    let compressed = phase_input * gain_from_db64(-gr);
+                    let engine_out = self.engines[channel].process_with_key(
+                        phase_input,
+                        key,
+                        transformer_iron,
+                    );
+                    let gr_db = self.engines[channel].gain_reduction_db();
 
-                    // --- Physical component processing using core_dsp::component_models ---
-                    let drift = if channel == 0 {
+                    let drift_base = if channel == 0 {
                         self.analog_variance.left_gain
                     } else {
                         self.analog_variance.right_gain
                     };
-
-                    let mut transformer_out = self.input_transformers[channel]
-                        .as_mut()
-                        .map(|t| t.process(compressed, 0.0, 0.5, 0.2))
-                        .unwrap_or(compressed);
-
-                    let jfet_out = self.jfet_stages[channel].process_sample(transformer_out, jfet_bias);
-
-                    let (output_tube, output_solid_state) = revision.output_stage();
-                    let post_jfet = jfet_out;
-
-                    if let Some(tube_model) = output_tube {
-                        let drive_db = 0.5;
-                        let tube_out =
-                            tube_stage_process(tube_model, self.sample_rate, post_jfet, drive_db);
-                        transformer_out = tube_out;
-                    } else if output_solid_state.is_some() {
-                        let drive_db = 0.3;
-                        if let Some(ss) = self.output_solid_states[channel].as_mut() {
-                            transformer_out = ss.process_sample(post_jfet, drive_db);
-                        }
-                    }
-
-                    let final_txfm =
-                        self.output_transformers[channel].process(transformer_out, 1.0, 0.5, 0.2);
-                    let slew_out = self.slew_limiters[channel].process(
-                        final_txfm,
-                        self.sample_rate * 2.0,
-                        self.sample_rate,
-                        channel,
-                    );
-                    let miller_out = self.miller_rolloffs[channel].process(
-                        slew_out,
-                        1.0 + transformer_iron,
-                        channel,
-                    );
-                    let sag_gain = self.power_sags[channel].gain(miller_out);
-                    let pre_emph = self.pre_emphases[channel].pre_emphasis(
-                        miller_out * drift * sag_gain,
-                        0.3,
-                        channel,
-                    );
+                    let drift = 1.0 + (drift_base - 1.0) * drift_amount;
 
                     let oversampler = &mut self.oversamplers[channel];
-                    let saturated = oversampler.process(
-                        pre_emph,
-                        factor,
-                        |value| tube_saturate(value, 1.0 + transformer_iron * 0.5),
-                    );
-                    let de_emph = self.pre_emphases[channel].de_emphasis(saturated, 0.3, channel);
-                    let ac_coupled = self.ac_couplings[channel].process(de_emph, channel);
+                    let oversampled = oversampler.process(engine_out, factor, |value| value);
 
-                    let wet = ac_coupled * db_to_gain64(self.params.output_gain.value());
+                    let wet = oversampled * drift * out_gain;
                     let processed = finite_f64(self.bypass_crossfades[channel].process(dry, wet));
                     let mixed = dry * (1.0 - mix) + processed * mix;
                     *sample = finite_f64(mixed) as f32;
 
-                    self.metering.record_sample(input as f32, *sample, gr as f32);
+                    let gr_for_meter = if gr_db.is_finite() { gr_db.clamp(0.0, 60.0) as f32 } else { 0.0 };
+                    self.metering.record_sample(input as f32, *sample, gr_for_meter);
                     self.telemetry.push_in_peak(channel, input as f32);
                     self.telemetry.push_out_peak(channel, *sample);
                 }
 
+                if ch_count >= 2 {
+                    self.metering.record_stereo_sample(inputs[0] as f32, inputs[1] as f32);
+                }
                 frame_index += 1;
             }
         });
 
         self.metering.publish_block();
         let snap = self.metering.snapshot();
-        self.telemetry.set_gr_and_phase(snap.gain_reduction_db, snap.phase_correlation);
+        // Telemetry expects negative dB for gain reduction meter!
+        self.telemetry.set_gr_and_phase(-snap.gain_reduction_db.abs(), snap.phase_correlation);
+        self.telemetry.num_channels.store(buffer.channels() as u32, std::sync::atomic::Ordering::Relaxed);
         if protection_result == ProtectionResult::Tripped {
             silence_buffer(buffer);
         }
         ProcessStatus::Normal
     }
 }
-/// Riduzione di guadagno FET in doppia precisione (`f64`) per il percorso interno.
-#[inline]
-fn fet_gain_reduction_f64(level_db: f64, threshold_db: f64, ratio: f64) -> f64 {
-    if !level_db.is_finite() || !threshold_db.is_finite() || !ratio.is_finite() {
-        return 0.0;
-    }
-    if level_db <= threshold_db {
-        return 0.0;
-    }
-    let over = level_db - threshold_db;
-    let gr_db = over - over / ratio.max(1.0);
-    gr_db.clamp(0.0, 40.0)
-}
 
 /// Converte un guadagno espresso in dB (f32 param) in fattore lineare `f64`.
 #[inline]
 fn db_to_gain64(db: f32) -> f64 {
     if db.is_finite() { 10.0_f64.powf(f64::from(db) / 20.0) } else { 1.0 }
-}
-
-/// Converte un guadagno in dB (`f64`) in fattore lineare `f64`.
-#[inline]
-fn gain_from_db64(db: f64) -> f64 {
-    if db.is_finite() { 10.0_f64.powf(db / 20.0) } else { 1.0 }
 }
 
 /// Valore finiti sanitizzato in doppia precisione (`f64`).
@@ -975,34 +800,6 @@ fn silence_buffer(buffer: &mut Buffer) {
             *sample = 0.0;
         }
     }
-}
-
-// Simple tube stage processor helper
-#[inline]
-fn tube_stage_process(tube_model: TubeModel, sample_rate: f64, input: f64, drive_db: f64) -> f64 {
-    let _ = tube_model; // placeholder
-    if !input.is_finite() || !drive_db.is_finite() || !sample_rate.is_finite() || sample_rate <= 0.0 {
-        return 0.0;
-    }
-    let drive = 10.0_f64.powf(drive_db / 20.0).max(1.0e-4);
-    let driven = input * drive;
-    let bias_tanh = 0.15_f64;
-    let norm = (drive * (1.0 - bias_tanh * bias_tanh)).max(1.0e-4);
-    let nonlinear_part = 0.2 * driven.abs().powf(2.0) * driven;
-    let stage_in = driven + bias_tanh + nonlinear_part;
-    let sat = (stage_in.tanh() - bias_tanh) / norm;
-    let g = (std::f64::consts::PI * 180.0 / sample_rate).tan();
-    let c_alpha = g / (1.0 + g);
-    let mut c_state = 0.0;
-    c_state += c_alpha * (sat - c_state);
-    let low = c_state;
-    let high = sat - low;
-    let g2 = (std::f64::consts::PI * 12000.0 / sample_rate).tan();
-    let m_alpha = g2 / (1.0 + g2);
-    let mut m_state = 0.0;
-    m_state += m_alpha * (low - m_state);
-    let out = m_state + high;
-    if out.is_finite() { out } else { 0.0 }
 }
 
 core_dsp::export_greg_plugin!(

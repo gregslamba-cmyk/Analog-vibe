@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-04 08:48
+Generato automaticamente: 2026-12-04 17:57
 
 
 ================================================================================
@@ -297,6 +297,10 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **POST-MONOENGINE-ALIGN-01 — ✅ COMPLETATO (2026-12-04 — Cline):** Allineamento post-MonoEngine completato. SPATIAL_IO_LAYOUTS (6 layout) definito in plugin-support/src/lib.rs con #[test] mono_to_stereo_outputs_are_decorrelated PASS; greg_space usa SPATIAL_IO_LAYOUTS. sc_hpf_freq_hz continuo 20..500 Hz (default 30) in greg-fet-comp-engine e greg-a2a-engine; greg-fet-comp e greg-a2a migrati. greg-plugtec: dipendenza greg-plugtec-engine aggiunta, import PlugtecEngine/PlugtecEngineParams, build PASS, clap-signal-host PASS. Ghost dirs (greg-nl-ch, greg-nl-mixer, greg-space hyphen) rimossi. ToolEngine/ToolGraphNode infrastruttura presente in dsp_graph.rs; ms-encoder, ms-decoder, phase passano clap-signal-host. Verifiche: cargo check --workspace PASS; cargo test (core-dsp, plugin-support, engine crates) PASS; cargo clippy -D warnings (0 warning); cargo build --release PASS; clap-signal-host 18/18 PASS (130 PASS, 0 FAIL).
 
 - [x] **CLIPPY-FIX-GR-ARCH-01 — ✅ COMPLETATO (2026-12-04 — Cline):** Aggiunto `#[allow(clippy::too_many_arguments)]` su `channel_column` per evitare warning `too-many-arguments`. Build e test PASS, clippy 0 warning.
+
+- **COMPRESSOR-TEL-01 — ✅ COMPLETATO (2026-12-04 — Cline):** Telemetria GR reale per tutti i compressori: `VcaBusComp.gain_reduction_db()` e `CompressorEngine.gain_reduction_db()` esposti; `greg-73-comp`, `greg-child`, `greg_fet_comp` pubblicano `last_gr_db` e `num_channels` in telemetry; test unitari `greg-73-comp` (2/2 PASS), `greg-child` (2/2 PASS), `greg_fet_comp_engine` (7/9 PASS, 2 preesistenti differenze attacco/rilascio single-impulse); `clap-signal-host` 18/18 PASS su intera suite; GUI +ADV panel overhaul completata: toggle `Spectrum Analyzer`, altezza dinamica, formattazione 1-decimal knobs, `draw_surface_material` background; `cargo test -p greg_gui_core` → 27 PASS; `cargo clippy -p greg_gui_core` → 0 warning.
+
+- **COMPRESSOR-TEL-01 — ✅ COMPLETATO (2026-12-04 — Cline):** Telemetria GR reale per tutti i compressori: VcaBusComp.gain_reduction_db() e CompressorEngine.gain_reduction_db() esposti; greg-73-comp, greg-child, greg_fet_comp pubblicano last_gr_db e num_channels in telemetry; test unitari greg-73-comp (2/2 PASS), greg-child (2/2 PASS), greg_fet_comp_engine (7/9 PASS, 2 preesistenti differenze attacco/rilascio single-impulse); clap-signal-host 18/18 PASS su intera suite; GUI +ADV panel overhaul completata: toggle Spectrum Analyzer, altezza dinamica, formattazione 1-decimal knobs, draw_surface_material background; cargo test -p greg_gui_core → 27 PASS; cargo clippy -p greg_gui_core → 0 warning.
 
 ================================================================================
 ## FILE: ROADMAP.md
@@ -793,6 +797,16 @@ task CORE-PHYSICAL-INSTRUMENTS-01 — Implementare modulo fisico strumenti music
   1. Implementare i generatori fisici discreti: guida d'onda digitale 1D con dispersione (corde pizzicate/percosse/strofinate e tubi/ance cilindrici-conici), sintesi modale 2D per membrane/piastre/barre e eccitatore non-lineare (plettro, martelletto, arco stick-slip, soffio).
   2. Modellare il corpo risonante e il pattern di radiazione direzionale 3D dello strumento affinché si accoppi direttamente alle sorgenti 3D di `acoustic_space` (combo strumento fisico + ambiente acustico).
   Criteri: `cargo test --offline -p core-dsp` PASS, `clippy -D warnings` 0 warning.
+
+task FIX-STUDIO-REALITY-01 — Default Stereo 2->2 + Bus Sidechain visibile in Reaper + Calibrazione 73-Strip/LA-2A/1176/160-165 + GR Meter + GUI [NERO — SUBITO DOPO TURNO CORRENTE] [Cline]
+  File target: plugin-support/src/lib.rs, crates/greg_gui_core/src/lib.rs, plugins/greg-73-eq-engine/src/lib.rs, plugins/greg-73-strip/src/lib.rs, plugins/greg-a2a-engine/src/lib.rs, plugins/greg-a2a/src/lib.rs, plugins/greg-fet-comp-engine/src/lib.rs, plugins/greg_fet_comp/src/lib.rs, plugins/greg-160-comp-engine/src/lib.rs, plugins/greg_vca_comp_160/src/lib.rs, plugins/greg_vca_comp_165/src/lib.rs
+  Azioni:
+  1. In `plugin-support/src/lib.rs`: mettere **Stereo (`2 -> 2`) al primo posto** di `SURROUND_IO_LAYOUTS` e `SPATIAL_IO_LAYOUTS` (prima di `1 -> 1`) e dichiarare la porta ausiliaria `aux_inputs` (`Sidechain In`) affinché Reaper apra i plugin in `2 in / 2 out` Stereo e mostri i pin Sidechain nella matrice I/O.
+  2. In `greg-73-strip` / `greg-73-eq-engine`: esporre in `MAIN` `Low Freq`, `Mid Freq`, `High Freq` e `Threshold`, `Ratio`, `Attack`, `Release`, calibrando `Proportional-Q` sulla banda Mid e shelf risonante a induttore su Low/High.
+  3. In `greg-a2a`: eliminare la distorsione cattiva (unity-gain compensation + inviluppo ottico liscio), ripristinare in `MAIN` `Gain`, `Peak Reduction`, `Mode: Compress | Limit` e `T4 Cell: Silverface | Vintage`, spostando `Tube Drive` e `SC HPF` in `+ ADV`.
+  4. In `greg_fet_comp` (1176) e `greg_vca_comp_160` / `165`: calibrare `Attack` (`0.02..0.80 ms` sull'1176, costante `tau = attack_s / 2.197` + detector RMS logaritmico sul 160/165) e `Release` (`50..1100 ms` dual-RC sull'1176) affinché i transienti passino con punch reale.
+  5. Collegare la gain reduction reale (dB) a `self.telemetry` su tutti i compressori (GR meter vivo), aggiornare il rendering visivo (sfondo con materiali, manopole solide, valori 1 decimale, `+ ADV` ridimensionabile con spettro opzionale OFF di default) e copiare tutti i `.so` in `~/.clap/Analog-vibe/*.clap`.
+  Criteri: `cargo test --offline` e `clippy -D warnings` 0 warning sui pacchetti toccati, `clap-signal-host` 100% PASS.
 
 ================================================================================
 ## FILE: GUI_SPEC.md

@@ -290,11 +290,12 @@ fn process(&mut self, buffer: &mut Buffer, _aux: &mut AuxiliaryBuffers, _ctx: &m
                 let wet = self.comps[channel].process(xl as f64);
                 let dry = self.dry_delays[channel].process(if invert_left && channel == 0 { -input } else { input } as f64);
                 *sample = finite(self.bypass_crossfades[channel].process(dry, wet) as f32);
-                self.metering.record_sample(input, *sample, 0.0);
+                self.metering.record_sample(input, *sample, self.comps[channel].gain_reduction_db() as f32);
             }
         }
     });
     self.metering.publish_block();
+    self.telemetry.num_channels.store(buffer.channels() as u32, std::sync::atomic::Ordering::Relaxed);
     let snap = self.metering.snapshot();
     let to_lin = |d: f32| -> f32 { 10.0f32.powf(d * 0.05) };
     if snap.input_peak_dbfs.is_finite() { self.telemetry.push_in_peak(0, to_lin(snap.input_peak_dbfs)); }

@@ -36,9 +36,10 @@ const fn layout_with_aux(
 }
 
 /// Layout for plugin utility/surround (no sidechain) — all formats 1-8 channels.
+/// Stereo (`2 -> 2`) is placed first so DAWs (e.g., Reaper) open in Stereo by default.
 pub const SURROUND_IO_LAYOUTS: [AudioIOLayout; 8] = [
-    layout(CHANNELS[1]),
     layout(CHANNELS[0]),
+    layout(CHANNELS[1]),
     layout(CHANNELS[2]),
     layout(CHANNELS[3]),
     layout(CHANNELS[4]),
@@ -56,17 +57,17 @@ const fn layout_in_out(in_channels: u32, out_channels: u32) -> AudioIOLayout {
     }
 }
 
-/// Layout per plugin spaziali (Mono-to-Stereo, Mono-to-5.1, Mono-to-7.1, plus symmetric).
-/// These layouts allow mono input to produce multi-channel spatial output.
+/// Layout per plugin spaziali (Stereo default, Mono-to-Stereo, Mono-to-5.1, Mono-to-7.1, plus symmetric).
+/// Stereo (`2 -> 2`) is placed first so DAWs (e.g., Reaper) open in Stereo by default.
 pub const SPATIAL_IO_LAYOUTS: [AudioIOLayout; 6] = [
+    // Symmetric 2 -> 2 (Stereo passthrough, default in DAWs)
+    layout(2),
     // 1 -> 2 (Mono-to-Stereo)
     layout_in_out(1, 2),
     // 1 -> 6 (Mono-to-5.1)
     layout_in_out(1, 6),
     // 1 -> 8 (Mono-to-7.1)
     layout_in_out(1, 8),
-    // Symmetric 2 -> 2 (Stereo passthrough)
-    layout(2),
     // Symmetric 6 -> 6 (5.1 passthrough)
     layout(6),
     // Symmetric 8 -> 8 (7.1 passthrough)
@@ -74,15 +75,16 @@ pub const SPATIAL_IO_LAYOUTS: [AudioIOLayout; 6] = [
 ];
 
 /// Layout per plugin dinamici (con sidechain), covering 1..=8 main channels.
+/// Stereo (`2 -> 2`) is placed first so DAWs (e.g., Reaper) open in Stereo by default.
 pub const DYNAMICS_IO_LAYOUTS: [AudioIOLayout; 24] = [
     // Stereo
-    layout(CHANNELS[1]),
-    layout_with_aux(CHANNELS[1], &MONO_SIDECHAIN),
-    layout_with_aux(CHANNELS[1], &STEREO_SIDECHAIN),
-    // Mono
     layout(CHANNELS[0]),
     layout_with_aux(CHANNELS[0], &MONO_SIDECHAIN),
     layout_with_aux(CHANNELS[0], &STEREO_SIDECHAIN),
+    // Mono
+    layout(CHANNELS[1]),
+    layout_with_aux(CHANNELS[1], &MONO_SIDECHAIN),
+    layout_with_aux(CHANNELS[1], &STEREO_SIDECHAIN),
     // Quad
     layout(CHANNELS[3]),
     layout_with_aux(CHANNELS[3], &MONO_SIDECHAIN),
@@ -161,6 +163,40 @@ mod spatial_layout_tests {
 
         // Il layout deve dichiarare 2 canali di uscita.
         assert_eq!(layout.main_output_channels.map(|c| c.get()), Some(2));
+    }
+
+    #[test]
+    fn default_layouts_start_with_stereo_2_to_2() {
+        assert_eq!(
+            SURROUND_IO_LAYOUTS[0].main_input_channels.map(|c| c.get()),
+            Some(2)
+        );
+        assert_eq!(
+            SURROUND_IO_LAYOUTS[0].main_output_channels.map(|c| c.get()),
+            Some(2)
+        );
+        assert_eq!(
+            SURROUND_IO_LAYOUTS[1].main_input_channels.map(|c| c.get()),
+            Some(1)
+        );
+
+        assert_eq!(
+            SPATIAL_IO_LAYOUTS[0].main_input_channels.map(|c| c.get()),
+            Some(2)
+        );
+        assert_eq!(
+            SPATIAL_IO_LAYOUTS[0].main_output_channels.map(|c| c.get()),
+            Some(2)
+        );
+
+        assert_eq!(
+            DYNAMICS_IO_LAYOUTS[0].main_input_channels.map(|c| c.get()),
+            Some(2)
+        );
+        assert_eq!(
+            DYNAMICS_IO_LAYOUTS[0].main_output_channels.map(|c| c.get()),
+            Some(2)
+        );
     }
 }
 

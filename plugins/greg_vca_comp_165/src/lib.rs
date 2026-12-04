@@ -5,14 +5,14 @@ use std::{array, sync::Arc};
 use std::sync::atomic::Ordering;
 
 use core_dsp::core_dsp_modules::{
-    analog_variance::{AnalogVariance, ThermalDrift},
-    component_models::{SolidStateModel, SolidStateStage},
+    analog_variance::AnalogVariance,
     metering::Metering,
     panic_protection::{PanicProtection, ProtectionResult},
-    realtime_controls::{BypassCrossfade, EnvelopeFollower, LatencyDelay},
+    realtime_controls::{BypassCrossfade, LatencyDelay},
     resampler_bitdepth::{Oversampler, OversamplingFactor},
     sidechain_processor::{SidechainFilter, SidechainProcessor},
 };
+use greg_160_comp_engine::{Vca160Engine, Vca160Model};
 use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
 use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
@@ -31,6 +31,13 @@ enum Dbx165Version {
 impl Dbx165Version {
     fn supports_peakstop(self) -> bool {
         matches!(self, Dbx165Version::A)
+    }
+
+    fn to_engine_model(self) -> Vca160Model {
+        match self {
+            Dbx165Version::V165 => Vca160Model::Model165,
+            Dbx165Version::A => Vca160Model::Model165A,
+        }
     }
 }
 
@@ -321,22 +328,20 @@ impl Default for GregDbx165Params {
 struct GregDbx165 {
     params: Arc<GregDbx165Params>,
     routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix,
-    envelopes: [EnvelopeFollower<f32>; plugin_support::MAX_AUDIO_CHANNELS],
-    sidechains: [SidechainProcessor<f32>; plugin_support::MAX_AUDIO_CHANNELS],
+    engines: [Vca160Engine; plugin_support::MAX_AUDIO_CHANNELS],
+    sidechains: [SidechainProcessor<f64>; plugin_support::MAX_AUDIO_CHANNELS],
     last_sidechain_settings: SidechainSettings,
-    oversamplers: [Oversampler<f32>; plugin_support::MAX_AUDIO_CHANNELS],
-    bypass_crossfades: [BypassCrossfade<f32>; plugin_support::MAX_AUDIO_CHANNELS],
-    dry_delays: [LatencyDelay<f32, 32>; plugin_support::MAX_AUDIO_CHANNELS],
+    oversamplers: [Oversampler<f64>; plugin_support::MAX_AUDIO_CHANNELS],
+    bypass_crossfades: [BypassCrossfade<f64>; plugin_support::MAX_AUDIO_CHANNELS],
+    dry_delays: [LatencyDelay<f64, 32>; plugin_support::MAX_AUDIO_CHANNELS],
     last_bypassed: bool,
     bypass_ramp_samples: u32,
     last_oversampling: Oversampling,
     panic_protection: PanicProtection,
     metering: Metering,
-    sample_rate: f32,
+    sample_rate: f64,
     telemetry: Arc<GuiTelemetry>,
-    output_stages: [SolidStateStage; plugin_support::MAX_AUDIO_CHANNELS],
     analog_variance: AnalogVariance,
-    thermal_drift: ThermalDrift,
 }
 
 impl Default for GregDbx165 {
@@ -344,7 +349,7 @@ impl Default for GregDbx165 {
         Self {
             params: Arc::new(GregDbx165Params::default()),
             routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix::default(),
-            envelopes: [EnvelopeFollower::default(); plugin_support::MAX_AUDIO_CHANNELS],
+            engines: array::from_fn(|_| Vca160Engine::new(48_000.0)),
             sidechains: array::from_fn(|_| SidechainProcessor::default()),
             last_sidechain_settings: SidechainSettings {
                 filter: ScFilter::HighPass,
@@ -362,12 +367,7 @@ impl Default for GregDbx165 {
             metering: Metering::default(),
             sample_rate: 0.0,
             telemetry: GuiTelemetry::new(true),
-            output_stages: array::from_fn(|_| SolidStateStage::new(
-                SolidStateModel::GregDiscreteVcaGold,
-                48_000.0,
-            )),
             analog_variance: AnalogVariance::from_seed(0xAA_BB_CC_DD, 0.02, 0.001, 0.0),
-            thermal_drift: ThermalDrift::new(),
         }
     }
 }
@@ -387,9 +387,9 @@ impl GregDbx165 {
             sidechain.configure(
                 self.sample_rate,
                 SidechainFilter::from(settings.filter).into(),
-                settings.frequency.min(self.sample_rate * 0.49),
-                settings.q,
-                settings.gain,
+                (settings.frequency as f64).min(self.sample_rate * 0.49),
+                settings.q as f64,
+                settings.gain as f64,
             )
         });
         if configured {
@@ -438,30 +438,28 @@ impl Plugin for GregDbx165 {
             return false;
         }
 
-        self.sample_rate = buffer_config.sample_rate;
+        self.sample_rate = buffer_config.sample_rate as f64;
         if !self.sample_rate.is_finite() || self.sample_rate <= 0.0 {
             return false;
         }
 
-        let attack_ms = self.params.attack.value();
-        let release_ms = self.params.release.value();
-        let attack = (attack_ms * 0.001).max(1e-4);
-        let release = (release_ms * 0.001).max(1e-4);
-
-        for env in &mut self.envelopes {
-            env.initialize(self.sample_rate, attack, release);
+        let mut engines_ok = true;
+        for engine in self.engines.iter_mut().take(channel_count) {
+            if engine.configure(self.sample_rate).is_err() {
+                engines_ok = false;
+            }
         }
 
         let sidechains_ok = self.configure_sidechains(self.sidechain_settings());
 
         let oversampling = self.params.oversampling.value();
-        let latency = Oversampler::<f32>::latency_samples(OversamplingFactor::from(oversampling));
+        let latency = Oversampler::<f64>::latency_samples(OversamplingFactor::from(oversampling));
         let delays_ok = self
             .dry_delays
             .iter_mut()
             .all(|delay| delay.set_delay_samples(latency as usize));
 
-        if sidechains_ok && delays_ok {
+        if sidechains_ok && delays_ok && engines_ok {
             self.last_oversampling = oversampling;
             self.last_bypassed = self.params.bypass.value();
             self.bypass_ramp_samples = (self.sample_rate * 0.005).round().max(1.0) as u32;
@@ -477,17 +475,12 @@ impl Plugin for GregDbx165 {
             context.set_latency_samples(latency);
         }
 
-        // Initialize physical analog stages
-        self.thermal_drift.configure(self.sample_rate as f64);
-        for stage in &mut self.output_stages {
-            stage.configure(self.sample_rate as f64);
-        }
-        sidechains_ok && delays_ok
+        engines_ok && sidechains_ok && delays_ok
     }
 
     fn reset(&mut self) {
-        for env in &mut self.envelopes {
-            env.reset();
+        for engine in &mut self.engines {
+            engine.reset();
         }
         for sidechain in &mut self.sidechains {
             sidechain.reset();
@@ -498,18 +491,11 @@ impl Plugin for GregDbx165 {
         for delay in &mut self.dry_delays {
             delay.reset();
         }
-        for stage in &mut self.output_stages {
-            stage.reset();
-        }
         self.last_bypassed = self.params.bypass.value();
         for crossfade in &mut self.bypass_crossfades {
             crossfade.set_bypassed(self.last_bypassed, 0);
         }
         self.last_sidechain_settings = self.sidechain_settings();
-        self.routing_matrix.configure(
-            2,
-            core_dsp::core_dsp_modules::routing_matrix::RoutingMode::DualMono,
-        );
     }
 
     fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
@@ -598,7 +584,7 @@ impl Plugin for GregDbx165 {
         let oversampling = self.params.oversampling.value();
         if oversampling != self.last_oversampling {
             let latency =
-                Oversampler::<f32>::latency_samples(OversamplingFactor::from(oversampling));
+                Oversampler::<f64>::latency_samples(OversamplingFactor::from(oversampling));
             for oversampler in &mut self.oversamplers {
                 oversampler.reset();
             }
@@ -612,9 +598,27 @@ impl Plugin for GregDbx165 {
             context.set_latency_samples(latency);
         }
 
+        let settings = self.sidechain_settings();
+        if settings != self.last_sidechain_settings && !self.configure_sidechains(settings) {
+            return ProcessStatus::Error("invalid Greg DBX 165 sidechain configuration");
+        }
+        let sc_listen = self.params.sc_listen.value();
+        for sidechain in &mut self.sidechains {
+            sidechain.set_filter_enabled(self.params.sc_enable.value());
+            sidechain.set_listen(sc_listen);
+        }
+
+        let bypassed = self.params.bypass.value();
+        if bypassed != self.last_bypassed {
+            for crossfade in &mut self.bypass_crossfades {
+                crossfade.set_bypassed(bypassed, self.bypass_ramp_samples);
+            }
+            self.last_bypassed = bypassed;
+        }
+
         let version = self.params.version.value();
         let peakstop_enabled = version.supports_peakstop() && self.params.peakstop_enabled.value();
-        let peakstop_threshold = self.params.peakstop_threshold.value();
+        let peakstop_threshold = f64::from(self.params.peakstop_threshold.value());
         let stereo_link = self.params.stereo_link.value();
         let use_external = self.params.external_sidechain.value();
         let external_sidechain = aux
@@ -623,24 +627,47 @@ impl Plugin for GregDbx165 {
             .map(|sidechain| sidechain.as_slice_immutable());
         let invert_left = self.params.invert_left.value();
         let invert_right = self.params.invert_right.value();
-        let input_gain = util::db_to_gain(self.params.input.value());
-        let output_gain = util::db_to_gain(self.params.output_gain.value());
-        let threshold_db = self.params.threshold.value();
+        let input_gain = 10.0_f64.powf(f64::from(self.params.input.value()) / 20.0);
+        let output_gain_db = f64::from(self.params.output_gain.value());
+        let threshold_db = f64::from(self.params.threshold.value());
         let ratio_value: f32 = self.params.ratio.value().into();
+        let effective_ratio = if ratio_value < 0.0 && matches!(version, Dbx165Version::V165) {
+            100.0
+        } else {
+            ratio_value
+        };
         let knee_width = self.params.knee.value().knee_width();
+        let attack_ms = f64::from(self.params.attack.value());
+        let release_ms = f64::from(self.params.release.value());
+        let engine_model = version.to_engine_model();
         let factor = OversamplingFactor::from(oversampling);
+
+        let active_channels = self
+            .routing_matrix
+            .channel_count()
+            .min(plugin_support::MAX_AUDIO_CHANNELS);
+        for engine in self.engines.iter_mut().take(active_channels) {
+            engine.set_version(engine_model);
+            engine.set_threshold_db(threshold_db);
+            engine.set_ratio(effective_ratio);
+            engine.set_knee_width(knee_width);
+            engine.set_attack_ms(attack_ms);
+            engine.set_release_ms(release_ms);
+            engine.set_output_gain_db(output_gain_db);
+            engine.set_peakstop(peakstop_enabled, peakstop_threshold);
+        }
 
         self.metering.begin_block();
         let protection_result = self.panic_protection.run(|| {
             for (frame_index, mut frame) in buffer.iter_samples().enumerate() {
-                let channel_count = frame.len();
-                let mut raw = [0.0_f32; plugin_support::MAX_AUDIO_CHANNELS];
-                let mut driven = [0.0_f32; plugin_support::MAX_AUDIO_CHANNELS];
+                let channel_count = frame.len().min(plugin_support::MAX_AUDIO_CHANNELS);
+                let mut raw = [0.0_f64; plugin_support::MAX_AUDIO_CHANNELS];
+                let mut driven = [0.0_f64; plugin_support::MAX_AUDIO_CHANNELS];
                 for (channel, sample) in frame.iter_mut().enumerate() {
-                    if channel >= plugin_support::MAX_AUDIO_CHANNELS {
+                    if channel >= channel_count {
                         break;
                     }
-                    raw[channel] = finite(*sample);
+                    raw[channel] = finite_f64(f64::from(*sample));
                     let polarity =
                         if (channel == 0 && invert_left) || (channel == 1 && invert_right) {
                             -1.0
@@ -650,7 +677,7 @@ impl Plugin for GregDbx165 {
                     driven[channel] = raw[channel] * input_gain * polarity;
                 }
 
-                let mut keys = [0.0_f32; plugin_support::MAX_AUDIO_CHANNELS];
+                let mut keys = [0.0_f64; plugin_support::MAX_AUDIO_CHANNELS];
                 for channel in 0..channel_count {
                     let external_key = external_sidechain.as_ref().and_then(|channels| {
                         self.routing_matrix
@@ -659,21 +686,21 @@ impl Plugin for GregDbx165 {
                             .and_then(|samples| samples.get(frame_index))
                             .copied()
                             .filter(|value| value.is_finite())
+                            .map(f64::from)
                     });
                     keys[channel] = self.sidechains[channel].process_key(
                         driven[channel],
                         external_key,
                         use_external || external_key.is_some(),
                     );
-                    self.metering.record_sidechain_input(keys[channel]);
+                    self.metering.record_sidechain_input(keys[channel] as f32);
                 }
 
                 if stereo_link && channel_count >= 2 {
-                    // Link all active channels: find max key across all channels
-                    let mut max_key = 0.0_f32;
+                    let mut max_key = 0.0_f64;
                     for &k in &keys[0..channel_count] {
-                        if k > max_key {
-                            max_key = k;
+                        if k.abs() > max_key {
+                            max_key = k.abs();
                         }
                     }
                     for key in keys.iter_mut().take(channel_count) {
@@ -681,57 +708,45 @@ impl Plugin for GregDbx165 {
                     }
                 }
 
-                let peakstop_gain = if peakstop_enabled {
-                    let pk = keys[0].abs().max(keys[1].abs()).max(1.0e-12);
-                    if pk > peakstop_threshold.abs() {
-                        peakstop_threshold / pk
-                    } else {
-                        1.0
-                    }
-                } else {
-                    1.0
-                };
-
                 for (channel, sample) in frame.iter_mut().enumerate() {
+                    if channel >= channel_count {
+                        break;
+                    }
                     let dry = self.dry_delays[channel].process(driven[channel]);
-                    if self.params.sc_listen.value() {
-                        *sample = keys[channel];
-                        self.metering.record_sample(raw[channel], *sample, 0.0);
-                        self.telemetry.push_in_peak(channel, raw[channel]);
+                    if sc_listen {
+                        *sample = finite_f64(keys[channel]) as f32;
+                        self.metering.record_sample(raw[channel] as f32, *sample, 0.0);
+                        self.telemetry.push_in_peak(channel, raw[channel] as f32);
                         self.telemetry.push_out_peak(channel, *sample);
                         continue;
                     }
 
-                    let level_db = 20.0 * keys[channel].abs().max(1.0e-12).log10();
-                    let mut target_reduction =
-                        target_reduction_db(level_db, threshold_db, ratio_value, knee_width);
-
-                    if matches!(version, Dbx165Version::V165) {
-                        target_reduction = target_reduction.max(0.0);
-                    }
-
-                    let reduction_db = self.envelopes[channel].next(target_reduction);
-                    let gain = util::db_to_gain(-reduction_db);
-                    let compressed = driven[channel] * gain * output_gain * peakstop_gain;
-                    // Physical output stage (DBX 165 VCA with hysteresis)
-                    let tx_out = self.output_stages[channel].process_sample(compressed as f64, 0.0) as f32;
+                    let engine_out = self.engines[channel]
+                        .process_with_detector_key(driven[channel], keys[channel]);
+                    let reduction_db = self.engines[channel].gain_reduction_db();
                     let oversampler = &mut self.oversamplers[channel];
-                    let wet = oversampler.process(finite(tx_out), factor, |value| value);
-                    // Analog variance drift per channel (±1% component tolerance)
+                    let wet = oversampler.process(finite_f64(engine_out), factor, |value| value);
                     let drift = if channel == 0 {
                         self.analog_variance.left_gain
                     } else {
                         self.analog_variance.right_gain
                     };
-                    *sample = finite(self.bypass_crossfades[channel].process(dry, wet * drift as f32));
+                    *sample = finite_f64(
+                        self.bypass_crossfades[channel].process(dry, wet * drift),
+                    ) as f32;
+                    let gr_for_meter = if reduction_db.is_finite() {
+                        reduction_db.clamp(0.0, 60.0) as f32
+                    } else {
+                        0.0
+                    };
                     self.metering
-                        .record_sample(raw[channel], *sample, reduction_db);
-                    self.telemetry.push_in_peak(channel, raw[channel]);
+                        .record_sample(raw[channel] as f32, *sample, gr_for_meter);
+                    self.telemetry.push_in_peak(channel, raw[channel] as f32);
                     self.telemetry.push_out_peak(channel, *sample);
                 }
 
                 if stereo_link && channel_count >= 2 {
-                    self.metering.record_stereo_sample(raw[0], raw[1]);
+                    self.metering.record_stereo_sample(raw[0] as f32, raw[1] as f32);
                 }
             }
         });
@@ -746,7 +761,8 @@ impl Plugin for GregDbx165 {
         if snap.output_peak_dbfs.is_finite() {
             self.telemetry.push_out_peak(0, to_linear(snap.output_peak_dbfs));
         }
-        self.telemetry.set_gr_and_phase(snap.gain_reduction_db, snap.phase_correlation);
+        // Telemetry expects negative dB for gain reduction meter!
+        self.telemetry.set_gr_and_phase(-snap.gain_reduction_db.abs(), snap.phase_correlation);
         if protection_result == ProtectionResult::Tripped {
             silence_buffer(buffer);
         }
@@ -754,29 +770,8 @@ impl Plugin for GregDbx165 {
     }
 }
 
-fn target_reduction_db(input_db: f32, threshold_db: f32, ratio: f32, knee_width: f32) -> f32 {
-    if !input_db.is_finite() || !threshold_db.is_finite() || !ratio.is_finite() {
-        return 0.0;
-    }
-    let over = input_db - threshold_db;
-    if over <= 0.0 {
-        return 0.0;
-    }
-    if ratio >= 1.0 {
-        let knee = knee_width.max(0.1);
-        if over < knee {
-            let progress = (over / knee).clamp(0.0, 1.0);
-            over * (1.0 - 1.0 / ratio) * progress * progress
-        } else {
-            over * (1.0 - 1.0 / ratio)
-        }
-    } else {
-        0.0
-    }
-}
-
 #[inline]
-fn finite(sample: f32) -> f32 {
+fn finite_f64(sample: f64) -> f64 {
     if sample.is_finite() { sample } else { 0.0 }
 }
 
@@ -818,7 +813,7 @@ mod tests {
 
     #[test]
     fn envelope_follower_works() {
-        let mut env = EnvelopeFollower::default();
+        let mut env = core_dsp::core_dsp_modules::realtime_controls::EnvelopeFollower::<f32>::default();
         assert!(env.initialize(48_000.0, 0.01, 0.1));
         let rising = env.next(1.0);
         assert!(rising > 0.0 && rising < 1.0);

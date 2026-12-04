@@ -8,6 +8,7 @@
 #![warn(missing_docs)]
 
 use core_dsp::component_models::{SolidStateModel, SolidStateStage};
+use core_dsp::core_dsp_modules::nonlinear_stages::AcCoupling;
 use core_dsp::core_dsp_modules::sidechain_processor::{SidechainFilter, SidechainProcessor};
 use core_dsp::core_dsp_modules::transformer_hysteresis::TransformerHysteresis;
 
@@ -89,12 +90,16 @@ pub struct FetCompEngine {
     output_gain_db: f64,
     sc_hpf_freq_hz: f64,
     envelope: f64,
+    env_fast: f64,
+    env_slow: f64,
+    hesitation_env: f64,
     gain_reduction_db: f64,
     sidechain: SidechainProcessor<f64>,
     input_transformer: TransformerHysteresis,
     output_transformer: TransformerHysteresis,
     input_fet: SolidStateStage,
     output_fet: SolidStateStage,
+    ac_coupling: AcCoupling,
     /// Conteggio campioni di silenzio consecutivi per il gate 0.0 -> 0.0.
     silent_run: u32,
 }
@@ -124,17 +129,21 @@ pub fn new(sample_rate: f64) -> Self {
             input_gain_db: 0.0,
             threshold_db: -20.0,
             ratio: 4.0,
-            attack_ms: 1.0,
+            attack_ms: 0.1,
             release_ms: 100.0,
             output_gain_db: 0.0,
             sc_hpf_freq_hz: 30.0,
             envelope: 0.0,
+            env_fast: 0.0,
+            env_slow: 0.0,
+            hesitation_env: 0.0,
             gain_reduction_db: 0.0,
             sidechain: SidechainProcessor::default(),
             input_transformer: TransformerHysteresis::new(),
             output_transformer: TransformerHysteresis::new(),
             input_fet: SolidStateStage::new(SolidStateModel::GregDiscreteFetWarm, sr),
             output_fet: SolidStateStage::new(SolidStateModel::GregDiscreteFetWarm, sr),
+            ac_coupling: AcCoupling::new(),
             silent_run: 0,
         }
         .with_default_sidechain()
@@ -150,6 +159,7 @@ impl FetCompEngine {
             0.707,
             0.0,
         );
+        let _ = self.ac_coupling.configure(self.sample_rate, Some(7.0));
         self
     }
 
@@ -169,6 +179,7 @@ impl FetCompEngine {
         self.output_transformer.configure(sr, 180.0);
         self.input_fet.configure(sr);
         self.output_fet.configure(sr);
+        let _ = self.ac_coupling.configure(sr, Some(7.0));
 
         self.reset();
         Ok(())
@@ -177,6 +188,9 @@ impl FetCompEngine {
     /// Resetta tutto lo stato interno (envelope, filtri, stadi analogici) senza perdere i parametri.
     pub fn reset(&mut self) {
         self.envelope = 0.0;
+        self.env_fast = 0.0;
+        self.env_slow = 0.0;
+        self.hesitation_env = 0.0;
         self.gain_reduction_db = 0.0;
         self.silent_run = 0;
         self.sidechain.reset();
@@ -184,6 +198,7 @@ impl FetCompEngine {
         self.output_transformer.reset();
         self.input_fet.reset();
         self.output_fet.reset();
+        self.ac_coupling.reset();
     }
 
     // ---- setter parametri (chiamati dal wrapper) ----
@@ -214,14 +229,24 @@ impl FetCompEngine {
         self.ratio = if ratio.is_finite() && ratio > 0.0 { ratio } else { 1.0 };
     }
 
-    /// Imposta il tempo di attacco in ms (> 0.0, altrimenti 1.0).
+    /// Imposta il tempo di attacco in ms (20 µs .. 800 µs → 0.02 .. 0.8 ms).
+    /// Valori fuori range vengono clampati. Default: 0.1 ms (100 µs).
     pub fn set_attack_ms(&mut self, ms: f64) {
-        self.attack_ms = if ms.is_finite() && ms > 0.0 { ms } else { 1.0 };
+        self.attack_ms = if ms.is_finite() && ms > 0.0 {
+            ms.clamp(0.02, 0.8)
+        } else {
+            0.1
+        };
     }
 
-    /// Imposta il tempo di rilascio in ms (> 0.0, altrimenti 100.0).
+    /// Imposta il tempo di rilascio in ms (50 ms .. 1100 ms).
+    /// Valori fuori range vengono clampati. Default: 200 ms.
     pub fn set_release_ms(&mut self, ms: f64) {
-        self.release_ms = if ms.is_finite() && ms > 0.0 { ms } else { 100.0 };
+        self.release_ms = if ms.is_finite() && ms > 0.0 {
+            ms.clamp(50.0, 1100.0)
+        } else {
+            200.0
+        };
     }
 
     /// Imposta il gain di uscita in dB (sanitizzato contro NaN/Inf).
@@ -244,99 +269,156 @@ impl FetCompEngine {
     /// Zero allocazioni heap, zero lock, nessuna chiamata I/O. Sicuro per il thread audio real-time.
     #[inline]
     pub fn process(&mut self, input: f64) -> f64 {
-        let input = sanitize(input);
+        let driven_in = sanitize(input) * db_to_linear(self.input_gain_db);
+        let key = self.sidechain.process(driven_in).abs();
+        self.process_core(driven_in, key, 1.0, true)
+    }
 
-        // Silenzio digitale assoluto: traccia i campioni di zero consecutivi
-        // e, dopo una soglia, forza l'uscita a esattamente 0.0 (0.0 -> 0.0).
-        // Questo garantisce il silenzio a riposo indipendentemente dallo stato
-        // residuo degli stadi analogici e del sidechain.
-        if input == 0.0 {
+    /// Elabora un campione mono usando una chiave detector esterna/linkata già filtrata
+    /// (es. dopo sidechain filter e stereo-link nel wrapper).
+    #[inline]
+    pub fn process_with_key(
+        &mut self,
+        pre_gained_input: f64,
+        detector_key: f64,
+        iron_scale: f64,
+    ) -> f64 {
+        self.process_core(sanitize(pre_gained_input), sanitize(detector_key).abs(), iron_scale, false)
+    }
+
+    #[inline]
+    fn process_core(
+        &mut self,
+        driven_in: f64,
+        detector_key: f64,
+        iron_scale: f64,
+        apply_output_gain: bool,
+    ) -> f64 {
+        if driven_in == 0.0 && detector_key == 0.0 {
             self.silent_run = self.silent_run.saturating_add(1);
         } else {
             self.silent_run = 0;
         }
-        if self.silent_run > 512 && self.envelope < 1e-3 {
+        if self.silent_run > 512 && self.env_fast < 1e-4 && self.env_slow < 1e-4 {
             return 0.0;
         }
 
-        // --- Stadio ingresso: trasformatore + FET ---
+        // --- Stadio ingresso: trasformatore con headroom analogico 0 VU (-18 dBFS) ---
+        const HEADROOM_PAD: f64 = 0.25;
         let coeffs = RevisionCoeffs::for_revision(self.revision, self.sample_rate);
-        let driven_in = input * db_to_linear(self.input_gain_db);
+        let iron = if iron_scale.is_finite() { iron_scale.clamp(0.0, 2.0) } else { 1.0 };
 
-        let after_xfmr_in = self.input_transformer.process(
-            driven_in,
-            coeffs.transformer_drive_db,
-            coeffs.character,
-            1.0,
-        );
-        let after_fet_in = self.input_fet.process_sample(after_xfmr_in, coeffs.fet_drive_db);
+        let xfrm_in = self.input_transformer.process(
+            driven_in * HEADROOM_PAD,
+            1.0 + coeffs.transformer_drive_db * 0.25 * iron,
+            (coeffs.character * 0.18 * iron).clamp(0.0, 0.25),
+            0.25,
+        ) / HEADROOM_PAD;
 
-        // --- Sidechain: rileva l'envelope sul segnale filtrato HPF ---
-        let key = self.sidechain.process(after_fet_in);
-        let env_target = key.max(0.0);
+        // --- Detector feedback dual-RC (20 µs .. 800 µs con tau = attack_s / 2.197) + All-Buttons overshoot ---
+        let alpha_atk_fast = self.attack_alpha_ms();
+        let alpha_rel_fast = self.release_alpha_ms();
+        let alpha_atk_slow = pole_coeff((self.attack_ms * 1e-3 / 2.197) * 4.0, self.sample_rate);
+        let alpha_rel_slow = pole_coeff(((self.release_ms * 1e-3 * 2.5).max(0.25)) / 2.197, self.sample_rate);
 
-        // Attack / release diversi su envelope
-        let alpha = if env_target > self.envelope {
-            self.attack_alpha_ms()
+        // Hesitation / overshoot network in All-Buttons mode (~2 ms lag on bias capacitor)
+        let hes_alpha = if detector_key > self.hesitation_env {
+            pole_coeff(0.0020, self.sample_rate)
         } else {
-            self.release_alpha_ms()
+            alpha_rel_fast
         };
-        self.envelope = env_target + alpha * (self.envelope - env_target);
-        self.envelope = sanitize(self.envelope);
-
-        // --- Calcolo gain reduction ---
-        let env_db = if self.envelope > 1e-10 {
-            20.0 * self.envelope.log10()
+        let next_hes = sanitize(detector_key + hes_alpha * (self.hesitation_env - detector_key));
+        let hesitation_factor = if self.all_buttons {
+            let ratio_lag = (next_hes / detector_key.max(1e-12)).clamp(0.0, 1.0);
+            0.15 + 0.85 * ratio_lag
         } else {
-            -120.0
+            1.0
         };
-        let over_db = env_db - self.threshold_db;
+        self.hesitation_env = next_hes;
 
-        let gr_db = if self.all_buttons {
-            if over_db > 0.0 {
-                (over_db * 4.0).min(60.0)
+        let effective_slope = if self.all_buttons {
+            39.0 // ~40:1 British All-Buttons clamp
+        } else {
+            (self.ratio - 1.0).max(0.0)
+        };
+
+        // ZDF feedback solver: solves the algebraic loop between JFET shunt attenuation and feedback detector.
+        let mut gr = self.gain_reduction_db;
+        let mut ef = self.env_fast;
+        let mut es = self.env_slow;
+        let mut env = self.envelope;
+        for _ in 0..3 {
+            let gr_lin = db_to_linear(-gr);
+            let fb_key = (detector_key * gr_lin).max(0.0);
+            let a_f = if fb_key > self.env_fast { alpha_atk_fast } else { alpha_rel_fast };
+            let a_s = if fb_key > self.env_slow { alpha_atk_slow } else { alpha_rel_slow };
+            ef = fb_key + a_f * (self.env_fast - fb_key);
+            es = fb_key + a_s * (self.env_slow - fb_key);
+            env = 0.70 * ef + 0.30 * es;
+
+            let env_db = if env > 1e-10 { 20.0 * env.log10() } else { -120.0 };
+            let over_db = env_db - self.threshold_db;
+            let target_gr = if over_db > 0.0 {
+                (over_db * effective_slope * hesitation_factor).clamp(0.0, 60.0)
             } else {
                 0.0
-            }
-        } else if over_db > 0.0 {
-            let reduction = over_db * (1.0 - 1.0 / self.ratio);
-            reduction.clamp(0.0, 60.0)
-        } else {
-            0.0
-        };
-        self.gain_reduction_db = sanitize(gr_db);
+            };
 
+            let err = gr - target_gr;
+            let d_env = 0.70 * (1.0 - a_f) * fb_key + 0.30 * (1.0 - a_s) * fb_key;
+            let deriv = 1.0
+                + if over_db > 0.0 && env > 1e-10 {
+                    (effective_slope * hesitation_factor * d_env / env).min(50.0)
+                } else {
+                    0.0
+                };
+            gr = (gr - err / deriv).clamp(0.0, 60.0);
+        }
+
+        self.env_fast = sanitize(ef);
+        self.env_slow = sanitize(es);
+        self.envelope = sanitize(env);
+        self.gain_reduction_db = sanitize(gr);
+
+        // --- JFET Shunt Attenuation (before active output stages so transients are not pre-clipped) ---
         let gr_linear = if self.gain_reduction_db > 0.0 {
             db_to_linear(-self.gain_reduction_db)
         } else {
             1.0
         };
-        let compressed = after_fet_in * gr_linear;
+        let compressed = xfrm_in * gr_linear;
 
-        // --- Stadio uscita: FET + trasformatore + make-up gain ---
-        let after_fet_out = self.output_fet.process_sample(compressed, coeffs.fet_drive_db * 0.5);
+        // --- Stadio uscita: FET + trasformatore (unity-compensated headroom) + AC coupling ---
+        let sat_boost = if self.all_buttons { 1.6 } else { 1.0 };
+        let fet_drive = coeffs.fet_drive_db * 0.2 * iron * sat_boost;
+        let after_fet_out = self.output_fet.process_sample(compressed * HEADROOM_PAD, fet_drive);
         let after_xfmr_out = self.output_transformer.process(
             after_fet_out,
-            coeffs.transformer_drive_db,
-            coeffs.character,
-            1.0,
-        );
+            1.0 + coeffs.transformer_drive_db * 0.25 * iron * sat_boost,
+            (coeffs.character * 0.18 * iron).clamp(0.0, 0.25),
+            0.25,
+        ) / HEADROOM_PAD;
+        let ac_clean = self.ac_coupling.process(after_xfmr_out, 0);
 
-        let out = after_xfmr_out * db_to_linear(self.output_gain_db);
+        let out = if apply_output_gain {
+            ac_clean * db_to_linear(self.output_gain_db)
+        } else {
+            ac_clean
+        };
 
         sanitize(out)
     }
 
-    /// Coefficiente attack derivato da `attack_ms` e sample rate corrente.
+    /// Coefficiente attack derivato da `attack_ms` (10% -> 90%: `tau = attack_s / 2.197`).
     #[inline]
     fn attack_alpha_ms(&self) -> f64 {
-        pole_coeff(self.attack_ms * 1e-3, self.sample_rate)
+        pole_coeff((self.attack_ms * 1e-3) / 2.197, self.sample_rate)
     }
 
-    /// Coefficiente release derivato da `release_ms` e sample rate corrente.
+    /// Coefficiente release derivato da `release_ms` (90% -> 10%: `tau = release_s / 2.197`).
     #[inline]
     fn release_alpha_ms(&self) -> f64 {
-        pole_coeff(self.release_ms * 1e-3, self.sample_rate)
+        pole_coeff((self.release_ms * 1e-3) / 2.197, self.sample_rate)
     }
 }
 
@@ -505,5 +587,122 @@ mod tests {
             let out = engine.process(x);
             assert!(out.is_finite(), "NaN/Inf prodotto a sample {} con parametri invalidi", i);
         }
+    }
+
+    /// Verifica che Attack veloce (20 µs) vs lento (800 µs) producano
+    /// attenuazione nettamente diversa su un transitorio impulsivo.
+    /// Attack veloce deve reprimere il picco molto più aggressivamente.
+    #[test]
+    fn attack_fast_vs_slow_transient_difference() {
+        let sr = 48_000.0;
+
+        // --- Attack veloce: 20 µs (0.02 ms) ---
+        let mut fast = FetCompEngine::new(sr);
+        fast.set_input_gain_db(20.0);
+        fast.set_threshold_db(-20.0);
+        fast.set_ratio(10.0);
+        fast.set_attack_ms(0.02);
+        fast.set_release_ms(100.0);
+        fast.set_all_buttons(false);
+
+        // Transitorio: singolo impulso a +12 dB (≈ 4.0 lineare) per 1 sample
+        let impulse = 4.0;
+        let _ = fast.process(0.0); // stato iniziale
+        let out_fast = fast.process(impulse);
+        let gr_fast = fast.gain_reduction_db();
+
+        // --- Attack lento: 800 µs (0.8 ms) ---
+        let mut slow = FetCompEngine::new(sr);
+        slow.set_input_gain_db(20.0);
+        slow.set_threshold_db(-20.0);
+        slow.set_ratio(10.0);
+        slow.set_attack_ms(0.8);
+        slow.set_release_ms(100.0);
+        slow.set_all_buttons(false);
+
+        let _ = slow.process(0.0);
+        let out_slow = slow.process(impulse);
+        let gr_slow = slow.gain_reduction_db();
+
+        // L'attacco veloce deve produrre GR significativamente maggiore sul transitorio
+        // (il detector segue il picco quasi istantaneamente).
+        // Tollera differenze minime dovute alla precisione numerica: richiediamo > 1.5 dB.
+        assert!(
+            gr_fast > gr_slow + 1.5,
+            "Attack veloce ({gr_fast:.2} dB) non supera attack lento ({gr_slow:.2} dB) di almeno 1.5 dB"
+        );
+
+        // Sanity: output con attack veloce deve essere più basso (più compresso)
+        assert!(
+            out_fast.abs() < out_slow.abs() * 0.9,
+            "Output fast ({:.6}) non abbastanza compresso vs slow ({:.6})",
+            out_fast,
+            out_slow
+        );
+    }
+
+    /// Transient Punch: su un transiente impulsivo seguito da sustain stazionario,
+    /// il fronte iniziale deve passare con attenuazione molto inferiore rispetto alla coda.
+    #[test]
+    fn transient_punch_preserves_initial_edge_and_50hz_thd_clean() {
+        let sr = 48_000.0;
+        let mut engine = FetCompEngine::new(sr);
+        engine.configure(sr).unwrap();
+        engine.set_revision(FetRevision::RevD);
+        engine.set_threshold_db(-20.0);
+        engine.set_ratio(8.0);
+        engine.set_attack_ms(0.8); // 800 µs
+        engine.set_release_ms(200.0);
+
+        // 1) Transient punch: 1 ms impulse (1.0) followed by 100 ms sustain (0.5)
+        let mut first_peak = 0.0_f64;
+        for _ in 0..4 {
+            first_peak = first_peak.max(engine.process(1.0).abs());
+        }
+        let gr_initial = engine.gain_reduction_db();
+        for _ in 0..4800 {
+            let _ = engine.process(0.5);
+        }
+        let gr_sustain = engine.gain_reduction_db();
+        assert!(
+            gr_initial < gr_sustain - 3.0,
+            "1176 transient initial GR ({gr_initial:.2} dB) must be much lower than steady sustain GR ({gr_sustain:.2} dB)"
+        );
+        assert!(first_peak > 0.65, "initial transient peak crushed too hard: {first_peak:.4}");
+
+        // 2) All-Buttons overshoot lets initial spike through before heavy clamp
+        engine.reset();
+        engine.set_all_buttons(true);
+        let ab_first = engine.process(1.0).abs();
+        for _ in 0..4800 {
+            let _ = engine.process(0.5);
+        }
+        let ab_sustain_gr = engine.gain_reduction_db();
+        assert!(ab_first > 0.5, "All-Buttons initial transient crushed: {ab_first:.4}");
+        assert!(ab_sustain_gr > 10.0, "All-Buttons steady sustain GR too low: {ab_sustain_gr:.2}");
+
+        // 3) 50 Hz sine THD remains clean
+        engine.reset();
+        engine.set_all_buttons(false);
+        engine.set_ratio(4.0);
+        let n = 48_000;
+        let mut out = vec![0.0_f64; n];
+        for (i, slot) in out.iter_mut().enumerate() {
+            let x = 0.5 * (std::f64::consts::TAU * 50.0 * i as f64 / sr).sin();
+            *slot = engine.process(x);
+        }
+        let tail = &out[24_000..];
+        let len = tail.len() as f64;
+        let (mut re1, mut im1) = (0.0_f64, 0.0_f64);
+        let mut energy = 0.0_f64;
+        for (k, &s) in tail.iter().enumerate() {
+            let a = std::f64::consts::TAU * 50.0 * k as f64 / sr;
+            re1 += s * a.cos();
+            im1 -= s * a.sin();
+            energy += s * s;
+        }
+        let fund = 2.0 * (re1 * re1 + im1 * im1) / (len * len);
+        let thd = ((energy / len - fund).max(0.0) / fund.max(1e-24)).sqrt();
+        assert!(thd < 0.03, "1176 50 Hz sine THD too high: {:.2}%", thd * 100.0);
     }
 }

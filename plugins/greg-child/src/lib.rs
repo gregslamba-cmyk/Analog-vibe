@@ -548,6 +548,7 @@ impl Plugin for GregChild {
                         driven as f64,
                         keys[channel] as f64,
                     ) as f32;
+                    let gr_db = engine.gain_reduction_db();
 
                     if self.params.sidechain_listen.value() {
                         *sample = keys[channel];
@@ -569,7 +570,9 @@ impl Plugin for GregChild {
                     };
                     *sample = finite(self.bypass_crossfades[channel].process(dry, wet * drift as f32));
 
-                    self.metering.record_sample(raw, *sample, 0.0);
+                    // Telemetria: registra il GR effettivo (con envelope) per il canale.
+                    let gr_for_meter = if gr_db.is_finite() { gr_db.clamp(0.0, 60.0) as f32 } else { 0.0 };
+                    self.metering.record_sample(raw, *sample, gr_for_meter);
                     self.telemetry.push_in_peak(channel, raw);
                     self.telemetry.push_out_peak(channel, *sample);
                 }

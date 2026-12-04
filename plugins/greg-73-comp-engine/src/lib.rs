@@ -91,6 +91,12 @@ impl CompressorEngine {
         self.compressor.reset();
     }
 
+    /// Restituisce l'ultima riduzione guadagno calcolata in dB (positivo = attenuazione).
+    #[inline]
+    pub fn gain_reduction_db(&self) -> f64 {
+        self.compressor.gain_reduction_db()
+    }
+
     fn apply_parameters(&mut self) {
         bus_comp::set_threshold_db(&mut self.compressor, self.parameters.threshold_db);
         bus_comp::set_ratio(&mut self.compressor, self.parameters.ratio);

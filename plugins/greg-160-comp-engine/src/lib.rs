@@ -15,6 +15,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+use core_dsp::core_dsp_modules::nonlinear_stages::AcCoupling;
 use core_dsp::core_dsp_modules::realtime_controls::EnvelopeFollower;
 use core_dsp::core_dsp_modules::sidechain_processor::{SidechainFilter, SidechainProcessor};
 use core_dsp::core_dsp_modules::transformer_hysteresis::TransformerHysteresis;
@@ -84,6 +85,11 @@ pub struct Vca160Engine {
     release_ms: f64,
     output_gain_db: f64,
     sidechain_hpf_hz: f64,
+    peakstop_enabled: bool,
+    peakstop_threshold_db: f64,
+    rms_sq_1: f64,
+    rms_sq_2: f64,
+    rms_alpha: f64,
     envelope: EnvelopeFollower<f64>,
     envelope_level: f64,
     gain_reduction_db: f64,
@@ -92,6 +98,7 @@ pub struct Vca160Engine {
     output_transformer: TransformerHysteresis,
     input_fet: SolidStateStage,
     output_fet: SolidStateStage,
+    ac_coupling: AcCoupling,
     silent_run: u32,
 }
 
@@ -99,7 +106,7 @@ impl Vca160Engine {
     /// Crea un nuovo motore con i parametri di default al sample rate dato.
     pub fn new(sample_rate: f64) -> Self {
         let sr = sample_rate.max(1.0);
-        Self {
+        let mut engine = Self {
             sample_rate: sr,
             version: Vca160Model::default(),
             threshold_db: -10.0,
@@ -109,6 +116,11 @@ impl Vca160Engine {
             release_ms: 100.0,
             output_gain_db: 0.0,
             sidechain_hpf_hz: 30.0,
+            peakstop_enabled: false,
+            peakstop_threshold_db: -6.0,
+            rms_sq_1: 0.0,
+            rms_sq_2: 0.0,
+            rms_alpha: (-1.0 / (0.008 * sr)).exp().clamp(0.0, 0.999_999),
             envelope: EnvelopeFollower::default(),
             envelope_level: 0.0,
             gain_reduction_db: 0.0,
@@ -117,8 +129,11 @@ impl Vca160Engine {
             output_transformer: TransformerHysteresis::new(),
             input_fet: SolidStateStage::new(SolidStateModel::GregDiscreteVcaGold, sr),
             output_fet: SolidStateStage::new(SolidStateModel::GregDiscreteVcaGold, sr),
+            ac_coupling: AcCoupling::new(),
             silent_run: 0,
-        }
+        };
+        let _ = engine.configure(sr);
+        engine
     }
 
     /// Configura il motore con un nuovo sample rate.
@@ -128,6 +143,7 @@ impl Vca160Engine {
         }
         let sr = sample_rate.max(1.0);
         self.sample_rate = sr;
+        self.rms_alpha = (-1.0 / (0.008 * sr)).exp().clamp(0.0, 0.999_999);
         self.sidechain.configure(
             sr,
             SidechainFilter::HighPass.into(),
@@ -139,13 +155,17 @@ impl Vca160Engine {
         self.output_transformer.configure(sr, 180.0);
         self.input_fet.configure(sr);
         self.output_fet.configure(sr);
+        let _ = self.ac_coupling.configure(sr, Some(7.0));
+        self.update_envelope_times();
         self.reset();
         Ok(())
     }
 
-    /// Resetta lo stato interno del motore.
+    /// Resetta lo stato interno del motore preservando sample rate e costanti di tempo.
     pub fn reset(&mut self) {
-        self.envelope = EnvelopeFollower::default();
+        self.envelope.reset();
+        self.rms_sq_1 = 0.0;
+        self.rms_sq_2 = 0.0;
         self.envelope_level = 0.0;
         self.gain_reduction_db = 0.0;
         self.silent_run = 0;
@@ -154,6 +174,7 @@ impl Vca160Engine {
         self.output_transformer.reset();
         self.input_fet.reset();
         self.output_fet.reset();
+        self.ac_coupling.reset();
     }
 
     /// Imposta il modello hardware.
@@ -166,9 +187,24 @@ impl Vca160Engine {
         self.threshold_db = if db.is_finite() { db } else { -10.0 };
     }
 
-    /// Imposta il rapporto di compressione.
+    /// Imposta il rapporto di compressione (valore negativo = Infinity+).
     pub fn set_ratio(&mut self, ratio: f32) {
-        self.ratio = if ratio.is_finite() && ratio > 0.0 { ratio } else { 1.0 };
+        self.ratio = if ratio.is_finite() && (ratio > 0.0 || ratio < 0.0) {
+            ratio
+        } else {
+            1.0
+        };
+    }
+
+    /// Abilita/configura il limitatore `PeakStop` (165A).
+    /// Quando disabilitato o sotto soglia, è completamente trasparente.
+    pub fn set_peakstop(&mut self, enabled: bool, threshold_db: f64) {
+        self.peakstop_enabled = enabled;
+        self.peakstop_threshold_db = if threshold_db.is_finite() {
+            threshold_db.clamp(-24.0, 24.0)
+        } else {
+            -6.0
+        };
     }
 
     /// Imposta la larghezza del knee in dB.
@@ -189,8 +225,9 @@ impl Vca160Engine {
     }
 
     fn update_envelope_times(&mut self) {
-        let attack_s = (self.attack_ms * 1e-3).max(1e-6);
-        let release_s = (self.release_ms * 1e-3).max(1e-6);
+        // 10% -> 90% step rise time: tau = attack_s / ln(9) ≈ attack_s / 2.197
+        let attack_s = ((self.attack_ms * 1e-3) / 2.197).max(1e-6);
+        let release_s = ((self.release_ms * 1e-3) / 2.197).max(1e-6);
         let _ = self.envelope.initialize(self.sample_rate, attack_s, release_s);
     }
 
@@ -249,47 +286,72 @@ impl Vca160Engine {
         if !driven.is_finite() {
             return 0.0;
         }
+        let key = self.sidechain.process_key(driven, external_key, use_external);
+        self.process_with_detector_key(driven, key)
+    }
+
+    /// Processa un campione usando una chiave detector già filtrata e opzionalmente linkata tra canali.
+    #[inline]
+    pub fn process_with_detector_key(&mut self, driven: f64, detector_key: f64) -> f64 {
+        if !driven.is_finite() {
+            return 0.0;
+        }
+        let clean_key = if detector_key.is_finite() { detector_key } else { 0.0 };
 
         // Silenzio digitale assoluto: traccia i campioni di zero consecutivi
         // e, dopo una soglia, forza l'uscita a esattamente 0.0 (0.0 -> 0.0).
-        if driven == 0.0 {
+        if driven == 0.0 && clean_key == 0.0 {
             self.silent_run = self.silent_run.saturating_add(1);
         } else {
             self.silent_run = 0;
         }
-        if self.silent_run > 512 && self.gain_reduction_db < 1e-3 {
+        if self.silent_run > 512 && self.gain_reduction_db < 1e-3 && self.rms_sq_2 < 1e-24 {
             return 0.0;
         }
 
-        // --- Sidechain: rileva l'envelope sul segnale filtrato ---
-        let key = self.sidechain.process_key(driven, external_key, use_external);
-        let level = key.abs().max(1.0e-12);
-        let level_db = 20.0 * level.log10();
+        // --- Sidechain RMS logaritmico autentico (2 poli integratori da ~8 ms -> ripple < 0.1 dB @ 50 Hz) ---
+        let key_sq = clean_key * clean_key;
+        self.rms_sq_1 = self.rms_alpha * self.rms_sq_1 + (1.0 - self.rms_alpha) * key_sq;
+        if self.rms_sq_1 < 1e-30 {
+            self.rms_sq_1 = 0.0;
+        }
+        self.rms_sq_2 = self.rms_alpha * self.rms_sq_2 + (1.0 - self.rms_alpha) * self.rms_sq_1;
+        if self.rms_sq_2 < 1e-30 {
+            self.rms_sq_2 = 0.0;
+        }
+        let level_db = 10.0 * self.rms_sq_2.max(1.0e-24).log10();
 
-        // --- Calcolo gain reduction target (soft knee) ---
+        // --- Calcolo gain reduction target nel dominio logaritmico (OverEasy / Hard Knee C1) ---
         let over_db = level_db - self.threshold_db;
-        let knee = self.knee_width.max(0.001) as f64;
-        let ratio = if self.ratio.is_finite() && self.ratio > 0.0 {
-            self.ratio as f64
+        let knee = (self.knee_width as f64).max(0.001);
+        let half_knee = 0.5 * knee;
+
+        let target_reduction = if self.ratio < 0.0 {
+            // Infinity+ (DBX 160X/A): compressione inversa sotto soglia, limiting sopra soglia
+            if level_db < self.threshold_db {
+                ((self.threshold_db - level_db) * 0.5).clamp(0.0, 24.0)
+            } else {
+                (over_db * 0.99).clamp(0.0, 60.0)
+            }
         } else {
-            1.0
+            let ratio = if self.ratio.is_finite() && self.ratio >= 1.0 {
+                self.ratio as f64
+            } else {
+                1.0
+            };
+            let slope = 1.0 - 1.0 / ratio;
+            if over_db <= -half_knee {
+                0.0
+            } else if over_db >= half_knee {
+                (over_db * slope).clamp(0.0, 60.0)
+            } else {
+                let u = over_db + half_knee;
+                (slope * u * u / (2.0 * knee)).clamp(0.0, 60.0)
+            }
         };
 
-        let target_reduction = if over_db < -knee {
-            0.0
-        } else if over_db > knee {
-            (over_db * (ratio - 1.0) / ratio).clamp(0.0, 60.0)
-        } else {
-            // Soft knee: interpolazione quadratica nella zona di ginocchio
-            let x = over_db + knee; // 0..2*knee
-            let knee_sq = knee * knee;
-            (x * x) / (2.0 * knee_sq) * (over_db * (ratio - 1.0) / ratio).max(0.0)
-        };
-
-        // --- Inviluppo: attacco per livelli crescenti, rilascio per calanti ---
-        // EnvelopeFollower.next() internamente usa il coefficiente appropriato
+        // --- Inviluppo logaritmico con tau = attack_s / 2.197 ---
         self.envelope_level = self.envelope.next(target_reduction);
-
         self.gain_reduction_db = if self.envelope_level.is_finite() {
             self.envelope_level.clamp(0.0, 60.0)
         } else {
@@ -308,14 +370,28 @@ impl Vca160Engine {
             1.0
         };
 
-        let compressed = driven * gr_linear * makeup;
+        let mut post_vca = driven * gr_linear * makeup;
 
-        // --- Stadio uscita fisico (VCA + trasformatore) ---
-        let after_fet_out = self.output_fet.process_sample(compressed, 0.5);
-        let after_xfmr_out = self.output_transformer.process(after_fet_out, 0.0, 0.0, 1.0);
+        // --- PeakStop (165A): trasparente se disattivato o sotto soglia; limita dolcemente solo l'eccesso ---
+        if self.peakstop_enabled {
+            let thresh_lin = 10.0_f64.powf(self.peakstop_threshold_db.clamp(-24.0, 24.0) / 20.0);
+            let abs_v = post_vca.abs();
+            if abs_v > thresh_lin {
+                let excess = abs_v - thresh_lin;
+                let soft_range = (thresh_lin * 0.15).max(1.0e-6);
+                let limited = thresh_lin + soft_range * (excess / soft_range).tanh();
+                post_vca = post_vca.signum() * limited;
+            }
+        }
 
-        if after_xfmr_out.is_finite() {
-            after_xfmr_out
+        // --- Stadio uscita fisico VCA (headroom 0 VU = -18 dBFS unity-compensated) ---
+        const HEADROOM_PAD: f64 = 0.25;
+        let after_vca_out = self.output_fet.process_sample(post_vca * HEADROOM_PAD, 0.25);
+        let after_xfmr_out = self.output_transformer.process(after_vca_out, 1.0, 0.03, 0.1) / HEADROOM_PAD;
+        let out = self.ac_coupling.process(after_xfmr_out, 0);
+
+        if out.is_finite() {
+            out
         } else {
             0.0
         }
@@ -428,5 +504,74 @@ mod tests {
         // External key not used (use_external = false)
         let out3 = engine.process_with_key(0.5, Some(0.8), false);
         assert!(out3.is_finite());
+    }
+
+    #[test]
+    fn transient_punch_and_50hz_thd_and_peakstop_transparency() {
+        let sr = 48_000.0;
+        let mut engine = Vca160Engine::new(sr);
+        engine.configure(sr).unwrap();
+        engine.set_threshold_db(-20.0);
+        engine.set_ratio(8.0);
+        engine.set_knee_width(1.5);
+        engine.set_attack_ms(10.0);
+        engine.set_release_ms(100.0);
+        engine.set_peakstop(false, -6.0);
+
+        // 1) Transient punch: initial 1 ms spike (1.0) vs steady sustain (0.5)
+        let mut initial_peak = 0.0_f64;
+        for _ in 0..8 {
+            initial_peak = initial_peak.max(engine.process(1.0).abs());
+        }
+        let gr_initial = engine.gain_reduction_db();
+        for _ in 0..4800 {
+            let _ = engine.process(0.5);
+        }
+        let gr_sustain = engine.gain_reduction_db();
+        assert!(
+            gr_initial < gr_sustain - 5.0,
+            "DBX 160/165 initial transient GR ({gr_initial:.2} dB) must be much lower than sustain GR ({gr_sustain:.2} dB)"
+        );
+        assert!(initial_peak > 0.75, "initial transient peak attenuated too much: {initial_peak:.4}");
+
+        // 2) PeakStop disabled or below threshold must NOT clip transients
+        let mut clean = Vca160Engine::new(sr);
+        clean.configure(sr).unwrap();
+        clean.set_threshold_db(0.0);
+        clean.set_ratio(1.0);
+        clean.set_peakstop(false, -12.0);
+        let out_off = clean.process(0.8);
+
+        clean.reset();
+        clean.set_peakstop(true, 0.0); // threshold 0 dB (1.0) > input 0.8
+        let out_below = clean.process(0.8);
+        assert!(
+            (out_off - out_below).abs() < 1e-6,
+            "PeakStop below threshold altered transient: off={out_off}, below={out_below}"
+        );
+        assert!(out_off > 0.75, "PeakStop disabled clipped transient: {out_off}");
+
+        // 3) 50 Hz sine THD remains clean
+        engine.reset();
+        engine.set_ratio(4.0);
+        let n = 48_000;
+        let mut out = vec![0.0_f64; n];
+        for (i, slot) in out.iter_mut().enumerate() {
+            let x = 0.5 * (std::f64::consts::TAU * 50.0 * i as f64 / sr).sin();
+            *slot = engine.process(x);
+        }
+        let tail = &out[24_000..];
+        let len = tail.len() as f64;
+        let (mut re1, mut im1) = (0.0_f64, 0.0_f64);
+        let mut energy = 0.0_f64;
+        for (k, &s) in tail.iter().enumerate() {
+            let a = std::f64::consts::TAU * 50.0 * k as f64 / sr;
+            re1 += s * a.cos();
+            im1 -= s * a.sin();
+            energy += s * s;
+        }
+        let fund = 2.0 * (re1 * re1 + im1 * im1) / (len * len);
+        let thd = ((energy / len - fund).max(0.0) / fund.max(1e-24)).sqrt();
+        assert!(thd < 0.02, "DBX 160/165 50 Hz sine THD too high: {:.2}%", thd * 100.0);
     }
 }
