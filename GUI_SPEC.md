@@ -318,3 +318,10 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
   - **UI Sans (`Inter`):** etichette minimaliste *Wa / Wabi-Sabi* (`Digital-Vibe`) e *Bauhaus / Rams* (`Creative-Vibe`).
   - **Numerica & Strumentazione (`JetBrains Mono` / `IBM Plex Mono` tabular):** valori dB, Hz, LUFS, fase e scale calibrati di `Mastering-Vibe` (zero jitter orizzontale durante l'aggiornamento valori).
   - **Serigrafia Pannelli (`Archivo` / `Space Grotesk`):** targhette e diciture incise per i telai storici di `Analog-Vibe`.
+
+## 15. FORMATO RACK CHANNEL STRIP (OUTPUT A KNOB) VS MIXER VERTICALE CAMALEONTICO (`GREG_NL_MIXER` / DAW)
+- **Channel Strip & Singoli Moduli (Formato Rack Orizzontale 19" con `Output` a `Knob`):**
+  - Ogni Channel Strip (`greg-73-strip`, `greg_nl_ch` standalone e tutti i futuri `greg-*-strip`) e i singoli moduli che lo compongono hanno un **design rack orizzontale dedicato** fedele all'hardware (`Preamp` -> `EQ` -> `Dinamica` -> `Output`), usando esclusivamente **manopole rotative (`Knob`)** anche per l'Output (nessun fader verticale nei plugin standalone).
+- **Mixer Multi-Canale (`greg_nl_mixer` & Mixer DAW — Strisce Verticali con `ConsoleChannelFader` + Skin Dinamica per Canale):**
+  - Nel mixer ogni canale è reso come striscia verticale (`ChannelColumn`) con **`ConsoleChannelFader` 100 mm** in basso.
+  - **Adattamento Visivo Dinamico per Canale:** cambiando la tipologia/modello di banco su una singola striscia del mixer (es. *ClassATransformer8078*, *VcaConsole4000*, *DiscreteOpAmp2520*, *VintageTubeDeskTG*, *SuperAnalogue9000*), **la singola striscia cambia automaticamente palette, finitura pannello e stile manopole** per riflettere il carattere analogico selezionato su quel canale.

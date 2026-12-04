@@ -359,7 +359,7 @@ task CONSOLE-OUTPUT-NONLINEAR-01 [DONE] — Generare profili non-linearità di u
   2. Integrare i profili in `greg-nl-ch-engine` (MonoEngine rlib) e nel wrapper `greg_nl_ch` (`1..=8ch`) con `Output Drive` pre-stadio non-lineare + trim compensato (esposto come `Knob` nei channel strip standalone e come `ConsoleChannelFader` verticale nel mixer `greg_nl_mixer`).
   Criteri: `cargo test --offline -p core-dsp -p greg-nl-ch-engine -p greg_nl_ch` PASS, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 
-task NL-MIXER-CHANNEL-INTEGRATION-01 — Collegare i 32 canali di greg_nl_mixer a greg-nl-ch-engine + VirtualEarthSummer master [ROSSO — DOPO CONSOLE-OUTPUT-NONLINEAR-01] [Cline]
+task NL-MIXER-CHANNEL-INTEGRATION-01 — Collegare i 32 canali di greg_nl_mixer a greg-nl-ch-engine + VirtualEarthSummer master, con strisce verticali ChannelColumn camaleontiche che cambiano palette e stile manopole al variare del modello banco selezionato [ROSSO — DOPO GUI-PLUGIN-WIRING-03] [Cline]
   File target: plugins/greg_nl_mixer/src/lib.rs, plugins/greg_nl_mixer/Cargo.toml
   Vincolo: f64, zero allocazioni in process(), silenzio 0.0 -> 0.0, diafonia tra strisce adiacenti e bus master con ConsoleOutputColor.
   Criteri: `cargo test --offline -p greg_nl_mixer` PASS, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
@@ -456,3 +456,19 @@ task POST-MONOENGINE-ALIGN-01 — Allineamento post-MonoEngine: plugtec, ToolEng
   5. ToolEngine/ToolGraphNode: infrastruttura già presente in dsp_graph.rs; ms-encoder, ms-decoder, phase passano clap-signal-host.
   Verifica: cargo check --workspace PASS; cargo test (core-dsp, plugin-support, engine crates) PASS; cargo clippy -D warnings (0 warning); cargo build --release PASS; clap-signal-host 18/18 PASS (130 PASS, 0 FAIL).
   Criteri: build release PASS, signal-host 18/18 PASS, clippy 0 warning.
+
+task CORE-ADAA-LUT-01 — Aggiungere primitive di rappresentazione continua leggera in core-dsp: AdaaLut4096 (nonlinear_stages.rs) + ContinuousSampleReader cubico Hermite a 4 punti (resampler_bitdepth.rs) [GIALLO — DOPO GUI] [Cline]
+  File target: core-dsp/src/core_dsp_modules/nonlinear_stages.rs
+  Vincolo: f64, #![forbid(unsafe_code)], zero allocazioni in process(), silenzio esatto 0.0 -> 0.0 (punto centrale allineato), errore < -140 dB rispetto a ln(cosh(x))/tanh(x) analitici.
+  Azioni:
+  1. Implementare `AdaaLut4096` (tabella `f64` da 4096 punti + interpolazione cubica Hermite precalcolata in `initialize()`, punto centrale allineato `0.0 -> 0.0`, errore < -140 dB) e collegarla ai percorsi `ADAA1`/`ADAA2` di `nonlinear_stages.rs` e `console_output_color.rs` affinché i `MonoEngine` la ereditino automaticamente.
+  2. Implementare `ContinuousSampleReader` (interpolatore cubico Hermite/Catmull-Rom a 4 punti in `resampler_bitdepth.rs`) per lettura continua sub-sample su nastro, delay e `SubSampleAutoAlign`.
+  Criteri: `cargo test --offline -p core-dsp` PASS (test precisione < -140 dB e 0.0 -> 0.0), `clippy -D warnings` 0 warning.
+
+task CORE-PHYSICAL-INSTRUMENTS-01 — Implementare modulo fisico strumenti musicali (physical_instruments.rs) accoppiato ad acoustic_space in core-dsp [BIANCO / V2-ARCH — DOPO PDAW] [Cline]
+  File target: core-dsp/src/core_dsp_modules/{physical_instruments.rs, acoustic_space.rs, mod.rs}, core-dsp/src/lib.rs
+  Vincolo: modulo core-dsp puro in f64, #![forbid(unsafe_code)], zero allocazioni heap in process(), silenzio esatto 0.0 -> 0.0, zero marchi registrati.
+  Azioni:
+  1. Implementare i generatori fisici discreti: guida d'onda digitale 1D con dispersione (corde pizzicate/percosse/strofinate e tubi/ance cilindrici-conici), sintesi modale 2D per membrane/piastre/barre e eccitatore non-lineare (plettro, martelletto, arco stick-slip, soffio).
+  2. Modellare il corpo risonante e il pattern di radiazione direzionale 3D dello strumento affinché si accoppi direttamente alle sorgenti 3D di `acoustic_space` (combo strumento fisico + ambiente acustico).
+  Criteri: `cargo test --offline -p core-dsp` PASS, `clippy -D warnings` 0 warning.

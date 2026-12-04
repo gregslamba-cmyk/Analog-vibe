@@ -197,3 +197,8 @@ Per ogni plugin:
 - **`greg-surgical-eq`:** `WashiWhite` (default, spettrometro + curve EQ a tutta larghezza) / `SumiCharcoal`.
 - **`greg-limiter`, `greg_space`, `greg_multiband_rack`:** `KuroganeRaku` / `WashiWhite`.
 - **`greg-ms-encoder`, `greg-ms-decoder`, `greg-phase`, `greg_bay`:** `AizomeIndigo` / `WashiWhite`.
+
+## Formato Rack Channel Strip (Output a Knob) vs Strisce Verticali Camaleontiche nel Mixer
+- **Channel Strip & Singoli Moduli (`greg-73-strip`, `greg_nl_ch` standalone, `greg-*-strip`):** sempre formato **Rack Orizzontale** con design dedicato per modello e **`Output` a `Knob` rotativo** (mai slider verticale).
+- **Mixer Multi-Canale (`greg_nl_mixer` & Mixer DAW):** strisce verticali (`ChannelColumn`) con **`ConsoleChannelFader` 100 mm**; cambiando la tipologia di banco su un canale, **quella singola striscia adatta istantaneamente tema, colori e stile manopole** al modello analogico selezionato.
+
