@@ -187,7 +187,7 @@ task GUI-AUDIT-PRESET-04 — Eliminare layout JSON vuoti o dichiararli esplicita
   3. Documentare una sola fonte di verità per layout GUI.
   Criteri: nessun layout JSON vuoto non referenziato o integrazione effettiva loader negli editor.
 
-task GUI-PLUGIN-73-EMPTY-05 — Implementare GUI vuote di greg-73-gain e greg-73-eq [ROSSO] [Cline]
+task GUI-PLUGIN-73-EMPTY-05 — Implementare GUI vuote di greg-73-gain e greg-73-eq [✅ COMPLETATO — Cline]
   File target: plugins/greg-73-gain/src/lib.rs, plugins/greg-73-eq/src/lib.rs
   Azioni:
   1. Rimuovere builder vuoti `move |_cx| {}` dagli editor.

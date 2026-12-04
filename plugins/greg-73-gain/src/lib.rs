@@ -218,7 +218,23 @@ impl Plugin for GregNeveGain {
         create_greg_editor_with_params(
             "Greg Neve 73 Gain",
             self.telemetry.clone(),
-            move |_cx| {}, move |_cx| {},
+            move |cx| {
+                VStack::new(cx, |cx| {
+                    Label::new(cx, "Version").font_size(10.0).color(Color::rgb(210, 215, 225)).hoverable(false);
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.version);
+                    Label::new(cx, "Bypass").font_size(10.0).color(Color::rgb(210, 215, 225)).hoverable(false);
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.gain_db, KnobSize::Large);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.valve_drive, KnobSize::Large);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.output_level_db, KnobSize::Large);
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Medium);
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling);
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left);
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_right);
+                })
+                .child_space(Pixels(8.0));
+            },
+            move |_cx| {},
             None,
             move |cx| EditorData { params: params_main.clone() }.build(cx),
         )
