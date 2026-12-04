@@ -142,3 +142,8 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
   - **Patina & Invecchiamento (`aging: 0.0..1.0`):** vernice scrostata sui bordi e attorno alle viti con metallo lucido sottostante, **punti/aloni di ruggine ossidata (`#7A3B1E` / `#9C4A24`)** su lamiera/acciaio vissuto, crepe naturali nella fibra del legno (`WalnutWood`/`OakAshWood`), micro-graffi sottili sul vetro dei VU meter (senza coprire l'ago) e aloni di usura attorno ai potenziometri.
   - **Controlli & Valvole:** manopole in Plastica ABS, Bachelite, Alluminio tornito e Ottone (`ClassicChickenHead`, `FlutedConsole`, `BakeliteSkirted`, `DualKnob`, `MiniTrimPot`), fader da banco 100 mm / leve vintage, VU meter balistici con riflesso vetroso e `TubeGlowWindow` (valvole con bagliore ambrato dinamico legato alla saturazione).
 
+
+## Architettura "Plugin del Plugin" & Moduli Componibili (`ChannelStageModule` / `.gstrip.toml`)
+- **Perimetro di applicazione:** I plugin dedicati a singola macchina restano compatti e monolitici nel loro `MonoEngine` (`rlib`), mentre **`greg_nl_ch`**, **`greg_nl_mixer`**, i canali della **DAW** e la suite **`Creative-Vibe`** adottano il modello **"plugin del plugin"** (telaio modulare dove l'utente può scegliere, mescolare e scambiare il carattere dei singoli stadi DSP).
+- **Contratto DSP (`ChannelStageModule` & `ChannelStripProfile`):** Ogni stadio (`Preamp`, `EQ`, `Dinamica`, `Saturazione/OutputColor`) implementa un'interfaccia `f64` real-time safe (`#![forbid(unsafe_code)]`, zero allocazioni sul thread audio, `0.0 -> 0.0`), configurabile tramite profili dichiarativi **`.gstrip.toml` / `.json`** salvabili, versionabili e condivisibili anche da terzi senza ricompilare i binari.
+

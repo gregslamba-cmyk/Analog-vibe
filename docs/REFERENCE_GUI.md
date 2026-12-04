@@ -192,3 +192,8 @@ Per ogni plugin:
 2. Le reference vengono filtrate: solo dettagli mappabili in Vizia, zero marchi nei nomi.
 3. Aggiornamento di `GUI_SPEC.md` sez. 4.5–4.6 con le reference approvate.
 4. Task Cline per il fix GR meter (posizione centrale) e dropdown/EnumSwitch.
+
+## Assegnazione Temi *Wa / Wabi-Sabi* (Plugin Non Storici / Chirurgici / Utility)
+- **`greg-surgical-eq`:** `WashiWhite` (default, spettrometro + curve EQ a tutta larghezza) / `SumiCharcoal`.
+- **`greg-limiter`, `greg_space`, `greg_multiband_rack`:** `KuroganeRaku` / `WashiWhite`.
+- **`greg-ms-encoder`, `greg-ms-decoder`, `greg-phase`, `greg_bay`:** `AizomeIndigo` / `WashiWhite`.

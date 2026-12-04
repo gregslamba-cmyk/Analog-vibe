@@ -101,7 +101,8 @@ task GRAPH-SIDECHAIN-LINK-01 — Implementare sidechain aux e stereo/surround-li
   Vincolo: eseguire subito dopo la chiusura del batch MonoEngine e prima di PDAW. `f64`, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`, isolamento automatico canale `.1 LFE` (mai linkato con L/R).
   Azioni:
   1. Aggiungere nel grafo supporto porte Aux Sidechain (`INPUT_AUX` -> control/key signal per canale con HPF opzionale) e stereo/surround-link (`0..100%` su coppie L/R, Ls/Rs, Lb/Rb).
-  2. Aggiungere almeno 3 `#[test]` regressione (2ch link 100%, sidechain aux, layout 8ch 7.1 con esclusione LFE, silenzio `0.0 -> 0.0`).
+  2. Supportare anche i layout non standard LCR (3.0) e Quad (4.0) in `plugin-support` / `RoutingMatrix`, e documentare in `ARCHITECTURE.md` il diagramma ASCII del flusso sidechain + surround-link (con isolamento `.1 LFE`).
+  3. Aggiungere almeno 3 `#[test]` regressione (2ch link 100%, sidechain aux, layout LCR/Quad/8ch 7.1 con esclusione LFE, silenzio `0.0 -> 0.0`).
   Criteri accettazione: `cargo test --offline -p core-dsp` PASS, `clippy -D warnings` 0 warning.
 
 task PDAW-CORE-INTEGRATION-01 — Chiudere integrazione motore DAW standalone (vedi docs/specs/AI_NATIVE_DAW_ARCHITECTURE.md) sopra MonoEngine rlib, ToolEngine, console_mixer, transport_timeline e greg_plugin_host [NERO / PRIORITÀ ALTA — DOPO GUI & CONSOLE NONLINEAR] [Cline]
@@ -184,7 +185,8 @@ task GUI-CORE-TOOLBAR-03 — Toolbar e telemetria GUI [GIALLO] [Cline]
   Azioni:
   1. Aggiungere A/B compare, Copy/Paste, Save Default, Preset Browser, indicatori livello/GR reali barra superiore.
   2. Collegare controlli a `GregGuiData::params` e `EditorData::params`.
-  3. Test unitari apertura/preset e sincronizzazione parametri.
+  3. Aggiungere Inspector UI lock-free per canale attivo nel pannello `+ ADV` (RMS/Peak, Gain Reduction e fase letti via `AtomicU32` da `GuiTelemetry`, zero `eprintln!` o syscall sul thread audio).
+  4. Test unitari apertura/preset, inspector lock-free e sincronizzazione parametri.
   Criteri: `cargo test --offline -p greg_gui_core` PASS; clippy `-D warnings` PASS.
 
 
@@ -310,7 +312,7 @@ task TAPE-RACK-MACHINES-01 — Estendere greg-tape-engine e il rack UI di greg_t
   Criteri: `cargo test --offline -p greg-tape-engine -p greg_tape`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 task GATE-MIDI-TRIGGER-01 — COMPLETATO — migrazione rlib engine e trigger configurabili MIDI
 
-task GUI-LAYOUT-ARCH-01 — LayoutProvider decentrato + LayoutCtx a primitive vincolate [NERO]
+task GUI-LAYOUT-ARCH-01 — LayoutProvider decentrato + LayoutCtx a primitive vincolate [NERO] [IN CORSO — Cline]
   File target: crates/greg_gui_core/src/{layout_ctx.rs, layout_provider.rs, primitives/*}, plugins/*/src/editor.rs
   Vincolo: il plugin NON accede a Vizia raw. LayoutCtx espone solo primitive (toolbar, channel_column,
            adv_panel, preset_browser, knob [riusando KnobStyle esistente + MiniTrimPot], fader [ConsoleChannelFader, MiniHorizontalSlider, VintageBakeliteLever], meter [AnalogVuMeter balistico, LedPeakMeter, GainReductionMeter, TubeGlowWindow con bagliore legato alla saturazione], SurfaceMaterial con patina aging 0.0..1.0). Pulire i file 0-byte/bak2 e deduplicare gli enum tra knobs.rs e lib.rs. Nessun enum chiuso di layout_id nel core.
@@ -333,7 +335,7 @@ task DOC-README-MONOENGINE-01 — Aggiornare README.md con guida replicabile all
   Vincolo: eseguire dopo la chiusura del batch MonoEngine e GUI-LAYOUT-ARCH-01. Scrivere una sezione chiara, didattica e replicabile con diagramma ASCII, esempio minimale di MonoEngine (`rlib` `1ch` `f64` `#![forbid(unsafe_code)]`, `0.0 -> 0.0`) e collegamento a `MultiChannelGraph` (`1..=8ch` con esclusione `.1 LFE`) e `LayoutProvider`.
   Criteri: README.md aggiornato, allineato a `ARCHITECTURE.md` e `docs/PLUGIN_CATALOG.md`, senza riferimenti obsoleti a `gui_layout.json`.
 
-task CONSOLE-OUTPUT-NONLINEAR-01 — Generare profili non-linearità di uscita per banco e integrarli in greg-nl-ch-engine / greg_nl_ch [ROSSO — DOPO BATCH MONOENGINE & CORE-AUDIT] [Cline]
+task CONSOLE-OUTPUT-NONLINEAR-01 [DONE] — Generare profili non-linearità di uscita per banco e integrarli in greg-nl-ch-engine / greg_nl_ch [ROSSO — DOPO BATCH MONOENGINE & CORE-AUDIT] [Cline]
   File target: core-dsp/src/core_dsp_modules/console_output_color.rs, plugins/greg-nl-ch-engine/, plugins/greg_nl_ch/
   Vincolo: f64, #![forbid(unsafe_code)], zero allocazioni in process(), silenzio 0.0 -> 0.0, zero marchi registrati nei nomi esposti.
   Azioni:
@@ -368,7 +370,7 @@ task GUI-PHOTOREAL-PRIMITIVES-02 — Implementare rendering vettoriale fotoreali
   Azioni:
   1. Valvola termoionica (`TubeGlowWindow`): finestra ovale/grigliata con filamento interno (12AX7/6SN7) la cui luminosità ambrata e alone vetro reagiscono dinamicamente all'energia di saturazione/uscita della telemetria (`GuiTelemetry`).
   2. Patina & Invecchiamento procedurale (`aging: f32` `0.0..1.0` in `draw_surface_material`): aloni di usura attorno ai potenziometri, micro-graffi agli spigoli del pannello, ombre direzionali a 45° e vignettatura calda su `EnamelCrepe`, `BrushedMetal`, `WalnutWood` e `TolexLeather`.
-  3. Rendering distinto per ogni `KnobStyle` + `KnobMaterial` (Plastica ABS opaca, Bachelite lucida/satinata, Alluminio tornito con riflesso conico anisotropo, Ottone invecchiato): `ClassicChickenHead`, `FlutedConsole`, `BakeliteSkirted`, `DualKnob` coassiale, `MiniTrimPot` (trimmer incassato a cacciavite per `ADVANCED`), `ModernRingArc` e `BipolarDetent`.
+  3. Rendering distinto per ogni `KnobStyle` + `KnobMaterial` (Plastica ABS opaca, Bachelite lucida/satinata, Alluminio tornito con riflesso conico anisotropo, Ottone invecchiato): `ClassicChickenHead`, `FlutedConsole`, `BakeliteSkirted`, `DualKnob` coassiale, `MiniTrimPot` (trimmer incassato a cacciavite per `ADVANCED`), `ModernRingArc`, `BipolarDetent` e `ZenMinimalRing` (cerchio vuoto `1.5px` con piccolo cerchio pieno interno vicino al bordo + fader/switch geometrici coordinati per `Theme::ZenMinimal` *WashiWhite* / *SumiCharcoal* / *KuroganeRaku* / *AizomeIndigo`).
   4. Fader fisici (`FaderStyle`): `ConsoleChannelFader` (corsa 100 mm con cappuccio concavo e scala serigrafata), `VintageBakeliteLever` (leva a slitta massiccia anni '60) e `MiniHorizontalSlider`.
   5. `AnalogVuMeter` ad ago con inerzia meccanica balistica (overshoot/smorzamento), scala retroilluminata color crema caldo, vetro riflesso diagonale e LED peak `+3 VU`.
   Criteri: `cargo test --offline -p greg_gui_core` PASS, `clippy --workspace -D warnings` 0 warning, `preview --all` renderizza senza panic.

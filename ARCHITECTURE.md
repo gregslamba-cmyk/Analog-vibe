@@ -900,3 +900,8 @@ All buffer processing remains pure `f64` in the audio thread. Only the final `Vi
 ## Spatial & Reverb Engines (`Mono-to-Stereo` / `Mono-to-Surround` `1..=8 in -> 2..=8 out`)
 - I processori spaziali (riverberi FDN, delay stereo/ping-pong, chorus/dimension, spatializer 3D) usano un `SpatialEngine` (`rlib`, `f64`, zero-alloc, `#![forbid(unsafe_code)]`, `0.0 -> 0.0`) con matrice FDN decorrelata N-in -> M-out.
 - In `plugin-support/src/lib.rs`, `SPATIAL_IO_LAYOUTS` dichiara esplicitamente sia i layout simmetrici (`1->1`, `2->2`, `6->6`, `8->8`) sia i layout asimmetrici **`Mono -> Stereo` (`1 in -> 2 out`)** e **`Mono -> 5.1 / 7.1` (`1 in -> 6/8 out`)**, generando uscite realmente decorrelate (mai semplice copia `L = R`) e rispettando l'isolamento del canale `.1 LFE`.
+
+## Architettura "Plugin del Plugin" & Moduli Componibili (`ChannelStageModule` / `.gstrip.toml`)
+- **Perimetro di applicazione:** I plugin dedicati a singola macchina restano compatti e monolitici nel loro `MonoEngine` (`rlib`), mentre **`greg_nl_ch`**, **`greg_nl_mixer`**, i canali della **DAW** e la suite **`Creative-Vibe`** adottano il modello **"plugin del plugin"** (telaio modulare dove l'utente può scegliere, mescolare e scambiare il carattere dei singoli stadi DSP).
+- **Contratto DSP (`ChannelStageModule` & `ChannelStripProfile`):** Ogni stadio (`Preamp`, `EQ`, `Dinamica`, `Saturazione/OutputColor`) implementa un'interfaccia `f64` real-time safe (`#![forbid(unsafe_code)]`, zero allocazioni sul thread audio, `0.0 -> 0.0`), configurabile tramite profili dichiarativi **`.gstrip.toml` / `.json`** salvabili, versionabili e condivisibili anche da terzi senza ricompilare i binari.
+

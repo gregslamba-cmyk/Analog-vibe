@@ -554,3 +554,8 @@ Task 4: Implementare layout colonne verticali per greg_surgical_eq
 Task 5: Verificare zero marchi registrati in ID, nomi parametri, preset, etichette UI
 Task 6: Compilare e validare con clap-validator-host (2-3 plugin per lotto)
 ```
+
+## Regola Dry/Wet Filtrato & Separazione Hardware Storico vs Estensioni (`MAIN` vs `+ ADV`)
+- **Dry/Wet con Filtri di Pulizia Pre/Post-Effetto:** Ogni processore di saturazione, exciter, low-enhancer, dinamica o modulazione dispone di `Dry/Wet` accompagnato da filtri `HPF` / `LPF` configurabili **in ingresso al ramo wet** (per non eccitare sub-basse o sibilanti indesiderate) oppure **in uscita dal ramo wet** (per ripulire armoniche o code sub-armoniche generate).
+- **Fedeltà Hardware in `MAIN` / Estensioni & Modi Inediti in `+ ADV`:** Sui plugin ispirati a macchine storiche, il pannello `MAIN` espone esclusivamente i controlli e i circuiti dell'hardware reale, mentre `Dry/Wet`, i filtri di pulizia ingresso/uscita e le topologie moderne/inedite senza replica hardware fisica vengono collocati nel cassetto **`+ ADV`** (mentre nei plugin nativamente moderni/ibridi sono direttamente accessibili in `MAIN`).
+

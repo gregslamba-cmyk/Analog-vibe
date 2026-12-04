@@ -348,6 +348,8 @@ impl StripParams {
                     hysteresis: amount * 0.8,
                     bass_weight: 0.0,
                     output_floor_db: -120.0,
+                    output_drive_db: 0.0,
+                    output_trim_db: 0.0,
                 }
             },
         }
