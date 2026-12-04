@@ -46,6 +46,7 @@ members = [
     "plugins/greg_bay",
     "plugins/greg_multiband_rack",
     "plugins/greg-class-a-preamp",
+    "plugins/greg-class-a-preamp-engine",
     "plugins/greg_space",
     "plugins/greg-tape-engine",
     "plugins/greg_tape",

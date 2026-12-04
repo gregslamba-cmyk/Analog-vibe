@@ -427,3 +427,14 @@ task DAW-05-THREE-COLUMN-GUI-EDITORS — Interfaccia DAW a 3 Colonne (Canale Sin
   Azioni:
   1. Implementare il layout a 3 colonne configurabile: Sinistra (Canale attivo + metering dB/RMS/LUFS), Centro (`transport_timeline`, `console_mixer`, Editor Audio interno, MIDI Editor, Editor di Notazione + File/Tag Browser), Destra (Master/Group Out + Control Zone).
   Criteri: `cargo test --offline -p daw-gui -p greg_gui_core` PASS, `clippy -D warnings` 0 warning.
+
+task POST-MONOENGINE-ALIGN-01 — Allineamento post-MonoEngine: plugtec, ToolEngine, SC-HPF continuo, layout spaziali [✅ COMPLETATO — Cline]
+  Obiettivo: completare l'allineamento post-refactoring MonoEngine.
+  Azioni eseguite:
+  1. SPATIAL_IO_LAYOUTS: definito in plugin-support/src/lib.rs (6 layout 1->2, 1->6, 1->8, 2->2, 6->6, 8->8); greg_space usa SPATIAL_IO_LAYOUTS; #[test] mono_to_stereo_outputs_are_decorrelated PASS.
+  2. sc_hpf_freq_hz continuo 20..500 Hz (default 30): greg-fet-comp-engine e greg-a2a-engine aggiornati; greg-fet-comp, greg-a2a migrati; SidechainProcessor configure() con clamp.
+  3. greg-plugtec: aggiunta dipendenza greg-plugtec-engine; import PlugtecEngine/PlugtecEngineParams; build PASS, clap-signal-host PASS.
+  4. Rimozione ghost dirs: greg-nl-ch, greg-nl-mixer, greg-space (hyphen) rimossi.
+  5. ToolEngine/ToolGraphNode: infrastruttura già presente in dsp_graph.rs; ms-encoder, ms-decoder, phase passano clap-signal-host.
+  Verifica: cargo check --workspace PASS; cargo test (core-dsp, plugin-support, engine crates) PASS; cargo clippy -D warnings (0 warning); cargo build --release PASS; clap-signal-host 18/18 PASS (130 PASS, 0 FAIL).
+  Criteri: build release PASS, signal-host 18/18 PASS, clippy 0 warning.

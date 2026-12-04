@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-03 23:56
+Generato automaticamente: 2026-12-04 02:00
 
 
 ================================================================================
@@ -281,8 +281,10 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] `preset_browser.rs` — `PresetBrowser` skeletale (5 swatch `GuiTheme`).
 - [x] `lib.rs` — moduli pubblici + re-export.
 - [x] `examples/preview.rs` — minima, stampa 5 temi + palette + widget list. Compila ed esegue.
-- [x] `greg-class-a-preamp` — plugin completato con `Oversampling` 1x/2x/4x/8x, `DiscretePreamp`, `PanicProtection`, `GuiTelemetry`, tema `ConsoleSage` + `SurfaceMaterial::BrushedMetal`. `cargo build --offline --release -p greg-class-a-preamp` → PASS. `cargo clippy -p greg-class-a-preamp --all-targets -- -D warnings` → 0 warning. `clap-signal-host` su `libgreg_class_a_preamp.so` → **26/26 PASS**.
+- [x] `greg-class-a-preamp` — migrato a `greg-class-a-preamp-engine::ClassAPreampEngine` per canale attivo (`engines: [ClassAPreampEngine; MAX_AUDIO_CHANNELS]`, `initialize()` chiama `engine.configure()`/`engine.initialize()` per canale e fallisce se `Err`; `process()` delega a `engine.process()` per campione con mix/invert/bypass gestiti dal wrapper; latenza dichiarata `set_latency_samples` fuori `process()`: X1=0, X2=15, X4=22, X8=25). `DiscretePreamp`, `PanicProtection` e DSP inline rimossi; tema `ConsoleSage` + `SurfaceMaterial::BrushedMetal` mantenuto. `cargo build --offline --release -p greg-class-a-preamp` → PASS. `cargo clippy -p greg-class-a-preamp --all-targets -- -D warnings` → 0 warning. `cargo test --offline -p greg-class-a-preamp-engine` → 5 PASS. `clap-signal-host` su `libgreg_class_a_preamp.so` → PASS.
 ## CL1B Tube Optical Compressor — In corso (CL1B-01) — Design and implementation pending.- [x] **REFAC-MONOENGINE-A3A-01 — Estrarre rlib `greg-a3a-engine` e collegarlo a wrapper `greg-a3a` [COMPLETATO]. Creato crate rlib `greg-a3a-engine` con A3aEngine (cella OptoCell, sidechain HPF, detector surround-aware), wrapper migrato: optical_cells/sidechains sostituiti con engines `[A3aEngine<f64>; MAX_AUDIO_CHANNELS]`, `initialize()` chiama `configure()` poi `initialize()`, fallisce se `Err`. Test regressione 7 PASS, clippy 0 warning, build release PASS, `clap-signal-host` 18/18 PASS su `libgreg_a3a.so`. Task REFAC-REMAINING-ENGINES-06 [COMPLETATO], plugin installati in `~/.clap/Analog-vibe/`.
+
+- **POST-MONOENGINE-ALIGN-01 — ✅ COMPLETATO (2026-12-04 — Cline):** Allineamento post-MonoEngine completato. SPATIAL_IO_LAYOUTS (6 layout) definito in plugin-support/src/lib.rs con #[test] mono_to_stereo_outputs_are_decorrelated PASS; greg_space usa SPATIAL_IO_LAYOUTS. sc_hpf_freq_hz continuo 20..500 Hz (default 30) in greg-fet-comp-engine e greg-a2a-engine; greg-fet-comp e greg-a2a migrati. greg-plugtec: dipendenza greg-plugtec-engine aggiunta, import PlugtecEngine/PlugtecEngineParams, build PASS, clap-signal-host PASS. Ghost dirs (greg-nl-ch, greg-nl-mixer, greg-space hyphen) rimossi. ToolEngine/ToolGraphNode infrastruttura presente in dsp_graph.rs; ms-encoder, ms-decoder, phase passano clap-signal-host. Verifiche: cargo check --workspace PASS; cargo test (core-dsp, plugin-support, engine crates) PASS; cargo clippy -D warnings (0 warning); cargo build --release PASS; clap-signal-host 18/18 PASS (130 PASS, 0 FAIL).
 
 ================================================================================
 ## FILE: ROADMAP.md
@@ -732,6 +734,17 @@ task DAW-05-THREE-COLUMN-GUI-EDITORS — Interfaccia DAW a 3 Colonne (Canale Sin
   Azioni:
   1. Implementare il layout a 3 colonne configurabile: Sinistra (Canale attivo + metering dB/RMS/LUFS), Centro (`transport_timeline`, `console_mixer`, Editor Audio interno, MIDI Editor, Editor di Notazione + File/Tag Browser), Destra (Master/Group Out + Control Zone).
   Criteri: `cargo test --offline -p daw-gui -p greg_gui_core` PASS, `clippy -D warnings` 0 warning.
+
+task POST-MONOENGINE-ALIGN-01 — Allineamento post-MonoEngine: plugtec, ToolEngine, SC-HPF continuo, layout spaziali [✅ COMPLETATO — Cline]
+  Obiettivo: completare l'allineamento post-refactoring MonoEngine.
+  Azioni eseguite:
+  1. SPATIAL_IO_LAYOUTS: definito in plugin-support/src/lib.rs (6 layout 1->2, 1->6, 1->8, 2->2, 6->6, 8->8); greg_space usa SPATIAL_IO_LAYOUTS; #[test] mono_to_stereo_outputs_are_decorrelated PASS.
+  2. sc_hpf_freq_hz continuo 20..500 Hz (default 30): greg-fet-comp-engine e greg-a2a-engine aggiornati; greg-fet-comp, greg-a2a migrati; SidechainProcessor configure() con clamp.
+  3. greg-plugtec: aggiunta dipendenza greg-plugtec-engine; import PlugtecEngine/PlugtecEngineParams; build PASS, clap-signal-host PASS.
+  4. Rimozione ghost dirs: greg-nl-ch, greg-nl-mixer, greg-space (hyphen) rimossi.
+  5. ToolEngine/ToolGraphNode: infrastruttura già presente in dsp_graph.rs; ms-encoder, ms-decoder, phase passano clap-signal-host.
+  Verifica: cargo check --workspace PASS; cargo test (core-dsp, plugin-support, engine crates) PASS; cargo clippy -D warnings (0 warning); cargo build --release PASS; clap-signal-host 18/18 PASS (130 PASS, 0 FAIL).
+  Criteri: build release PASS, signal-host 18/18 PASS, clippy 0 warning.
 
 ================================================================================
 ## FILE: GUI_SPEC.md
@@ -2443,6 +2456,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [ ] **v1.0:** Eseguire packaging multi-formato (`scripts/package_all_formats.sh` → CLAP, VST3, LV2, AUv2)
 - [x] **Installazione & Validazione:** 18 plugin `.clap` installati in `~/.clap/Analog-vibe/` e verificati `clap-signal-host` 18/18 PASS
 - [x] **GREGBAY-UI-WIRE-03:** Integrazione `PatchCanvasView` nell'editor `greg_bay` con selettori 4-slot, mapping preset ↔ cavi, `std::panic::catch_unwind` in GUI, zero alloc audio, `clap-signal-host` PASS
+- [x] **REFAC-CLASS-A-PREAMP-ENGINE-01 — ✅ COMPLETATO (Cline):** Wrapper `greg-class-a-preamp` migrato a `greg-class-a-preamp-engine::ClassAPreampEngine` per canale attivo (`engines: [ClassAPreampEngine; MAX_AUDIO_CHANNELS]`, `initialize()` chiama `engine.configure()`/`engine.initialize()` per canale e fallisce se `Err`; `process()` delega a `engine.process()` con mix/invert/bypass gestiti dal wrapper; latenza dichiarata fuori `process()`: X1=0, X2=15, X4=22, X8=25). `DiscretePreamp`, `PanicProtection` e DSP inline rimossi. `cargo test --offline -p greg-class-a-preamp-engine` → 5 PASS; `cargo clippy --offline -p greg-class-a-preamp --all-targets -- -D warnings` → 0 warning; `cargo build --offline --release -p greg-class-a-preamp` PASS; `clap-signal-host` PASS su `libgreg_class_a_preamp.so`.
 - [x] **GUI-AUDIT-PRESET-04:** File `gui_layout.json` vuoti in `greg-nl-mixer`, `greg-nl-ch`, `greg-space` eliminati (erano non referenziati dagli editor, layout vuoti `elements: []`)
 - [ ] **Infrastruttura Agenti (Docker Pool):**
   - [ ] Creare `infra/agents/docker-compose.yml` con i 3 agenti + sandbox (limiti risorse).
@@ -2472,6 +2486,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 ### CL1B Tube Optical Compressor (greg_cl1b) — Design and implement with tube input stage, OptoCell, program-dependent attack/release, ratios 2:1/3:1/4:1/5:1/10:1/∞:1, threshold, tube drive bias, oversampling 2x/4x/8x, sidechain HPF 60-300 Hz, GR and Out meters, zero-alloc f64, silence policy 0.0 in → 0.0 out, no trademarks, pass clap-signal-host validation.
 - REFAC-PLUGTEC-ENGINE-04 ✅ COMPLETATO (Cline): greg-plugtec-engine rlib migrazione e clap-signal-host 18/18 PASS.- [x] **REFAC-MONOENGINE-A3A-01 — ✅ COMPLETATO — Cline:** Creata crate rlib `greg-a3a-engine` con `A3aEngine<f64>` (OptoCell, sidechain HPF, detector surround-aware, `sc_hpf_freq_hz` continuo 20..500 Hz). Wrapper `greg-a3a` collegato a engine: `engine: A3aEngine` nel `GregA3a`, `initialize()` costruisce `A3aEngineParams` (peak_reduction da param, mode da enum, sc_hpf_freq_hz clamped 20..500) e chiama `engine.configure()` + `engine.initialize()`, fallisce se `configure()` restituisce `Err`. Test regressione 7 PASS, clippy 0 warning, build release PASS, `clap-signal-host` PASS su `libgreg_a3a.so`. Task `REFAC-REMAINING-ENGINES-06` — **✅ COMPLETATO (Cline):** greg-surgical-eq-engine rlib CREATO e wrapper `greg-surgical-eq` migrato: `engines: [SurgicalEqEngine; MAX_AUDIO_CHANNELS]`, `initialize()` chiama `engine.configure()`/`engine.initialize()` e fallisce esplicitamente se `configure()` restituisce `Err`. Test regressione 4 PASS, clippy 0 warning, build release PASS, `clap-signal-host` PASS su `libgreg_surgical_eq.so`.
 - [x] **REFAC-NL-CH-ENGINE-01 — ✅ COMPLETATO (Cline 2026-12-03):** Creata crate rlib `greg-nl-ch-engine` con `NlChEngine` (MonoEngine 1ch, `#![forbid(unsafe_code)]`, `f64` interno, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`). Include 4 modelli console, EQ 3 bande, preamp transformer, drive saturato, output trim, bypass click-free. `configure()` valida range; `initialize()` chiama `configure()` e fallisce se `Err`. Test 9 PASS, clippy 0 warning, build release PASS, `clap-signal-host` PASS su `libgreg_nl_ch.so`. Wrapper `greg_nl_ch` non ancora migrato (prossimo turno).
+- [x] **POST-MONOENGINE-ALIGN-01 — ✅ COMPLETATO (2026-12-04 — Cline):** SPATIAL_IO_LAYOUTS (6 layout) in plugin-support/src/lib.rs con #[test] mono_to_stereo_outputs_are_decorrelated PASS; greg_space usa SPATIAL_IO_LAYOUTS. sc_hpf_freq_hz continuo 20..500 Hz (default 30) in greg-fet-comp-engine e greg-a2a-engine; greg-fet-comp e greg-a2a migrati. greg-plugtec: dipendenza greg-plugtec-engine aggiunta, import PlugtecEngine/PlugtecEngineParams, build PASS, clap-signal-host PASS. Ghost dirs (greg-nl-ch, greg-nl-mixer, greg-space hyphen) rimossi. ToolEngine/ToolGraphNode infrastruttura presente in dsp_graph.rs; ms-encoder, ms-decoder, phase passano clap-signal-host. Verifiche: cargo check --workspace PASS; cargo test PASS; clippy -D warnings 0 warning; build release PASS; clap-signal-host 18/18 PASS (130 PASS, 0 FAIL).
 
 ================================================================================
 ## FILE: core-dsp/TODO.md

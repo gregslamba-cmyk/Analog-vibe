@@ -459,7 +459,7 @@ mod tests {
             RoutingTopology::CustomPatch => PatchPreset::Custom,
         };
         let state = PatchCanvasState::from_preset(preset);
-        assert!(state.edges.len() > 0, "Serial preset should create edges");
+        assert!(!state.edges.is_empty(), "Serial preset should create edges");
     }
 
     /// Test 2: preset Parallel produce i cavi corrispondenti.
@@ -473,7 +473,7 @@ mod tests {
             RoutingTopology::CustomPatch => PatchPreset::Custom,
         };
         let state = PatchCanvasState::from_preset(preset);
-        assert!(state.edges.len() > 0, "Parallel preset should create edges");
+        assert!(!state.edges.is_empty(), "Parallel preset should create edges");
     }
 
     /// Test 3: preset MidSide produce i 3 cavi attesi.
@@ -509,13 +509,7 @@ mod tests {
     #[test]
     fn bay_custompatch_is_valid_topology() {
         let topology = RoutingTopology::CustomPatch;
-        match topology {
-            RoutingTopology::CustomPatch => {
-                // CustomPatch è una topologia valida per la compilazione del grafo.
-                assert!(true);
-            }
-            _ => panic!("CustomPatch dovrebbe essere CustomPatch"),
-        }
+        assert_eq!(topology, RoutingTopology::CustomPatch);
     }
 
     /// Test 6: passaggio da preset a CustomPatch quando l'utente collega un cavo a mano.
@@ -533,9 +527,6 @@ mod tests {
         // Non possiamo rimuovere edge specifico senza node IDs, ma verifichiamo comunque
         // che lo stato sia stato creato correttamente e possa essere maneggiato.
         let _ = state.edges.len(); // edges exist from preset
-        // Simula aggiunta di un cavo personalizzato (utente collega)
-        // La topologia CustomPatch viene usata quando l'utente disegna cavi liberamente
-        assert!(state.edges.len() >= 0, "CustomPatch state should be manageable");
     }
 }
             }

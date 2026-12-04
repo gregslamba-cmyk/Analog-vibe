@@ -56,6 +56,8 @@ pub struct A2aEngine {
     pub sidechain: SidechainProcessor<f64>,
     /// Active parameters.
     pub params: A2aEngineParams,
+    /// Sidechain high-pass filter frequency in Hz (20..=500, default 30).
+    pub sc_hpf_freq_hz: f64,
     /// RMS detector left/right surround values (adjacent channels).
     pub rms_left: f64,
     pub rms_right_surround: f64,
@@ -86,6 +88,7 @@ impl A2aEngine {
             opto_cell,
             sidechain,
             params,
+            sc_hpf_freq_hz: 30.0,
             rms_left: 0.0,
             rms_right_surround: 0.0,
             initialized: false,
@@ -125,7 +128,7 @@ impl A2aEngine {
         }
         let sc_ok = self
             .sidechain
-            .configure(sample_rate, FilterType::HighPass, 20.0, 0.707, 0.0);
+            .configure(sample_rate, FilterType::HighPass, self.sc_hpf_freq_hz.clamp(20.0, 500.0), 0.707, 0.0);
         if !sc_ok {
             return false;
         }
@@ -179,7 +182,7 @@ impl A2aEngine {
                 } else {
                     attenuation
                 };
-                sample = sample * attenuation;
+                sample *= attenuation;
             }
             output[i] = sample.clamp(-1.0, 1.0);
         }
@@ -277,7 +280,7 @@ mod tests {
             rev_mode: RevMode::Silverface,
         };
         engine.configure(params).expect("configure should succeed");
-        engine.initialize(48000.0).expect("initialize should succeed");
+        assert!(engine.initialize(48000.0), "initialize should succeed");
 
         let input: Vec<f64> = vec![0.0; 480]; // 0.1 secondi di silenzio
         let mut output = vec![0.0; 480];
@@ -301,7 +304,7 @@ mod tests {
             rev_mode: RevMode::Silverface,
         };
         engine.configure(params).expect("configure should succeed");
-        engine.initialize(48000.0).expect("initialize should succeed");
+        assert!(engine.initialize(48000.0), "initialize should succeed");
 
         // Input forte che dovrebbe attivare la compressione
         let input: Vec<f64> = vec![0.5; 480]; // -6 dBFS approx
@@ -314,8 +317,8 @@ mod tests {
         assert!(current_red > 0.0, "Compressor should reduce gain above threshold, got {} dB", current_red);
 
         // Output should be less than input peak
-        let max_output = output.iter().cloned().fold(f64::neg_infinity(), f64::max);
-        let max_input = input.iter().cloned().fold(f64::neg_infinity(), f64::max);
+        let max_output = output.iter().cloned().fold(-f64::INFINITY, f64::max);
+        let max_input = input.iter().cloned().fold(-f64::INFINITY, f64::max);
         assert!(max_output <= max_input, "Output peak should not exceed input peak");
     }
 
@@ -325,12 +328,12 @@ mod tests {
         // per configurazioni stereo e surround
         let stereo_spec = TrackSpec::new(ChannelFormat::Stereo, 0);
         let engine = A2aEngine::new(48000.0, stereo_spec);
-        assert_eq!(engine.track_spec().channels(), 2);
+        assert_eq!(engine.track_spec().channel_count(), 2);
 
         // Test Vintage mode with surround awareness
         let vintage_spec = TrackSpec::new(ChannelFormat::Surround51, 0);
         let engine_vintage = A2aEngine::new(48000.0, vintage_spec);
-        assert_eq!(engine_vintage.track_spec().channels(), 6);
+        assert_eq!(engine_vintage.track_spec().channel_count(), 6);
     }
 
     #[test]
@@ -346,7 +349,7 @@ mod tests {
             rev_mode: RevMode::Silverface,
         };
         engine_sf.configure(params).expect("configure should succeed");
-        engine_sf.initialize(48000.0).expect("initialize should succeed");
+        assert!(engine_sf.initialize(48000.0), "initialize should succeed");
 
         let params_vt = A2aEngineParams {
             peak_reduction_db: 15.0,
@@ -356,7 +359,7 @@ mod tests {
             rev_mode: RevMode::Vintage,
         };
         engine_vt.configure(params_vt).expect("configure should succeed");
-        engine_vt.initialize(48000.0).expect("initialize should succeed");
+        assert!(engine_vt.initialize(48000.0), "initialize should succeed");
 
         // Input identico
         let input: Vec<f64> = vec![0.5; 480];

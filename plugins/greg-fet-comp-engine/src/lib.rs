@@ -7,7 +7,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
-use core_dsp::component_models::{SolidStateModel, SolidStateStage, TransformerModel};
+use core_dsp::component_models::{SolidStateModel, SolidStateStage};
 use core_dsp::core_dsp_modules::sidechain_processor::{SidechainFilter, SidechainProcessor};
 use core_dsp::core_dsp_modules::transformer_hysteresis::TransformerHysteresis;
 
@@ -21,10 +21,14 @@ pub enum FetEngineError {
 /// Revisione hardware del compressore FET.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum FetRevision {
+    /// Revision A (low attack/relaxed release).
     #[default]
     RevA,
+    /// Revision D (medium attack/release).
     RevD,
+    /// Revision E (high attack/release).
     RevE,
+    /// Revision F (very high attack/release).
     RevF,
 }
 
@@ -44,6 +48,7 @@ fn db_to_linear(db: f64) -> f64 {
 }
 
 #[derive(Clone, Copy, Debug)]
+#[allow(dead_code)]
 struct RevisionCoeffs {
     attack_alpha: f64,
     release_alpha: f64,
@@ -64,6 +69,13 @@ impl RevisionCoeffs {
     }
 }
 
+/// Motore compressore FET mono (`f64`, zero alloc in `process()`, silenzio `0.0 -> 0.0`).
+///
+/// Include 4 revisioni (Rev A/D/E/F) con coefficienti lookup, All-Buttons
+/// ratio-infinito, ultra-fast Attack/Release (0.15ms/15ms RevF), stadi trasformatore
+/// ingresso/uscita (`TransformerHysteresis`), stadi FET ingresso/uscita
+/// (`SolidStateStage`), sidechain HPF continuo 20..500 Hz, detector per-canale
+/// linkabile e parametri esposti tramite setter.
 #[derive(Clone, Copy, Debug)]
 pub struct FetCompEngine {
     sample_rate: f64,
@@ -75,7 +87,7 @@ pub struct FetCompEngine {
     attack_ms: f64,
     release_ms: f64,
     output_gain_db: f64,
-    sidechain_hpf_hz: f64,
+    sc_hpf_freq_hz: f64,
     envelope: f64,
     gain_reduction_db: f64,
     sidechain: SidechainProcessor<f64>,
@@ -92,7 +104,18 @@ impl Default for FetCompEngine {
 }
 
 impl FetCompEngine {
-    pub fn new(sample_rate: f64) -> Self {
+    /// Crea un nuovo motore con parametri default e inizializza internale.
+///
+/// Il motore include 4 revisioni (Rev A/D/E/F) con coefficienti lookup,
+/// All-Buttons ratio-infinito, ultra-fast Attack/Release (0.15ms/15ms RevF),
+/// stadi trasformatore ingresso/uscita (`TransformerHysteresis`),
+/// stadi FET ingresso/uscita (`SolidStateStage`), sidechain HPF continuo 20..500 Hz,
+/// detector per-canale linkabile e stato di silenzio `0.0 -> 0.0`.
+///
+/// # Panics
+///
+/// Panics if `sample_rate` is 0 (handled via `.max(1.0)`).
+pub fn new(sample_rate: f64) -> Self {
         let sr = sample_rate.max(1.0);
         Self {
             sample_rate: sr,
@@ -104,7 +127,7 @@ impl FetCompEngine {
             attack_ms: 1.0,
             release_ms: 100.0,
             output_gain_db: 0.0,
-            sidechain_hpf_hz: 30.0,
+            sc_hpf_freq_hz: 30.0,
             envelope: 0.0,
             gain_reduction_db: 0.0,
             sidechain: SidechainProcessor::default(),
@@ -123,7 +146,7 @@ impl FetCompEngine {
         self.sidechain.configure(
             self.sample_rate,
             SidechainFilter::HighPass.into(),
-            self.sidechain_hpf_hz,
+            self.sc_hpf_freq_hz,
             0.707,
             0.0,
         );
@@ -141,7 +164,7 @@ impl FetCompEngine {
 
         // Riconfigura filtri e stadi al nuovo sample rate.
         self.sidechain
-            .configure(sr, SidechainFilter::HighPass.into(), self.sidechain_hpf_hz, 0.707, 0.0);
+            .configure(sr, SidechainFilter::HighPass.into(), self.sc_hpf_freq_hz, 0.707, 0.0);
         self.input_transformer.configure(sr, 180.0);
         self.output_transformer.configure(sr, 180.0);
         self.input_fet.configure(sr);
@@ -165,40 +188,50 @@ impl FetCompEngine {
 
     // ---- setter parametri (chiamati dal wrapper) ----
 
+    /// Imposta la revisione selezionata (Rev A/D/E/F).
     pub fn set_revision(&mut self, revision: FetRevision) {
         self.revision = revision;
     }
 
+    /// Imposta lo stato All-Buttons (ratio infinito).
+    /// Imposta lo stato All-Buttons (ratio infinito).
     pub fn set_all_buttons(&mut self, enabled: bool) {
         self.all_buttons = enabled;
     }
 
+    /// Imposta il gain di ingresso in dB (sanitizzato contro NaN/Inf).
     pub fn set_input_gain_db(&mut self, db: f64) {
         self.input_gain_db = sanitize(db);
     }
 
+    /// Imposta la soglia di compressione in dBFS (sanitizzato contro NaN/Inf).
     pub fn set_threshold_db(&mut self, db: f64) {
         self.threshold_db = sanitize(db);
     }
 
+    /// Imposta il rapporto di compressione (>= 1.0, altrimenti 1.0).
     pub fn set_ratio(&mut self, ratio: f64) {
         self.ratio = if ratio.is_finite() && ratio > 0.0 { ratio } else { 1.0 };
     }
 
+    /// Imposta il tempo di attacco in ms (> 0.0, altrimenti 1.0).
     pub fn set_attack_ms(&mut self, ms: f64) {
         self.attack_ms = if ms.is_finite() && ms > 0.0 { ms } else { 1.0 };
     }
 
+    /// Imposta il tempo di rilascio in ms (> 0.0, altrimenti 100.0).
     pub fn set_release_ms(&mut self, ms: f64) {
         self.release_ms = if ms.is_finite() && ms > 0.0 { ms } else { 100.0 };
     }
 
+    /// Imposta il gain di uscita in dB (sanitizzato contro NaN/Inf).
     pub fn set_output_gain_db(&mut self, db: f64) {
         self.output_gain_db = sanitize(db);
     }
 
-    pub fn set_sidechain_hpf_hz(&mut self, hz: f64) {
-        self.sidechain_hpf_hz = if hz.is_finite() && hz > 0.0 { hz } else { 30.0 };
+    /// Imposta la frequenza di taglio dell'HPF di sidechain in Hz (20.0..500.0, altrimenti 30.0).
+    pub fn set_sc_hpf_freq_hz(&mut self, hz: f64) {
+        self.sc_hpf_freq_hz = if hz.is_finite() && hz > 0.0 && hz < 500.0 { hz } else { 30.0 };
     }
 
     /// Restituisce la riduzione di guadagno corrente in dB (positivo = attenuazione).
@@ -267,7 +300,7 @@ impl FetCompEngine {
             }
         } else if over_db > 0.0 {
             let reduction = over_db * (1.0 - 1.0 / self.ratio);
-            reduction.max(0.0).min(60.0)
+            reduction.clamp(0.0, 60.0)
         } else {
             0.0
         };

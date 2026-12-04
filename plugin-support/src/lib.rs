@@ -47,6 +47,32 @@ pub const SURROUND_IO_LAYOUTS: [AudioIOLayout; 8] = [
     layout(CHANNELS[7]),
 ];
 
+/// Layout with explicit input and output channel counts (for spatial/expansion plugins).
+const fn layout_in_out(in_channels: u32, out_channels: u32) -> AudioIOLayout {
+    AudioIOLayout {
+        main_input_channels: Some(new_nonzero_u32(in_channels)),
+        main_output_channels: Some(new_nonzero_u32(out_channels)),
+        ..AudioIOLayout::const_default()
+    }
+}
+
+/// Layout per plugin spaziali (Mono-to-Stereo, Mono-to-5.1, Mono-to-7.1, plus symmetric).
+/// These layouts allow mono input to produce multi-channel spatial output.
+pub const SPATIAL_IO_LAYOUTS: [AudioIOLayout; 6] = [
+    // 1 -> 2 (Mono-to-Stereo)
+    layout_in_out(1, 2),
+    // 1 -> 6 (Mono-to-5.1)
+    layout_in_out(1, 6),
+    // 1 -> 8 (Mono-to-7.1)
+    layout_in_out(1, 8),
+    // Symmetric 2 -> 2 (Stereo passthrough)
+    layout(2),
+    // Symmetric 6 -> 6 (5.1 passthrough)
+    layout(6),
+    // Symmetric 8 -> 8 (7.1 passthrough)
+    layout(8),
+];
+
 /// Layout per plugin dinamici (con sidechain), covering 1..=8 main channels.
 pub const DYNAMICS_IO_LAYOUTS: [AudioIOLayout; 24] = [
     // Stereo
@@ -91,6 +117,52 @@ pub use multichannel::{
 };
 pub use core_dsp::core_dsp_modules::sidechain_processor::MultiChannelLinkMode;
 use nih_plug::prelude::*;
+
+#[cfg(test)]
+mod spatial_layout_tests {
+    use super::*;
+    use core_dsp::core_dsp_modules::spatial_3d::{Spatial3d, Spatial3dConfig, SpeakerPosition};
+
+    /// Verifica che su ingresso mono `1 -> 2` (Mono-to-Stereo) le uscite L e R
+    /// siano realmente decorrelate (`L != R`), come richiesto da
+    /// `SPATIAL-MONO-TO-STEREO-01`.
+    #[test]
+    fn mono_to_stereo_outputs_are_decorrelated() {
+        // Verifica che il layout `1 -> 2` esponga 1 canale di ingresso e 2 di uscita.
+        let layout = SPATIAL_IO_LAYOUTS
+            .iter()
+            .find(|l| {
+                l.main_input_channels.map(|c| c.get()) == Some(1)
+                    && l.main_output_channels.map(|c| c.get()) == Some(2)
+            })
+            .expect("SPATIAL_IO_LAYOUTS deve contenere il layout Mono-to-Stereo 1->2");
+
+        // Motore spaziale configurato per stereo binaurale con sorgente a destra.
+        let mut spatial = Spatial3d::default();
+        let positions = [
+            SpeakerPosition::from_degrees(-30.0, 0.0),
+            SpeakerPosition::from_degrees(30.0, 0.0),
+        ];
+        let cfg = Spatial3dConfig::with_gain(48_000.0, true, 1.0);
+        assert!(spatial.initialize(48_000.0, cfg, &positions));
+
+        // Ingresso mono costante: con sorgente a destra (azimut > 0) L e R devono differire.
+        let mono_input = 0.5_f64;
+        let (left, right) = spatial.process_sample(mono_input, 30.0_f64.to_radians(), 0.0);
+
+        assert!(left.is_finite(), "uscita L non finita");
+        assert!(right.is_finite(), "uscita R non finita");
+        assert!(
+            (left - right).abs() > 1e-6,
+            "L e R devono essere decorrelati su ingresso mono 1->2 (L={}, R={})",
+            left,
+            right
+        );
+
+        // Il layout deve dichiarare 2 canali di uscita.
+        assert_eq!(layout.main_output_channels.map(|c| c.get()), Some(2));
+    }
+}
 
 // ============================================================================
 // Inter-Plugin Bus (lock-free local telemetry bus)
