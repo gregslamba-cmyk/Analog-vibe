@@ -9,7 +9,7 @@ const CHANNELS: [u32; 8] = [2, 1, 3, 4, 5, 6, 7, 8];
 
 const MONO_SIDECHAIN: [std::num::NonZeroU32; 1] = [new_nonzero_u32(1)];
 const STEREO_SIDECHAIN: [std::num::NonZeroU32; 1] = [new_nonzero_u32(2)];
-const SIDECHAIN_NAME: &[&str] = &["Sidechain"];
+const SIDECHAIN_NAME: &[&str] = &["Sidechain In"];
 
 const fn layout(channels: u32) -> AudioIOLayout {
     AudioIOLayout {

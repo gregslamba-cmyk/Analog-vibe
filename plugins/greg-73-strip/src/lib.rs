@@ -320,12 +320,14 @@ impl Plugin for Greg73Strip {
                 }
             }
             let to_linear = |value: f64| value as f32;
+            let gr = graph.gain_reduction_db();
             telemetry
                 .num_channels
                 .store(channels as u32, std::sync::atomic::Ordering::Relaxed);
             telemetry.push_in_peak(0, to_linear(input_peak));
             telemetry.push_out_peak(0, to_linear(output_peak));
-            telemetry.set_gr_and_phase(0.0, 1.0);
+            // Telemetry expects negative dB for gain reduction meter!
+            telemetry.set_gr_and_phase(-gr.abs() as f32, 1.0);
         });
         if matches!(result, ProtectionResult::Tripped) {
             for channel in buffer.as_slice() {

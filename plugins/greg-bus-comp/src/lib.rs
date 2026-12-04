@@ -661,15 +661,12 @@ impl Plugin for GregBusComp {
                     );
                 }
                 if stereo_link && channel_count >= 2 {
-                    // Link all active channels: find max key across all channels
-                    let mut max_key = 0.0_f32;
-                    for &k in &keys[0..channel_count] {
-                        if k > max_key {
-                            max_key = k;
-                        }
-                    }
+                    // Link via somma energetica RMS (stereo widening)
+                    let n = channel_count as f32;
+                    let sum_sq: f32 = keys[0..channel_count].iter().map(|k| k * k).sum();
+                    let rms_key = (sum_sq / n).sqrt();
                     for key in keys.iter_mut().take(channel_count) {
-                        *key = max_key;
+                        *key = rms_key;
                     }
                 }
 

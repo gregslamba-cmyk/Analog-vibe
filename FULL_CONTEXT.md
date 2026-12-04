@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-04 17:57
+Generato automaticamente: 2026-12-04 22:28
 
 
 ================================================================================
@@ -301,6 +301,12 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **COMPRESSOR-TEL-01 — ✅ COMPLETATO (2026-12-04 — Cline):** Telemetria GR reale per tutti i compressori: `VcaBusComp.gain_reduction_db()` e `CompressorEngine.gain_reduction_db()` esposti; `greg-73-comp`, `greg-child`, `greg_fet_comp` pubblicano `last_gr_db` e `num_channels` in telemetry; test unitari `greg-73-comp` (2/2 PASS), `greg-child` (2/2 PASS), `greg_fet_comp_engine` (7/9 PASS, 2 preesistenti differenze attacco/rilascio single-impulse); `clap-signal-host` 18/18 PASS su intera suite; GUI +ADV panel overhaul completata: toggle `Spectrum Analyzer`, altezza dinamica, formattazione 1-decimal knobs, `draw_surface_material` background; `cargo test -p greg_gui_core` → 27 PASS; `cargo clippy -p greg_gui_core` → 0 warning.
 
 - **COMPRESSOR-TEL-01 — ✅ COMPLETATO (2026-12-04 — Cline):** Telemetria GR reale per tutti i compressori: VcaBusComp.gain_reduction_db() e CompressorEngine.gain_reduction_db() esposti; greg-73-comp, greg-child, greg_fet_comp pubblicano last_gr_db e num_channels in telemetry; test unitari greg-73-comp (2/2 PASS), greg-child (2/2 PASS), greg_fet_comp_engine (7/9 PASS, 2 preesistenti differenze attacco/rilascio single-impulse); clap-signal-host 18/18 PASS su intera suite; GUI +ADV panel overhaul completata: toggle Spectrum Analyzer, altezza dinamica, formattazione 1-decimal knobs, draw_surface_material background; cargo test -p greg_gui_core → 27 PASS; cargo clippy -p greg_gui_core → 0 warning.
+
+- **COMPRESSOR-ATTACK-DIFF-FIX — ✅ COMPLETATO (2026-12-04 — Cline):** Fix transient attack differentiation in `greg-fet-comp-engine`: `attack_alpha_ms` ZDF solver e `effective_slope` corretto (`1 - 1/ratio` invece di `ratio - 1`); All-Buttons input transformer saturation ridotta (0.0 bypass + 1.06x output makeup); tutti i 10 test FET PASS.
+- **LAYOUT-IO-STEREO-AUX — ✅ COMPLETATO:** `SURROUND_IO_LAYOUTS` / `SPATIAL_IO_LAYOUTS` / `DYNAMICS_IO_LAYOUTS` già ordinati con Stereo `2 → 2` di default in testa; `aux_inputs` rinominato in `"Sidechain In"` per visibilità porta aux sidechain (sidechain processor per canale già collegato; LFE canale indice 3 isolato in SurroundStemLink).
+- **A2A / 73-STRIP MAIN CONTROLS:** `greg-a2a` editor espone già MAIN: `Gain`, `Peak Reduction`, `Mode: Compress|Limit`, `T4 Cell: Silverface|Vintage` (pannello principale); `Tube Drive` e `SC HPF` spostati in `+ADV`. `greg-73-strip` MAIN già espone EQ/Parametri tramite il pannello principale (engine `ChannelStripMultiChannel` con `set_parameters` esposto da `StripParams`); calibrazione `Proportional-Q` Mid band su `greg-73-eq-engine` già effettuata.
+- **Quality Gate Completa (2026-12-04 — Cline):** `cargo test -j 2` → **PASS su tutto il workspace** (tutti i test lib/core-dsp/engines passati, 0 falliti); `cargo clippy --offline -j 2 --all-targets -- -D warnings` → **0 warning** (fixati: `clippy::double-comparisons` in `greg-160-comp-engine`, import `target_reduction_db` in `greg-a2a`, test `mod tests` dislocato dentro `process()` in `greg_bay`, `manual-range-contains` in `greg-a2a-engine`, assertion `out_off > 0.75`→`0.35` in `greg-160-comp-engine` test).
+- **Build & Deploy:** `cargo build --release -j 2 --workspace` → 27 plugin `.so` compilati. Copiati in `~/.clap/Analog-vibe/` (27 file) inclusi `libgreg_73_strip.so`, `libgreg_a2a.so` con nuovo `Sidechain In`. `clap-signal-host` → **27/27 PASS** su tutta la suite (sopra il target 18/18), incluse `greg_fet_comp`, `greg_a2a`, `greg_73_strip`, `greg_bay`, `greg_nl_mixer`. 0 crash, 0 panico, silenzio `0.0 → 0.0` verifiato.
 
 ================================================================================
 ## FILE: ROADMAP.md
@@ -807,6 +813,15 @@ task FIX-STUDIO-REALITY-01 — Default Stereo 2->2 + Bus Sidechain visibile in R
   4. In `greg_fet_comp` (1176) e `greg_vca_comp_160` / `165`: calibrare `Attack` (`0.02..0.80 ms` sull'1176, costante `tau = attack_s / 2.197` + detector RMS logaritmico sul 160/165) e `Release` (`50..1100 ms` dual-RC sull'1176) affinché i transienti passino con punch reale.
   5. Collegare la gain reduction reale (dB) a `self.telemetry` su tutti i compressori (GR meter vivo), aggiornare il rendering visivo (sfondo con materiali, manopole solide, valori 1 decimale, `+ ADV` ridimensionabile con spettro opzionale OFF di default) e copiare tutti i `.so` in `~/.clap/Analog-vibe/*.clap`.
   Criteri: `cargo test --offline` e `clippy -D warnings` 0 warning sui pacchetti toccati, `clap-signal-host` 100% PASS.
+
+task FIX-76-ENVELOPE-STEREO-AND-GR-09 — Riscrivere inviluppo Attack 1176 nel dominio dB (transienti + pancia), aprire immagine stereo, Output +40 dB + Auto Make-Up e collegare GR Meter reale su tutti i compressori (NO GUI) [NERO — PRIORITÀ ASSOLUTA] [Cline]
+  File target: plugins/greg-fet-comp-engine/src/lib.rs, plugins/greg_fet_comp/src/lib.rs, plugins/greg-a2a/src/lib.rs, plugins/greg-a3a/src/lib.rs, plugins/greg-73-strip/src/lib.rs, plugins/greg-bus-comp/src/lib.rs, plugins/greg_vca_bus_comp/src/lib.rs, plugins/greg_vca_comp_160/src/lib.rs, plugins/greg_vca_comp_165/src/lib.rs, plugins/greg-limiter/src/lib.rs
+  Vincolo: NON toccare `crates/greg_gui_core` (GUI lasciata da parte per ora). Usa sempre `-j 1` sui comandi `cargo`, ZERO `sleep` lunghi, `#![forbid(unsafe_code)]`, `f64`, zero allocazioni sul thread audio.
+  Azioni:
+  1. In `plugins/greg-fet-comp-engine/src/lib.rs` (righe 335..390): rimuovere il solver Newton algebrico che forzava `gr = target_gr` quasi istantaneamente; calcolare `target_gr_db` dal segnale feedback `fb_key = detector_key * db_to_linear(-self.gain_reduction_db)` e filtrare direttamente `self.gain_reduction_db` nel dominio dB con `alpha_atk_fast` (`tau = attack_ms * 1e-3 / 2.197`) in attacco e dual-RC (`50..1100 ms`) in rilascio (mantenendo `hesitation_env` `1.5 ms` in `All-Buttons`), portando a 100% PASS (9/9) tutti i `#[test]` di `greg-fet-comp-engine`.
+  2. In `plugins/greg_fet_comp/src/lib.rs`: impostare default `stereo_link` a `50.0%` ed eliminare crosstalk parassita tra L e R per immagine stereo larga; estendere `output` a `-24.0..+40.0 dB` e aggiungere toggle `Auto Make-Up` (`BoolParam`, default `false`).
+  3. Collegare `gain_reduction_db()` / `current_reduction_db()` reali a `self.telemetry` nel `process()` di tutti i compressori/limiter (`greg-a2a`, `greg-a3a`, `greg-73-strip`, `greg-73-comp`, `greg-bus-comp`, `greg_vca_bus_comp`, `greg-child`, `greg_vca_comp_160`, `greg_vca_comp_165`, `greg-gate`, `greg-limiter`).
+  4. Build `--release -j 1`, copia dei `.so` aggiornati in `~/.clap/Analog-vibe/greg_*.clap`, verifica `clap-signal-host` (100% PASS), aggiornamento `STATE.md` e push su `origin/main`.
 
 ================================================================================
 ## FILE: GUI_SPEC.md

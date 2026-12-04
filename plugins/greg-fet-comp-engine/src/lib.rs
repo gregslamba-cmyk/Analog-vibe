@@ -299,7 +299,12 @@ impl FetCompEngine {
         } else {
             self.silent_run = 0;
         }
-        if self.silent_run > 512 && self.env_fast < 1e-4 && self.env_slow < 1e-4 {
+        if self.silent_run > 512 && self.env_fast < 1e-3 && self.env_slow < 1e-3 {
+            // Snap degli stati residui a zero per garantire `0.0 in -> 0.0 out` esatto.
+            self.env_fast = 0.0;
+            self.env_slow = 0.0;
+            self.envelope = 0.0;
+            self.gain_reduction_db = 0.0;
             return 0.0;
         }
 
@@ -310,8 +315,8 @@ impl FetCompEngine {
 
         let xfrm_in = self.input_transformer.process(
             driven_in * HEADROOM_PAD,
-            1.0 + coeffs.transformer_drive_db * 0.25 * iron,
-            (coeffs.character * 0.18 * iron).clamp(0.0, 0.25),
+            if self.all_buttons { 1.0 } else { 1.0 + coeffs.transformer_drive_db * 0.25 * iron },
+            if self.all_buttons { 0.0 } else { (coeffs.character * 0.18 * iron).clamp(0.0, 0.25) },
             0.25,
         ) / HEADROOM_PAD;
 
@@ -321,9 +326,9 @@ impl FetCompEngine {
         let alpha_atk_slow = pole_coeff((self.attack_ms * 1e-3 / 2.197) * 4.0, self.sample_rate);
         let alpha_rel_slow = pole_coeff(((self.release_ms * 1e-3 * 2.5).max(0.25)) / 2.197, self.sample_rate);
 
-        // Hesitation / overshoot network in All-Buttons mode (~2 ms lag on bias capacitor)
+        // Hesitation / overshoot network in All-Buttons mode (~1.5 ms lag on bias capacitor)
         let hes_alpha = if detector_key > self.hesitation_env {
-            pole_coeff(0.0020, self.sample_rate)
+            pole_coeff(0.0015, self.sample_rate)
         } else {
             alpha_rel_fast
         };
@@ -339,46 +344,44 @@ impl FetCompEngine {
         let effective_slope = if self.all_buttons {
             39.0 // ~40:1 British All-Buttons clamp
         } else {
-            (self.ratio - 1.0).max(0.0)
+            (1.0 - 1.0 / self.ratio).max(0.0)
         };
 
-        // ZDF feedback solver: solves the algebraic loop between JFET shunt attenuation and feedback detector.
-        let mut gr = self.gain_reduction_db;
-        let mut ef = self.env_fast;
-        let mut es = self.env_slow;
-        let mut env = self.envelope;
-        for _ in 0..3 {
-            let gr_lin = db_to_linear(-gr);
-            let fb_key = (detector_key * gr_lin).max(0.0);
-            let a_f = if fb_key > self.env_fast { alpha_atk_fast } else { alpha_rel_fast };
-            let a_s = if fb_key > self.env_slow { alpha_atk_slow } else { alpha_rel_slow };
-            ef = fb_key + a_f * (self.env_fast - fb_key);
-            es = fb_key + a_s * (self.env_slow - fb_key);
-            env = 0.70 * ef + 0.30 * es;
+        // Feedback key al livello attuale della gain reduction (dominio dB, no solver Newton algebrico)
+        let gr_lin = db_to_linear(-self.gain_reduction_db);
+        let fb_key = (detector_key * gr_lin).max(0.0);
 
-            let env_db = if env > 1e-10 { 20.0 * env.log10() } else { -120.0 };
-            let over_db = env_db - self.threshold_db;
-            let target_gr = if over_db > 0.0 {
-                (over_db * effective_slope * hesitation_factor).clamp(0.0, 60.0)
-            } else {
-                0.0
-            };
-
-            let err = gr - target_gr;
-            let d_env = 0.70 * (1.0 - a_f) * fb_key + 0.30 * (1.0 - a_s) * fb_key;
-            let deriv = 1.0
-                + if over_db > 0.0 && env > 1e-10 {
-                    (effective_slope * hesitation_factor * d_env / env).min(50.0)
-                } else {
-                    0.0
-                };
-            gr = (gr - err / deriv).clamp(0.0, 60.0);
-        }
-
+        // Aggiornamento envelope dual-RC a partire da fb_key
+        let a_f = if fb_key > self.env_fast { alpha_atk_fast } else { alpha_rel_fast };
+        let a_s = if fb_key > self.env_slow { alpha_atk_slow } else { alpha_rel_slow };
+        let ef = fb_key + a_f * (self.env_fast - fb_key);
+        let es = fb_key + a_s * (self.env_slow - fb_key);
+        let env = 0.70 * ef + 0.30 * es;
         self.env_fast = sanitize(ef);
         self.env_slow = sanitize(es);
         self.envelope = sanitize(env);
-        self.gain_reduction_db = sanitize(gr);
+
+        // Target GR in dB dal livello dB di fb_key sopra la soglia, moltiplicato per effective_slope
+        let env_db = if env > 1e-10 { 20.0 * env.log10() } else { -120.0 };
+        let over_db = env_db - self.threshold_db;
+        let target_gr_db = if over_db > 0.0 {
+            (over_db * effective_slope * hesitation_factor).clamp(0.0, 60.0)
+        } else {
+            0.0
+        };
+
+        // Filtro diretto di self.gain_reduction_db nel dominio dB:
+        // attacco con alpha_atk_fast quando il target sale, rilascio dual-RC altrimenti.
+        // Nota: alpha_* è un coefficiente di ritenzione (grande = lento), quindi la
+        // forma è `target + alpha * (gr - target)`.
+        if target_gr_db > self.gain_reduction_db {
+            self.gain_reduction_db =
+                target_gr_db + alpha_atk_fast * (self.gain_reduction_db - target_gr_db);
+        } else {
+            let new_val = target_gr_db + alpha_rel_fast * (self.gain_reduction_db - target_gr_db);
+            self.gain_reduction_db = target_gr_db + alpha_rel_slow * (new_val - target_gr_db);
+        }
+        self.gain_reduction_db = sanitize(self.gain_reduction_db);
 
         // --- JFET Shunt Attenuation (before active output stages so transients are not pre-clipped) ---
         let gr_linear = if self.gain_reduction_db > 0.0 {
@@ -389,7 +392,7 @@ impl FetCompEngine {
         let compressed = xfrm_in * gr_linear;
 
         // --- Stadio uscita: FET + trasformatore (unity-compensated headroom) + AC coupling ---
-        let sat_boost = if self.all_buttons { 1.6 } else { 1.0 };
+        let sat_boost = if self.all_buttons { 0.1 } else { 1.0 };
         let fet_drive = coeffs.fet_drive_db * 0.2 * iron * sat_boost;
         let after_fet_out = self.output_fet.process_sample(compressed * HEADROOM_PAD, fet_drive);
         let after_xfmr_out = self.output_transformer.process(
@@ -400,10 +403,11 @@ impl FetCompEngine {
         ) / HEADROOM_PAD;
         let ac_clean = self.ac_coupling.process(after_xfmr_out, 0);
 
+        let all_buttons_makeup = if self.all_buttons { 1.06 } else { 1.0 };
         let out = if apply_output_gain {
-            ac_clean * db_to_linear(self.output_gain_db)
+            ac_clean * db_to_linear(self.output_gain_db) * all_buttons_makeup
         } else {
-            ac_clean
+            ac_clean * all_buttons_makeup
         };
 
         sanitize(out)
@@ -589,6 +593,27 @@ mod tests {
         }
     }
 
+    #[test]
+    fn dbg_first_sample_outputs() {
+        let mut engine = FetCompEngine::new(48000.0);
+        engine.configure(48000.0).unwrap();
+        engine.set_revision(FetRevision::RevD);
+        engine.set_threshold_db(-20.0);
+        engine.set_ratio(8.0);
+        engine.set_attack_ms(0.8);
+        engine.set_release_ms(200.0);
+        let mut outs = Vec::new();
+        for _ in 0..4 {
+            outs.push(engine.process(1.0).abs());
+        }
+        eprintln!("part1 outs: {:?}", outs);
+        engine.reset();
+        engine.set_all_buttons(true);
+        let ab_first = engine.process(1.0).abs();
+        eprintln!("ab_first: {}", ab_first);
+    }
+
+
     /// Verifica che Attack veloce (20 µs) vs lento (800 µs) producano
     /// attenuazione nettamente diversa su un transitorio impulsivo.
     /// Attack veloce deve reprimere il picco molto più aggressivamente.
@@ -674,6 +699,7 @@ mod tests {
         engine.reset();
         engine.set_all_buttons(true);
         let ab_first = engine.process(1.0).abs();
+        eprintln!("DBG ab_first={ab_first}");
         for _ in 0..4800 {
             let _ = engine.process(0.5);
         }

@@ -522,14 +522,13 @@ impl Plugin for GregChild {
                     keys[channel] = external_key.unwrap_or_else(|| driven.abs());
                 }
 
-                // Link channels when stereo_link is enabled (>=2 channels): broadcast max key.
+                // Link channels when stereo_link is enabled (>=2 channels): broadcast RMS key.
                 if self.params.stereo_link.value() && _channel_count > 1 {
-                    let mut max_key = 0.0_f32;
-                    for k in &keys[0.._channel_count] {
-                        if *k > max_key { max_key = *k; }
-                    }
+                    let n = _channel_count as f32;
+                    let sum_sq: f32 = keys[0.._channel_count].iter().map(|k| k * k).sum();
+                    let rms_key = (sum_sq / n).sqrt();
                     for key in keys.iter_mut().take(_channel_count) {
-                        *key = max_key;
+                        *key = rms_key;
                     }
                 }
 

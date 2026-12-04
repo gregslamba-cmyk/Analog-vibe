@@ -1,4 +1,5 @@
 use std::{fmt, sync::Arc};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use core_dsp::core_dsp_modules::dsp_graph::{
     AudioGraphBuilder, CompiledAudioGraph, DspGraphNode, GraphCompileError,
@@ -43,6 +44,7 @@ pub struct ChannelStripMultiChannel {
     parameters: Arc<ParameterBank>,
     sidechain_banks: Vec<Arc<SidechainBuffer>>,
     channel_count: usize,
+    gr: Arc<AtomicU64>,
 }
 
 impl ChannelStripMultiChannel {
@@ -72,10 +74,12 @@ impl ChannelStripMultiChannel {
         }
 
         let mut builder = AudioGraphBuilder::new();
+        let gr = Arc::new(AtomicU64::new(0));
         builder.add_node(
             "73_channel_bank",
             Box::new(ChannelBankNode {
                 channels: channel_graphs,
+                gr: Arc::clone(&gr),
             }),
         );
         let graph = builder.compile(sample_rate, max_block_size, channel_count)?;
@@ -85,6 +89,7 @@ impl ChannelStripMultiChannel {
             parameters,
             sidechain_banks,
             channel_count,
+            gr,
         })
     }
 
@@ -155,6 +160,11 @@ impl ChannelStripMultiChannel {
         }
     }
 
+    /// Returns the latest computed gain reduction in dB (max across all channels).
+    pub fn gain_reduction_db(&self) -> f64 {
+        f64::from_bits(self.gr.load(Ordering::Relaxed))
+    }
+
     /// Returns the active host channel count.
     pub fn channel_count(&self) -> usize {
         self.channel_count
@@ -173,6 +183,7 @@ impl ChannelStripMultiChannel {
 
 struct ChannelBankNode {
     channels: Vec<ChannelStripChannel>,
+    gr: Arc<AtomicU64>,
 }
 
 impl DspGraphNode for ChannelBankNode {
@@ -183,13 +194,16 @@ impl DspGraphNode for ChannelBankNode {
         num_channels: usize,
         num_samples: usize,
     ) {
+        let mut max_gr = 0.0_f64;
         for (index, channel) in self.channels.iter_mut().enumerate().take(num_channels) {
             let (Some(input), Some(output)) = (inputs.get(index), outputs.get_mut(index)) else {
                 continue;
             };
             let count = num_samples.min(input.len()).min(output.len());
             channel.process_prepared(&input[..count], &mut output[..count]);
+            max_gr = max_gr.max(channel.gain_reduction_db());
         }
+        self.gr.store(max_gr.to_bits(), Ordering::Relaxed);
     }
 
     fn reset(&mut self) {

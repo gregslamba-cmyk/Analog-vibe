@@ -439,9 +439,30 @@ impl Plugin for GregBay {
             if index >= sample_count {
                 break;
 
-// ============================================================================
-// Regression test: mapping bidirezionale preset <-> cavi canvas.
-// ============================================================================
+            }
+            for (channel, sample) in frame.iter_mut().enumerate().take(channel_count) {
+                let dry = self.input_buffers[channel][index];
+                let wet = self.output_buffers[channel][index];
+                let output = self.bypass_crossfades[channel].process(dry, wet);
+                *sample = finite(output as f32);
+                self.metering
+                    .record_sample(dry as f32, *sample, 0.0);
+                self.telemetry.push_in_peak(channel, dry.abs() as f32);
+                self.telemetry.push_out_peak(channel, output.abs() as f32);
+            }
+        }
+        self.metering.publish_block();
+        self.telemetry
+            .num_channels
+            .store(channel_count as u32, Ordering::Relaxed);
+        let snap = self.metering.snapshot();
+        self.telemetry.set_gr_and_phase(snap.gain_reduction_db, snap.phase_correlation);
+        if pr == ProtectionResult::Tripped { silence_buffer(buffer); }
+        ProcessStatus::Normal
+    }
+}
+fn finite(s: f32) -> f32 { if s.is_finite() { s } else { 0.0 } }
+fn silence_buffer(buffer: &mut Buffer) { for mut fs in buffer.iter_samples() { for s in fs.iter_mut() { *s = 0.0; } } }
 
 #[cfg(test)]
 mod tests {
@@ -522,35 +543,9 @@ mod tests {
             RoutingTopology::Invert => PatchPreset::Serial,
             RoutingTopology::CustomPatch => PatchPreset::Custom,
         };
-        let mut state = PatchCanvasState::from_preset(preset);
-        // Simula rimozione di un cavo (utente scollega)
-        // Non possiamo rimuovere edge specifico senza node IDs, ma verifichiamo comunque
-        // che lo stato sia stato creato correttamente e possa essere maneggiato.
+        let state = PatchCanvasState::from_preset(preset);
         let _ = state.edges.len(); // edges exist from preset
     }
 }
-            }
-            for (channel, sample) in frame.iter_mut().enumerate().take(channel_count) {
-                let dry = self.input_buffers[channel][index];
-                let wet = self.output_buffers[channel][index];
-                let output = self.bypass_crossfades[channel].process(dry, wet);
-                *sample = finite(output as f32);
-                self.metering
-                    .record_sample(dry as f32, *sample, 0.0);
-                self.telemetry.push_in_peak(channel, dry.abs() as f32);
-                self.telemetry.push_out_peak(channel, output.abs() as f32);
-            }
-        }
-        self.metering.publish_block();
-        self.telemetry
-            .num_channels
-            .store(channel_count as u32, Ordering::Relaxed);
-        let snap = self.metering.snapshot();
-        self.telemetry.set_gr_and_phase(snap.gain_reduction_db, snap.phase_correlation);
-        if pr == ProtectionResult::Tripped { silence_buffer(buffer); }
-        ProcessStatus::Normal
-    }
-}
-fn finite(s: f32) -> f32 { if s.is_finite() { s } else { 0.0 } }
-fn silence_buffer(buffer: &mut Buffer) { for mut fs in buffer.iter_samples() { for s in fs.iter_mut() { *s = 0.0; } } }
+
 core_dsp::export_greg_plugin!(GregBay, "com.greg.audio.greg-bay", "Modular patchbay channel rack", utility);

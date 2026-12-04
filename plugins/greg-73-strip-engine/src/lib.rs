@@ -67,6 +67,7 @@ pub struct ChannelStripChannel {
     graph: CompiledAudioGraph,
     parameters: Arc<ParameterBank>,
     sidechain: Arc<SidechainBuffer>,
+    compressor_gr: Arc<AtomicU64>,
 }
 
 impl ChannelStripChannel {
@@ -88,6 +89,7 @@ impl ChannelStripChannel {
         sidechain: Arc<SidechainBuffer>,
     ) -> Result<Self, GraphCompileError> {
         let mut builder = AudioGraphBuilder::new();
+        let compressor_gr = Arc::new(AtomicU64::new(0));
         let preamp = builder.add_node(
             "73_preamp",
             Box::new(PreampNode::new(sample_rate, Arc::clone(&shared))),
@@ -102,6 +104,7 @@ impl ChannelStripChannel {
                 sample_rate,
                 Arc::clone(&shared),
                 Arc::clone(&sidechain),
+                Arc::clone(&compressor_gr),
             )),
         );
         let output = builder.add_node(
@@ -116,6 +119,7 @@ impl ChannelStripChannel {
             graph,
             parameters: shared,
             sidechain,
+            compressor_gr,
         })
     }
 
@@ -173,6 +177,11 @@ impl ChannelStripChannel {
         let inputs: [&[f64]; 1] = [input];
         let mut outputs: [&mut [f64]; 1] = [output];
         self.graph.process(&inputs, &mut outputs, count);
+    }
+
+    /// Returns the latest computed gain reduction in dB (max across the last block).
+    pub fn gain_reduction_db(&self) -> f64 {
+        f64::from_bits(self.compressor_gr.load(Ordering::Relaxed))
     }
 
     /// Returns the compiled graph latency in samples.

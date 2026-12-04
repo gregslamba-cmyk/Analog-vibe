@@ -502,10 +502,10 @@ mod tests {
 
         // Output should be finite and within [-1, 1]
         for &s in &output_44 {
-            assert!(s.is_finite() && s >= -1.0 && s <= 1.0, "44.1khz output sample out of range");
+            assert!(s.is_finite() && (-1.0..=1.0).contains(&s), "44.1khz output sample out of range");
         }
         for &s in &output_96 {
-            assert!(s.is_finite() && s >= -1.0 && s <= 1.0, "96khz output sample out of range");
+            assert!(s.is_finite() && (-1.0..=1.0).contains(&s), "96khz output sample out of range");
         }
     }
 

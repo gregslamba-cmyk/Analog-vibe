@@ -1,3 +1,4 @@
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 use core_dsp::core_dsp_modules::console_output_color::ConsoleOutputColor;
@@ -99,6 +100,7 @@ pub(super) struct CompressorNode {
     engine: CompressorEngine,
     parameters: Arc<ParameterBank>,
     sidechain: Arc<SidechainBuffer>,
+    gr: Arc<AtomicU64>,
 }
 
 impl CompressorNode {
@@ -106,11 +108,13 @@ impl CompressorNode {
         sample_rate: f64,
         parameters: Arc<ParameterBank>,
         sidechain: Arc<SidechainBuffer>,
+        gr: Arc<AtomicU64>,
     ) -> Self {
         Self {
             engine: CompressorEngine::new(sample_rate),
             parameters,
             sidechain,
+            gr,
         }
     }
 }
@@ -128,6 +132,7 @@ impl DspGraphNode for CompressorNode {
         };
         self.engine
             .set_parameters(self.parameters.load().compressor);
+        let mut last_gr = 0.0_f64;
         for (index, (input, output)) in input
             .iter()
             .take(num_samples)
@@ -137,7 +142,9 @@ impl DspGraphNode for CompressorNode {
             *output = self
                 .engine
                 .process_with_sidechain(*input, self.sidechain.sample(index));
+            last_gr = last_gr.max(self.engine.gain_reduction_db());
         }
+        self.gr.store(last_gr.to_bits(), Ordering::Relaxed);
     }
 
     fn reset(&mut self) {

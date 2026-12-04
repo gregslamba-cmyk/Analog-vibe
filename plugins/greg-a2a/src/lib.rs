@@ -9,7 +9,7 @@ use core_dsp::core_dsp_modules::{
     component_models::{create_transformer, TubeModel, TubeStage, TransformerModel},
     metering::Metering,
     nonlinear_stages::{AcCoupling, DynamicMirrorPreEmphasis, tube_saturate},
-    opto_compressor::{OptoMode, target_reduction_db},
+    opto_compressor::{OptoMode},
     panic_protection::{PanicProtection, ProtectionResult},
     psu_sag::PsuSag,
     realtime_controls::{BypassCrossfade, LatencyDelay},
@@ -698,20 +698,25 @@ impl Plugin for GregA2a {
                         link_mode,
                         plugin_support::MultiChannelLinkMode::SurroundStemLink
                     ) && ch_count >= 6;
-                    let mut max_key = 0.0_f64;
+                    let mut sum_sq = 0.0_f64;
+                    let mut linked_count = 0.0_f64;
                     for (ch, &k) in keys.iter().enumerate().take(ch_count) {
                         if isolate_lfe && ch == 3 {
                             continue;
                         }
-                        if k.abs() > max_key {
-                            max_key = k.abs();
-                        }
+                        sum_sq += k * k;
+                        linked_count += 1.0;
                     }
+                    let rms_key = if linked_count > 0.0 {
+                        (sum_sq / linked_count).sqrt()
+                    } else {
+                        0.0
+                    };
                     for (ch, k) in keys.iter_mut().enumerate().take(ch_count) {
                         if isolate_lfe && ch == 3 {
                             continue;
                         }
-                        *k = max_key;
+                        *k = rms_key;
                     }
                 }
 

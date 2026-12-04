@@ -175,6 +175,8 @@ struct GregFet76Params {
     mix: FloatParam,
     #[id = "stereo_link"]
     stereo_link: FloatParam,
+    #[id = "auto_makeup"]
+    auto_makeup: BoolParam,
     #[id = "transformer_iron"]
     transformer_iron: FloatParam,
     #[id = "analog_drift"]
@@ -217,7 +219,7 @@ impl Default for GregFet76Params {
             output: FloatParam::new(
                 "Output",
                 0.0,
-                FloatRange::Linear { min: -24.0, max: 24.0 },
+                FloatRange::Linear { min: -24.0, max: 40.0 },
             )
             .with_unit(" dB"),
             ratio: EnumParam::new("Ratio", FetRatio::R4),
@@ -254,10 +256,11 @@ impl Default for GregFet76Params {
             .with_unit("%"),
             stereo_link: FloatParam::new(
                 "Stereo Link",
-                100.0,
+                50.0,
                 FloatRange::Linear { min: 0.0, max: 100.0 },
             )
             .with_unit("%"),
+            auto_makeup: BoolParam::new("Auto Make-Up", false),
             transformer_iron: FloatParam::new(
                 "Transformer Iron",
                 0.7,
@@ -524,6 +527,9 @@ impl Plugin for GregFet76 {
                 greg_gui_core::ParamDef::toggle("Stereo Link", Box::new(|cx| {
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.stereo_link);
                 })),
+                greg_gui_core::ParamDef::toggle("Auto Make-Up", Box::new(|cx| {
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.auto_makeup);
+                })),
                 greg_gui_core::ParamDef::knob("Transformer Iron", Box::new(|cx| {
                     RotaryKnob::new(cx, EditorData::params, |p| &p.transformer_iron, KnobSize::Medium);
                 })),
@@ -706,16 +712,11 @@ fn process(
                     keys[channel] = key;
                 }
 
-                // Phase 2: stereo link blending (f64)
+                // Phase 2: stereo link blending (somma energetica RMS, f64)
                 if stereo_link > 0.0 && ch_count >= 2 {
-                    let mut max_key = 0.0_f64;
-                    for &k in &keys[0..ch_count] {
-                        if k.abs() > max_key {
-                            max_key = k.abs();
-                        }
-                    }
+                    let rms_key = ((keys[0] * keys[0] + keys[1] * keys[1]) * 0.5).sqrt();
                     for key in keys.iter_mut().take(ch_count) {
-                        *key = *key * (1.0 - stereo_link) + max_key * stereo_link;
+                        *key = *key * (1.0 - stereo_link) + rms_key * stereo_link;
                     }
                 }
 
@@ -741,6 +742,7 @@ fn process(
                         transformer_iron,
                     );
                     let gr_db = self.engines[channel].gain_reduction_db();
+                    let auto_makeup_gain = if self.params.auto_makeup.value() { db_to_gain64(gr_db as f32) } else { 1.0 };
 
                     let drift_base = if channel == 0 {
                         self.analog_variance.left_gain
@@ -752,7 +754,7 @@ fn process(
                     let oversampler = &mut self.oversamplers[channel];
                     let oversampled = oversampler.process(engine_out, factor, |value| value);
 
-                    let wet = oversampled * drift * out_gain;
+                    let wet = oversampled * drift * out_gain * auto_makeup_gain;
                     let processed = finite_f64(self.bypass_crossfades[channel].process(dry, wet));
                     let mixed = dry * (1.0 - mix) + processed * mix;
                     *sample = finite_f64(mixed) as f32;
