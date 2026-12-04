@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-04 03:19
+Generato automaticamente: 2026-12-04 05:27
 
 
 ================================================================================
@@ -180,6 +180,11 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 - Finiture procedurali `femtovg` obbligatorie nei widget (`GUI-PHOTOREAL-PRIMITIVES-02`):
   - **Patina & Invecchiamento (`aging: 0.0..1.0`):** vernice scrostata sui bordi e attorno alle viti con metallo lucido sottostante, **punti/aloni di ruggine ossidata (`#7A3B1E` / `#9C4A24`)** su lamiera/acciaio vissuto, crepe naturali nella fibra del legno (`WalnutWood`/`OakAshWood`), micro-graffi sottili sul vetro dei VU meter (senza coprire l'ago) e aloni di usura attorno ai potenziometri.
   - **Controlli & Valvole:** manopole in Plastica ABS, Bachelite, Alluminio tornito e Ottone (`ClassicChickenHead`, `FlutedConsole`, `BakeliteSkirted`, `DualKnob`, `MiniTrimPot`), fader da banco 100 mm / leve vintage, VU meter balistici con riflesso vetroso e `TubeGlowWindow` (valvole con bagliore ambrato dinamico legato alla saturazione).
+
+
+## Architettura "Plugin del Plugin" & Moduli Componibili (`ChannelStageModule` / `.gstrip.toml`)
+- **Perimetro di applicazione:** I plugin dedicati a singola macchina restano compatti e monolitici nel loro `MonoEngine` (`rlib`), mentre **`greg_nl_ch`**, **`greg_nl_mixer`**, i canali della **DAW** e la suite **`Creative-Vibe`** adottano il modello **"plugin del plugin"** (telaio modulare dove l'utente può scegliere, mescolare e scambiare il carattere dei singoli stadi DSP).
+- **Contratto DSP (`ChannelStageModule` & `ChannelStripProfile`):** Ogni stadio (`Preamp`, `EQ`, `Dinamica`, `Saturazione/OutputColor`) implementa un'interfaccia `f64` real-time safe (`#![forbid(unsafe_code)]`, zero allocazioni sul thread audio, `0.0 -> 0.0`), configurabile tramite profili dichiarativi **`.gstrip.toml` / `.json`** salvabili, versionabili e condivisibili anche da terzi senza ricompilare i binari.
 
 
 ================================================================================
@@ -619,7 +624,7 @@ task TAPE-RACK-MACHINES-01 — Estendere greg-tape-engine e il rack UI di greg_t
   Criteri: `cargo test --offline -p greg-tape-engine -p greg_tape`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 task GATE-MIDI-TRIGGER-01 — COMPLETATO — migrazione rlib engine e trigger configurabili MIDI
 
-task GUI-LAYOUT-ARCH-01 — LayoutProvider decentrato + LayoutCtx a primitive vincolate [NERO]
+task GUI-LAYOUT-ARCH-01 — LayoutProvider decentrato + LayoutCtx a primitive vincolate [NERO] [IN CORSO — Cline]
   File target: crates/greg_gui_core/src/{layout_ctx.rs, layout_provider.rs, primitives/*}, plugins/*/src/editor.rs
   Vincolo: il plugin NON accede a Vizia raw. LayoutCtx espone solo primitive (toolbar, channel_column,
            adv_panel, preset_browser, knob [riusando KnobStyle esistente + MiniTrimPot], fader [ConsoleChannelFader, MiniHorizontalSlider, VintageBakeliteLever], meter [AnalogVuMeter balistico, LedPeakMeter, GainReductionMeter, TubeGlowWindow con bagliore legato alla saturazione], SurfaceMaterial con patina aging 0.0..1.0). Pulire i file 0-byte/bak2 e deduplicare gli enum tra knobs.rs e lib.rs. Nessun enum chiuso di layout_id nel core.
@@ -677,7 +682,7 @@ task GUI-PHOTOREAL-PRIMITIVES-02 — Implementare rendering vettoriale fotoreali
   Azioni:
   1. Valvola termoionica (`TubeGlowWindow`): finestra ovale/grigliata con filamento interno (12AX7/6SN7) la cui luminosità ambrata e alone vetro reagiscono dinamicamente all'energia di saturazione/uscita della telemetria (`GuiTelemetry`).
   2. Patina & Invecchiamento procedurale (`aging: f32` `0.0..1.0` in `draw_surface_material`): aloni di usura attorno ai potenziometri, micro-graffi agli spigoli del pannello, ombre direzionali a 45° e vignettatura calda su `EnamelCrepe`, `BrushedMetal`, `WalnutWood` e `TolexLeather`.
-  3. Rendering distinto per ogni `KnobStyle` + `KnobMaterial` (Plastica ABS opaca, Bachelite lucida/satinata, Alluminio tornito con riflesso conico anisotropo, Ottone invecchiato): `ClassicChickenHead`, `FlutedConsole`, `BakeliteSkirted`, `DualKnob` coassiale, `MiniTrimPot` (trimmer incassato a cacciavite per `ADVANCED`), `ModernRingArc` e `BipolarDetent`.
+  3. Rendering distinto per ogni `KnobStyle` + `KnobMaterial` (Plastica ABS opaca, Bachelite lucida/satinata, Alluminio tornito con riflesso conico anisotropo, Ottone invecchiato): `ClassicChickenHead`, `FlutedConsole`, `BakeliteSkirted`, `DualKnob` coassiale, `MiniTrimPot` (trimmer incassato a cacciavite per `ADVANCED`), `ModernRingArc`, `BipolarDetent` e `ZenMinimalRing` (cerchio vuoto `1.5px` con piccolo cerchio pieno interno vicino al bordo + fader/switch geometrici coordinati per `Theme::ZenMinimal` *WashiWhite* / *SumiCharcoal* / *KuroganeRaku* / *AizomeIndigo`).
   4. Fader fisici (`FaderStyle`): `ConsoleChannelFader` (corsa 100 mm con cappuccio concavo e scala serigrafata), `VintageBakeliteLever` (leva a slitta massiccia anni '60) e `MiniHorizontalSlider`.
   5. `AnalogVuMeter` ad ago con inerzia meccanica balistica (overshoot/smorzamento), scala retroilluminata color crema caldo, vetro riflesso diagonale e LED peak `+3 VU`.
   Criteri: `cargo test --offline -p greg_gui_core` PASS, `clippy --workspace -D warnings` 0 warning, `preview --all` renderizza senza panic.
@@ -1040,10 +1045,14 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
 10. **`AcousticRoomGeometryCanvas` (`greg_ambient_designer`):** Piantina/vista 3D vettoriale di stanze, chiese, boschi e colonne con materiali selezionabili, raggi di riflessione e grafico **RT60 per ottava**.
 - **Gain Staging Visivo (Channel Strip vs Console Mixer):** Nei Channel Strip standalone (`greg_nl_ch`, `greg-73-strip`, `greg_32c_strip`), lo stadio di pilotaggio della non-linearità di uscita (`Output Drive` pre-trasformatore + trim compensato) è esposto come **Knob rotativo** (`FlutedConsole` / `BakeliteSkirted`) per compattezza ed ergonomia; nel banco completo (`greg_nl_mixer`) e nella console DAW, lo stesso pilotaggio diventa un **Fader verticale (`ConsoleChannelFader` 100 mm)** con detent `0 dB`.
 
-## 11. MINIMALISMO GIAPPONESE (*MA*) PER PLUGIN DI PRECISIONE (`Digital-Vibe`)
-- **`Theme::ZenMinimal` (Minimalismo Funzionale Giapponese — per `greg-surgical-eq`, `greg-limiter`, `greg_meter_suite`, `greg_stereo_imager`, `greg_sat_eq`):**
-  - **Principio del *Ma* (spazio negativo):** ampio respiro tra i controlli, linee sottili da `1px`, tipografia ultra-nitida e zero decorazioni superflue affinché l'occhio vada solo su curve, spettro e numerica.
-  - **Varianti:** *Sumi Dark* (nero inchiostro `#141518` con accenti Rosso Vermiglio `#D94E3B` e Ciano `#3BC7E5`) e *Washi Light* (carta avorio `#EDEAE2` con testo inchiostro `#1A1B1E` e accento Rosso Vermiglio `#D94E3B`).
+## 11. ESTETICA GIAPPONESE *WA* & *WABI-SABI* (`SumiDark` Default & `WashiLight` Toggle)
+- **Triade Cromatica Unica (Bianco Washi + Nero Sumi + Rosso Mattone):** Tutti i plugin non storici / chirurgici / utility (`greg-surgical-eq`, `greg-limiter`, `greg-ms-encoder`, `greg-ms-decoder`, `greg-phase`, `greg_space`, `greg_bay`, `greg_multiband_rack`, `greg_sat_eq`, `greg_meter_suite`) condividono la stessa identità grafica minimalista con commutazione istantanea `◐` in toolbar tra modalità scura (default riposante per lunghe sessioni) e modalità chiara:
+  - **`Theme::SumiDark` (Default riposante — Nero Carbone / Bianco Washi / Rosso Mattone):** sfondo nero-carbone morbido *Sumi* (`#1A1B1D`, mai `#000000`), cerchi vuoti e testo in Bianco Avorio *Washi* (`#E5E2DA`), griglie secondarie `#4A4D52`, punti attivi e curve selezionate in **Rosso Mattone / Terracotta *Bizen* (`#C8523B`)**.
+  - **`Theme::WashiLight` (Variante chiara — Bianco Carta / Nero Inchiostro / Rosso Mattone):** sfondo Bianco Carta *Washi* caldo (`#F4F2EC`), cerchi vuoti e testo in Nero Inchiostro (`#1A1B1E`), accenti e punti attivi in **Rosso Mattone *Urushi* (`#B8432E`)**.
+- **Grammatica Geometrica *ZenMinimal*:**
+  - **`KnobStyle::ZenMinimalRing`:** cerchio vuoto a tratto sottile (`1.5px`) con interno trasparente e un **piccolo cerchio pieno in Rosso Mattone** vicino al bordo interno come indicatore di posizione.
+  - **`FaderStyle::ZenMinimalLine`:** singola linea guida sottile (`1px`) con cursore a cerchio vuoto scorrevole.
+  - **Switch, Meter & EQ:** pulsanti a contorno sottile (`1px`) con punto/riempimento Rosso Mattone quando attivi; meter a barra sottile (`2–3px`) senza cornici; spettrometro e nodi EQ a cerchio vuoto coordinati ai knob.
 
 ================================================================================
 ## FILE: ARCHITECTURE.md
@@ -1951,6 +1960,11 @@ All buffer processing remains pure `f64` in the audio thread. Only the final `Vi
 ## Spatial & Reverb Engines (`Mono-to-Stereo` / `Mono-to-Surround` `1..=8 in -> 2..=8 out`)
 - I processori spaziali (riverberi FDN, delay stereo/ping-pong, chorus/dimension, spatializer 3D) usano un `SpatialEngine` (`rlib`, `f64`, zero-alloc, `#![forbid(unsafe_code)]`, `0.0 -> 0.0`) con matrice FDN decorrelata N-in -> M-out.
 - In `plugin-support/src/lib.rs`, `SPATIAL_IO_LAYOUTS` dichiara esplicitamente sia i layout simmetrici (`1->1`, `2->2`, `6->6`, `8->8`) sia i layout asimmetrici **`Mono -> Stereo` (`1 in -> 2 out`)** e **`Mono -> 5.1 / 7.1` (`1 in -> 6/8 out`)**, generando uscite realmente decorrelate (mai semplice copia `L = R`) e rispettando l'isolamento del canale `.1 LFE`.
+
+## Architettura "Plugin del Plugin" & Moduli Componibili (`ChannelStageModule` / `.gstrip.toml`)
+- **Perimetro di applicazione:** I plugin dedicati a singola macchina restano compatti e monolitici nel loro `MonoEngine` (`rlib`), mentre **`greg_nl_ch`**, **`greg_nl_mixer`**, i canali della **DAW** e la suite **`Creative-Vibe`** adottano il modello **"plugin del plugin"** (telaio modulare dove l'utente può scegliere, mescolare e scambiare il carattere dei singoli stadi DSP).
+- **Contratto DSP (`ChannelStageModule` & `ChannelStripProfile`):** Ogni stadio (`Preamp`, `EQ`, `Dinamica`, `Saturazione/OutputColor`) implementa un'interfaccia `f64` real-time safe (`#![forbid(unsafe_code)]`, zero allocazioni sul thread audio, `0.0 -> 0.0`), configurabile tramite profili dichiarativi **`.gstrip.toml` / `.json`** salvabili, versionabili e condivisibili anche da terzi senza ricompilare i binari.
+
 
 ================================================================================
 ## FILE: docs/PLUGIN_CATALOG.md
