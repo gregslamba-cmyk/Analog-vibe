@@ -169,8 +169,6 @@ struct GregFet76Params {
     attack: FloatParam,
     #[id = "release"]
     release: FloatParam,
-    #[id = "output_gain"]
-    output_gain: FloatParam,
     #[id = "mix"]
     mix: FloatParam,
     #[id = "stereo_link"]
@@ -242,12 +240,6 @@ impl Default for GregFet76Params {
                 FloatRange::Linear { min: 50.0, max: 1100.0 },
             )
             .with_unit(" ms"),
-            output_gain: FloatParam::new(
-                "Output Gain",
-                0.0,
-                FloatRange::Linear { min: -12.0, max: 12.0 },
-            )
-            .with_unit(" dB"),
             mix: FloatParam::new(
                 "Mix",
                 100.0,
@@ -518,9 +510,6 @@ impl Plugin for GregFet76 {
                 greg_gui_core::ParamDef::knob("Release", Box::new(|cx| {
                     RotaryKnob::new(cx, EditorData::params, |p| &p.release, KnobSize::Medium);
                 })),
-                greg_gui_core::ParamDef::knob("Output Gain", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.output_gain, KnobSize::Medium);
-                })),
                 greg_gui_core::ParamDef::knob("Mix", Box::new(|cx| {
                     RotaryKnob::new(cx, EditorData::params, |p| &p.mix, KnobSize::Medium);
                 })),
@@ -530,44 +519,19 @@ impl Plugin for GregFet76 {
                 greg_gui_core::ParamDef::toggle("Auto Make-Up", Box::new(|cx| {
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.auto_makeup);
                 })),
-                greg_gui_core::ParamDef::knob("Transformer Iron", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.transformer_iron, KnobSize::Medium);
-                })),
-                greg_gui_core::ParamDef::knob("Analog Drift", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Medium);
-                })),
-                greg_gui_core::ParamDef::enum_switch("Oversampling", Box::new(|cx| {
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling);
+                greg_gui_core::ParamDef::enum_switch("Revision", Box::new(|cx| {
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.revision);
                 })),
             ]
         );
         create_greg_editor_with_params(
             "Greg 76",
             self.telemetry.clone(),
-            move |cx| {
-                VStack::new(cx, |cx| {
-                    Label::new(cx, "Main Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.input, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.output, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.ratio).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.attack, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.release, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.output_gain, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.mix, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                    ToggleSwitch::new(cx, EditorData::params, |p| &p.stereo_link).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.transformer_iron, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
-                })
-                .child_space(Pixels(10.0));
-            },
+            move |_cx| {},
             move |cx| {
                 VStack::new(cx, |cx| {
                     Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.mix, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                    ToggleSwitch::new(cx, EditorData::params, |p| &p.stereo_link).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_right).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.external_sidechain).width(Pixels(115.0)).height(Pixels(24.0));
@@ -577,6 +541,10 @@ impl Plugin for GregFet76 {
                     RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.transformer_iron, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.channel_setup).width(Pixels(115.0)).height(Pixels(24.0));
                 })
                 .child_space(Pixels(10.0));
             },
@@ -649,7 +617,7 @@ fn process(
         let (eng_rev, all_buttons) = revision.to_engine_revision();
         let attack_ms = self.params.attack.value() as f64;
         let release_ms = self.params.release.value() as f64;
-        let out_gain = db_to_gain64(self.params.output.value() + self.params.output_gain.value());
+        let out_gain = db_to_gain64(self.params.output.value());
         let drift_amount = (self.params.analog_drift.value() as f64).clamp(0.0, 1.0);
         let active_ch = self.routing_matrix.channel_count().min(plugin_support::MAX_AUDIO_CHANNELS);
 

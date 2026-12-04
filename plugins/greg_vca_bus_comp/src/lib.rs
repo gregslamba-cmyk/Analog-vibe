@@ -209,7 +209,7 @@ struct SidechainSettings {
 }
 
 #[derive(Params)]
-struct GregApi2500Params {
+struct GregVcaBusCompParams {
     #[id = "input"]
     input: FloatParam,
     #[id = "threshold"]
@@ -260,7 +260,7 @@ struct GregApi2500Params {
     channel_setup: CommonChannelParams,
 }
 
-impl Default for GregApi2500Params {
+impl Default for GregVcaBusCompParams {
     fn default() -> Self {
         Self {
             input: FloatParam::new(
@@ -356,13 +356,13 @@ impl Default for GregApi2500Params {
 
 #[derive(Clone, Lens)]
 struct EditorData {
-    params: Arc<GregApi2500Params>,
+    params: Arc<GregVcaBusCompParams>,
 }
 
 impl Model for EditorData {}
 
-struct GregApi2500 {
-    params: Arc<GregApi2500Params>,
+struct GregVcaBusComp {
+    params: Arc<GregVcaBusCompParams>,
     routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix,
     /// Motori mono VCA bus compressor per canale (sostituiscono envelopes + logica inline).
     engines: [BusCompEngine; plugin_support::MAX_AUDIO_CHANNELS],
@@ -383,10 +383,10 @@ struct GregApi2500 {
     thermal_drift: ThermalDrift,
 }
 
-impl Default for GregApi2500 {
+impl Default for GregVcaBusComp {
     fn default() -> Self {
         Self {
-            params: Arc::new(GregApi2500Params::default()),
+            params: Arc::new(GregVcaBusCompParams::default()),
             routing_matrix: core_dsp::core_dsp_modules::routing_matrix::RoutingMatrix::default(),
             engines: array::from_fn(|_| BusCompEngine::new(48_000.0)),
             sidechains: array::from_fn(|_| SidechainProcessor::default()),
@@ -416,7 +416,7 @@ impl Default for GregApi2500 {
     }
 }
 
-impl GregApi2500 {
+impl GregVcaBusComp {
     fn sidechain_settings(&self) -> SidechainSettings {
         SidechainSettings {
             filter: self.params.sc_filter.value(),
@@ -443,8 +443,8 @@ impl GregApi2500 {
     }
 }
 
-impl Plugin for GregApi2500 {
-    const NAME: &'static str = "Greg API 2500";
+impl Plugin for GregVcaBusComp {
+    const NAME: &'static str = "Greg VCA Bus Comp";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -632,7 +632,7 @@ impl Plugin for GregApi2500 {
             ]
         );
         create_greg_editor_with_params(
-            "Greg API 2500",
+            "Greg VCA Bus Comp",
             self.telemetry.clone(),
             move |cx| {
                 RotaryKnob::new(cx, EditorData::params, |p| &p.input, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
@@ -685,7 +685,7 @@ impl Plugin for GregApi2500 {
             for delay in &mut self.dry_delays {
                 delay.reset();
                 if !delay.set_delay_samples(latency as usize) {
-                    return ProcessStatus::Error("Greg API 2500 latency exceeds dry delay storage");
+                    return ProcessStatus::Error("Greg VCA Bus Comp latency exceeds dry delay storage");
                 }
             }
             self.last_oversampling = oversampling;
@@ -772,7 +772,7 @@ impl Plugin for GregApi2500 {
                     let reduction_db = self.engines[channel].gain_reduction_db() as f32;
                     let compressed = compressed_raw as f32 * output_gain;
 
-                    // Physical output stage (API 2520 discrete op-amp with nonlinearity)
+                    // Physical output stage (discrete op-amp with nonlinearity)
                     let stage_out = self.output_stages[channel].process_sample(compressed as f64, 0.0) as f32;
                     let oversampler = &mut self.oversamplers[channel];
                     let wet = oversampler.process(finite(stage_out), factor, |value| value);
@@ -857,9 +857,9 @@ fn silence_buffer(buffer: &mut Buffer) {
 }
 
 core_dsp::export_greg_plugin!(
-    GregApi2500,
-    "com.greg.audio.greg-api-2500",
-    "API 2500-style VCA compressor (2500 / 2500+) with Old/New tone, Thrust and mix blend",
+    GregVcaBusComp,
+    "com.greg.audio.greg-vca-bus-comp",
+    "Greg VCA Bus Comp VCA compressor (2500 / 2500+) with Old/New tone, Thrust and mix blend",
     compressor
 );
 

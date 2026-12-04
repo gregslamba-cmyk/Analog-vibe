@@ -540,28 +540,16 @@ impl Plugin for GregA2a {
         create_greg_editor_with_params(
             "Greg A2A",
             self.telemetry.clone(),
-            move |cx| {
-                VStack::new(cx, |cx| {
-                    Label::new(cx, "Main Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.gain, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.peak_reduction, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.mode).width(Pixels(115.0)).height(Pixels(24.0));
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.t4_cell).width(Pixels(115.0)).height(Pixels(24.0));
-                })
-                .child_space(Pixels(10.0));
-            },
+            move |_cx| {},
             move |cx| {
                 VStack::new(cx, |cx| {
                     Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.tube_drive, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                    ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter_enabled).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_listen).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.external_sidechain).width(Pixels(115.0)).height(Pixels(24.0));
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left).width(Pixels(115.0)).height(Pixels(24.0));

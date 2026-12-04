@@ -400,7 +400,7 @@ impl GregDbx165 {
 }
 
 impl Plugin for GregDbx165 {
-    const NAME: &'static str = "Greg 165";
+    const NAME: &'static str = "Greg VCA 165";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -527,35 +527,19 @@ impl Plugin for GregDbx165 {
                 greg_gui_core::ParamDef::toggle("Stereo Link", Box::new(|cx| {
                     ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.stereo_link);
                 })),
-                greg_gui_core::ParamDef::enum_switch("Oversampling", Box::new(|cx| {
-                    EnumSwitch::new(cx, Dbx165GuiData::params, |p| &p.oversampling);
-                })),
             ]
         );
         create_greg_editor_with_params(
-            "Greg DBX 165",
+            "Greg VCA 165",
             self.telemetry.clone(),
+            move |_cx| {},
             move |cx| {
                 VStack::new(cx, |cx| {
-                    Label::new(cx, "Greg 165").font_size(14.0).color(Color::rgb(255, 255, 255));
-                    Label::new(cx, "Main Parameters").font_size(12.0).color(Color::rgb(210, 215, 225));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.input, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.threshold, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                    EnumSwitch::new(cx, Dbx165GuiData::params, |p| &p.ratio).width(Pixels(115.0)).height(Pixels(24.0));
-                    EnumSwitch::new(cx, Dbx165GuiData::params, |p| &p.knee).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.attack, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.release, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.output_gain, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                    ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.stereo_link).width(Pixels(115.0)).height(Pixels(24.0));
-                    EnumSwitch::new(cx, Dbx165GuiData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
-                })
-                .height(Pixels(268.0)).background_color(Color::rgb(34, 37, 42)).child_space(Pixels(10.0));
-            },
-            move |cx| {
-                VStack::new(cx, |cx| {
-                    Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225));
+                    Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
                     EnumSwitch::new(cx, Dbx165GuiData::params, |p| &p.version).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.invert_left).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.invert_right).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.external_sidechain).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.sc_enable).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.sc_listen).width(Pixels(115.0)).height(Pixels(24.0));
@@ -563,6 +547,9 @@ impl Plugin for GregDbx165 {
                     RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.sc_freq, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.sc_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.sc_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.peakstop_enabled).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.peakstop_threshold, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, Dbx165GuiData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
                 })
                 .height(Pixels(200.0)).background_color(Color::rgb(28, 30, 35)).child_space(Pixels(10.0));
             },
@@ -591,7 +578,7 @@ impl Plugin for GregDbx165 {
             for delay in &mut self.dry_delays {
                 delay.reset();
                 if !delay.set_delay_samples(latency as usize) {
-                    return ProcessStatus::Error("Greg DBX 165 latency exceeds dry delay storage");
+                    return ProcessStatus::Error("Greg VCA 165 latency exceeds dry delay storage");
                 }
             }
             self.last_oversampling = oversampling;
@@ -600,7 +587,7 @@ impl Plugin for GregDbx165 {
 
         let settings = self.sidechain_settings();
         if settings != self.last_sidechain_settings && !self.configure_sidechains(settings) {
-            return ProcessStatus::Error("invalid Greg DBX 165 sidechain configuration");
+            return ProcessStatus::Error("invalid Greg VCA 165 sidechain configuration");
         }
         let sc_listen = self.params.sc_listen.value();
         for sidechain in &mut self.sidechains {
@@ -782,8 +769,8 @@ fn silence_buffer(buffer: &mut Buffer) {
 
 core_dsp::export_greg_plugin!(
     GregDbx165,
-    "com.greg.audio.greg-db-x-165",
-    "DBX 165 VCA compressor family (165 / 165A) with PeakStop and version selector",
+    "com.greg.audio.greg-vca-165",
+    "Greg VCA 165 compressor family (165 / 165A) with PeakStop and version selector",
     compressor
 );
 

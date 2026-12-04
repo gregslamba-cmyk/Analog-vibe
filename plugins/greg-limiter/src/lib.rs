@@ -498,20 +498,7 @@ impl Plugin for GregLimiter {
         create_greg_editor_with_params(
             "Greg Limiter",
             self.telemetry.clone(),
-            move |cx| {
-                VStack::new(cx, |cx| {
-                    Label::new(cx, "Greg Limiter").font_size(14.0).color(Color::rgb(255, 255, 255));
-                    Label::new(cx, "Main Parameters").font_size(12.0).color(Color::rgb(210, 215, 225));
-                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.input, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.ceiling, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.release, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, GregLimiterGuiData::params, |p| &p.lookahead, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                    EnumSwitch::new(cx, GregLimiterGuiData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
-                    ToggleSwitch::new(cx, GregLimiterGuiData::params, |p| &p.stereo_link).width(Pixels(115.0)).height(Pixels(24.0));
-                    ToggleSwitch::new(cx, GregLimiterGuiData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
-                })
-                .height(Pixels(268.0)).background_color(Color::rgb(34, 37, 42)).child_space(Pixels(10.0));
-            },
+            move |_cx| {},
             move |cx| {
                 VStack::new(cx, |cx| {
                     Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225));

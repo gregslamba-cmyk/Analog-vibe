@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
-//! greg_dbx_160 — DBX 160 VCA Compressor/Limiter family
-//! Consolidates DBX 160 VU / 160X / 160A with version selector.
+//! greg_vca_160 — Greg VCA 160 VCA Compressor/Limiter family
+//! Consolidates Greg VCA 160 VU / 160X / 160A with version selector.
 //!
 //! Implements a DC-coupled RMS detector, OverEasy/Hard Knee soft-knee curve,
 //! program-dependent attack/release (versions 160X / 160A), Infinity+ ratio
@@ -428,7 +428,7 @@ impl GregDbx160 {
 }
 
 impl Plugin for GregDbx160 {
-    const NAME: &'static str = "Greg DBX 160";
+    const NAME: &'static str = "Greg VCA 160";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -554,33 +554,21 @@ impl Plugin for GregDbx160 {
                 greg_gui_core::ParamDef::toggle("Stereo Link", Box::new(|cx| {
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.stereo_link);
                 })),
-                greg_gui_core::ParamDef::enum_switch("Oversampling", Box::new(|cx| {
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling);
+                greg_gui_core::ParamDef::enum_switch("Version", Box::new(|cx| {
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.version);
                 })),
             ]
         );
         create_greg_editor_with_params(
-            "Greg DBX 160",
+            "Greg VCA 160",
             self.telemetry.clone(),
-            move |cx| {
-                VStack::new(cx, |cx| {
-                    Label::new(cx, "Main Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.input, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.ratio).width(Pixels(115.0)).height(Pixels(24.0));
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.knee).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.attack, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.release, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.output_gain, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                    ToggleSwitch::new(cx, EditorData::params, |p| &p.stereo_link).width(Pixels(115.0)).height(Pixels(24.0));
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
-                })
-                .child_space(Pixels(10.0));
-            },
+            move |_cx| {},
             move |cx| {
                 VStack::new(cx, |cx| {
                     Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_right).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.external_sidechain).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.sc_enable).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.sc_listen).width(Pixels(115.0)).height(Pixels(24.0));
@@ -588,6 +576,7 @@ impl Plugin for GregDbx160 {
                     RotaryKnob::new(cx, EditorData::params, |p| &p.sc_freq, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, EditorData::params, |p| &p.sc_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, EditorData::params, |p| &p.sc_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
                 })
                 .child_space(Pixels(10.0));
             },
@@ -616,7 +605,7 @@ impl Plugin for GregDbx160 {
             for delay in &mut self.dry_delays {
                 delay.reset();
                 if !delay.set_delay_samples(latency as usize) {
-                    return ProcessStatus::Error("Greg DBX 160 latency exceeds dry delay storage");
+                    return ProcessStatus::Error("Greg VCA 160 latency exceeds dry delay storage");
                 }
             }
             self.last_oversampling = oversampling;
@@ -625,7 +614,7 @@ impl Plugin for GregDbx160 {
 
         let settings = self.sidechain_settings();
         if settings != self.last_sidechain_settings && !self.configure_sidechains(settings) {
-            return ProcessStatus::Error("invalid Greg DBX 160 sidechain configuration");
+            return ProcessStatus::Error("invalid Greg VCA 160 sidechain configuration");
         }
         let sc_listen = self.params.sc_listen.value();
         for sidechain in &mut self.sidechains {
@@ -829,8 +818,8 @@ fn silence_buffer(buffer: &mut Buffer) {
 
 core_dsp::export_greg_plugin!(
     GregDbx160,
-    "com.greg.audio.greg-db-x-160",
-    "DBX 160 VCA compressor family (160 VU / 160X / 160A) with version selector",
+    "com.greg.audio.greg-vca-160",
+    "Greg VCA 160 compressor family (160 VU / 160X / 160A) with version selector",
     compressor
 );
 
