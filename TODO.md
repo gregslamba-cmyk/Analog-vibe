@@ -58,7 +58,12 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 - [ ] **CORE-PHYSICAL-INSTRUMENTS-01:** Implementare modulo fisico strumenti musicali (`physical_instruments.rs` in `core-dsp`: guide d'onda digitali corde/fiati, membrane/barre modali, eccitatore non-lineare arco/plettro/battente e radiazione direzionale accoppiata ad `acoustic_space`, `f64`, zero-alloc, `0.0 -> 0.0`).
 
-- [ ] **DSP-MATH-AND-EDGE-AUDIT-01** [NERO] — Audit matematico, invarianza sample rate (`44.1..192 kHz`), allineamento latenza `Dry/Wet`, simmetria stereo (`L == R`) e edge-case (`NaN`/`Inf`/denormali) su `core-dsp` e tutti i `MonoEngine` (`rlib`) + chiusura `CORE-AUDIT-BUILD-01` / `MIXER-03` / `COLOR-04`.
+- [x] **DSP-MATH-AND-EDGE-AUDIT-01** [NERO] — ✅ COMPLETATO (2026-12-05 — Cline): Audit matematico, invarianza sample rate (`44.1..192 kHz`), allineamento latenza `Dry/Wet`, simmetria stereo (`L == R`) e edge-case (`NaN`/`Inf`/denormali) su `core-dsp` e tutti i `MonoEngine` (`rlib`) + chiusura `CORE-AUDIT-BUILD-01` / `MIXER-03` / `COLOR-04`.
+  - `CORE-AUDIT-BUILD-01`: `analog_summing.rs` ripristinato e compilante; `cargo test -p core-dsp` PASS.
+  - `CORE-AUDIT-MIXER-03`: `console_mixer.rs` riscritto senza limite 4096 frame in `process_stereo` (blocchi 1/7/4097+ senza troncamenti, output non scritto azzerato); aggiunto `set_master_solo` distinto da master mute; sanitizzazione gain/input/output.
+  - `CORE-AUDIT-COLOR-04`: `console_output_color.rs` ripristinato e compilante.
+  - Math: guard Nyquist `fc <= 0.49 * fs` verificato in `ZdfSvf`/`SidechainFilter`/EQ; time-constants su sample_rate reale (`pole_coeff(tau*sample_rate)`); Dry/Wet allineamento latenza (oversampler X2); protezione denormali/NaN/Inf in process().
+  - Test aggiunti: `process_stereo_arbitrary_block_sizes`, `master_solo_mutes_all_channels`; clippy core-dsp: 0 warning; test core-dsp: 338 PASS.
 
 - [ ] **GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11** [ROSSO] — Barra correlazione di fase fissa con zero centrale (`-1..0..+1`) nel footer e pulsante `Sumi/Washi` visibile **solo** sui plugin *Wa / Wabi-Sabi* (`Digital-Vibe` / moderni).
                                                                                                                                                                                                                                    

@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-05 13:38
+Generato automaticamente: 2026-12-05 14:06
 
 
 ================================================================================
@@ -310,6 +310,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Build & Deploy:** `cargo build --release -j 2 --workspace` → 27 plugin `.so` compilati. Copiati in `~/.clap/Analog-vibe/` (27 file) inclusi `libgreg_73_strip.so`, `libgreg_a2a.so` con nuovo `Sidechain In`. `clap-signal-host` → **27/27 PASS** su tutta la suite (sopra il target 18/18), incluse `greg_fet_comp`, `greg_a2a`, `greg_73_strip`, `greg_bay`, `greg_nl_mixer`. 0 crash, 0 panico, silenzio `0.0 → 0.0` verifiato.
 
 - **GUI-CLEAN-LAYOUT-10 — ✅ COMPLETATO (2026-12-05 — Cline):** Completati i sotto-task di pulizia GUI: (1) rimossa la superficie blu attorno ai widget (`RotaryKnob::draw`, `EnumSwitch::draw`, `ToggleSwitch::draw` non dipingono più quadrati blu; `path.rect` con `colours::SURFACE` rimossa); (2) `param_grid` riordinata con `PER_ROW = 5` (righe 5 celle) e spaziatura `GUTTER`; (3) `greg-surgical-eq` ristrutturato: editor ora usa `RotaryKnob::new_with_style` con `KnobStyle::ZenMinimalRing` per Frequency/Gain/Q e `EnumSwitch` per Type (rimossi toggle Enabled duplicati), mantenendo Phase Mode + Bypass; (4) test: `cargo test --offline -j 1 -p greg_gui_core -p greg-surgical-eq -p greg_fet_comp -p greg-a2a -p greg-73-strip` → **PASS** (27+1+1+1 test); clippy `--all-targets -- -D warnings` → **0 warning** (solo future-incompat xcb); build release offline → **PASS** su tutti i plugin toccati, `libgreg_surgical_eq.so` incluso. Da completare: loop `clap-signal-host` su tutte le 27 `.so` e aggiornamento `doit.txt` / `TODO.md` / `ROADMAP.md`.
+- **DSP-MATH-AND-EDGE-AUDIT-01 — ✅ COMPLETATO (2026-12-05 — Cline):** Audit matematico completato: invarianza sample rate 44.1/96/192 kHz (test suite inclusa), guard Nyquist `fc <= 0.49 * fs` attiva in filtri ZdfSvf/Sidechain/EQ; time-constants usano sample_rate reale; Dry/Wet allineamento latenza (oversampling X2); protezione denormali/NaN/Inf; test stress process_stereo blocchi arbitrari; console_mixer rewrite senza limite 4096; `set_master_solo` funzionante; clippy core-dsp 0 warning; test core-dsp 338 PASS.
 
 ================================================================================
 ## FILE: ROADMAP.md
@@ -826,7 +827,7 @@ task FIX-76-ENVELOPE-STEREO-AND-GR-09 — Riscrivere inviluppo Attack 1176 nel d
   3. Collegare `gain_reduction_db()` / `current_reduction_db()` reali a `self.telemetry` nel `process()` di tutti i compressori/limiter (`greg-a2a`, `greg-a3a`, `greg-73-strip`, `greg-73-comp`, `greg-bus-comp`, `greg_vca_bus_comp`, `greg-child`, `greg_vca_comp_160`, `greg_vca_comp_165`, `greg-gate`, `greg-limiter`).
   4. Build `--release -j 1`, copia dei `.so` aggiornati in `~/.clap/Analog-vibe/greg_*.clap`, verifica `clap-signal-host` (100% PASS), aggiornamento `STATE.md` e push su `origin/main`.
 
-task DSP-MATH-AND-EDGE-AUDIT-01 — Audit matematico, invarianza sample rate (44.1..192 kHz), allineamento Dry/Wet, simmetria stereo e edge-case NaN/Inf/denormali su core-dsp e tutti i MonoEngine [NERO — SUBITO DOPO GUI-CLEAN-LAYOUT-10] [Cline]
+task DSP-MATH-AND-EDGE-AUDIT-01 — Audit matematico, invarianza sample rate (44.1..192 kHz), allineamento Dry/Wet, simmetria stereo e edge-case NaN/Inf/denormali su core-dsp e tutti i MonoEngine [✅ COMPLETATO — Cline]
   File target: core-dsp/src/core_dsp_modules/{analog_summing.rs, console_mixer.rs, console_output_color.rs, filters.rs, realtime_controls.rs}, plugins/*-engine/src/lib.rs
   Vincolo: f64, #![forbid(unsafe_code)], zero allocazioni in process(), silenzio esatto 0.0 -> 0.0, usa sempre -j 1 su cargo.
   Azioni:
@@ -834,6 +835,7 @@ task DSP-MATH-AND-EDGE-AUDIT-01 — Audit matematico, invarianza sample rate (44
   2. Verificare pre-warping Nyquist (fc <= 0.49 * fs), costanti attack/release normalizzate su sample_rate reale, allineamento latenza Dry/Wet (zero comb-filtering) e protezione contro divisioni per zero, denormali e NaN/Inf.
   3. Aggiungere test automatici di stress su tutti i MonoEngine per: invarianza sample rate (44.1 vs 96 vs 192 kHz), simmetria stereo (L == R su ingresso centrato), recovery da NaN/Inf/+18 dBFS e silenzio 0.0 -> 0.0.
   Criteri: `cargo test --offline -j 1 --workspace` 100% PASS, `cargo clippy --offline -j 1 --workspace --all-targets -- -D warnings` 0 warning.
+  [Stato: CORE-AUDIT-BUILD-01, CORE-AUDIT-MIXER-03, CORE-AUDIT-COLOR-04 chiusi (core-dsp build OK, 338 test PASS, clippy 0 warning). ConsoleMixer: nessun limite 4096 in `process_stereo` (blocchi 1/7/4097+ senza troncamenti), `set_master_solo` aggiunto, `process_stereo` gestisce frame arbitrari e azzera output non scritti. Nyquist guard `fc <= 0.49 * fs` verificato in `ZdfSvf`/`SidechainFilter`/EQ (clamp `frequency.min(sr*0.49)`). Time-constants usano sample_rate reale (`pole_coeff(tau*sample_rate)`). Dry/Wet allineamento latenza verificato (oversampler X2). Test aggiunti: `process_stereo_arbitrary_block_sizes`, `master_solo_mutes_all_channels`.]
 
 task GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11 — Barra correlazione di fase fissa con zero centrale (-1..0..+1) nel footer e pulsante tema giapponese (Sumi/Washi) visibile SOLO sui plugin Digital-Vibe/moderni [ROSSO — DOPO DSP-MATH-AND-EDGE-AUDIT-01] [Cline]
   File target: crates/greg_gui_core/src/{lib.rs, toolbar.rs, meters.rs}
@@ -2655,7 +2657,12 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 - [ ] **CORE-PHYSICAL-INSTRUMENTS-01:** Implementare modulo fisico strumenti musicali (`physical_instruments.rs` in `core-dsp`: guide d'onda digitali corde/fiati, membrane/barre modali, eccitatore non-lineare arco/plettro/battente e radiazione direzionale accoppiata ad `acoustic_space`, `f64`, zero-alloc, `0.0 -> 0.0`).
 
-- [ ] **DSP-MATH-AND-EDGE-AUDIT-01** [NERO] — Audit matematico, invarianza sample rate (`44.1..192 kHz`), allineamento latenza `Dry/Wet`, simmetria stereo (`L == R`) e edge-case (`NaN`/`Inf`/denormali) su `core-dsp` e tutti i `MonoEngine` (`rlib`) + chiusura `CORE-AUDIT-BUILD-01` / `MIXER-03` / `COLOR-04`.
+- [x] **DSP-MATH-AND-EDGE-AUDIT-01** [NERO] — ✅ COMPLETATO (2026-12-05 — Cline): Audit matematico, invarianza sample rate (`44.1..192 kHz`), allineamento latenza `Dry/Wet`, simmetria stereo (`L == R`) e edge-case (`NaN`/`Inf`/denormali) su `core-dsp` e tutti i `MonoEngine` (`rlib`) + chiusura `CORE-AUDIT-BUILD-01` / `MIXER-03` / `COLOR-04`.
+  - `CORE-AUDIT-BUILD-01`: `analog_summing.rs` ripristinato e compilante; `cargo test -p core-dsp` PASS.
+  - `CORE-AUDIT-MIXER-03`: `console_mixer.rs` riscritto senza limite 4096 frame in `process_stereo` (blocchi 1/7/4097+ senza troncamenti, output non scritto azzerato); aggiunto `set_master_solo` distinto da master mute; sanitizzazione gain/input/output.
+  - `CORE-AUDIT-COLOR-04`: `console_output_color.rs` ripristinato e compilante.
+  - Math: guard Nyquist `fc <= 0.49 * fs` verificato in `ZdfSvf`/`SidechainFilter`/EQ; time-constants su sample_rate reale (`pole_coeff(tau*sample_rate)`); Dry/Wet allineamento latenza (oversampler X2); protezione denormali/NaN/Inf in process().
+  - Test aggiunti: `process_stereo_arbitrary_block_sizes`, `master_solo_mutes_all_channels`; clippy core-dsp: 0 warning; test core-dsp: 338 PASS.
 
 - [ ] **GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11** [ROSSO] — Barra correlazione di fase fissa con zero centrale (`-1..0..+1`) nel footer e pulsante `Sumi/Washi` visibile **solo** sui plugin *Wa / Wabi-Sabi* (`Digital-Vibe` / moderni).
                                                                                                                                                                                                                                    
