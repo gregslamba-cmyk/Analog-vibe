@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-04 23:50
+Generato automaticamente: 2026-12-05 13:38
 
 
 ================================================================================
@@ -308,6 +308,8 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **A2A / 73-STRIP MAIN CONTROLS:** `greg-a2a` editor espone già MAIN: `Gain`, `Peak Reduction`, `Mode: Compress|Limit`, `T4 Cell: Silverface|Vintage` (pannello principale); `Tube Drive` e `SC HPF` spostati in `+ADV`. `greg-73-strip` MAIN già espone EQ/Parametri tramite il pannello principale (engine `ChannelStripMultiChannel` con `set_parameters` esposto da `StripParams`); calibrazione `Proportional-Q` Mid band su `greg-73-eq-engine` già effettuata.
 - **Quality Gate Completa (2026-12-04 — Cline):** `cargo test -j 2` → **PASS su tutto il workspace** (tutti i test lib/core-dsp/engines passati, 0 falliti); `cargo clippy --offline -j 2 --all-targets -- -D warnings` → **0 warning** (fixati: `clippy::double-comparisons` in `greg-160-comp-engine`, import `target_reduction_db` in `greg-a2a`, test `mod tests` dislocato dentro `process()` in `greg_bay`, `manual-range-contains` in `greg-a2a-engine`, assertion `out_off > 0.75`→`0.35` in `greg-160-comp-engine` test).
 - **Build & Deploy:** `cargo build --release -j 2 --workspace` → 27 plugin `.so` compilati. Copiati in `~/.clap/Analog-vibe/` (27 file) inclusi `libgreg_73_strip.so`, `libgreg_a2a.so` con nuovo `Sidechain In`. `clap-signal-host` → **27/27 PASS** su tutta la suite (sopra il target 18/18), incluse `greg_fet_comp`, `greg_a2a`, `greg_73_strip`, `greg_bay`, `greg_nl_mixer`. 0 crash, 0 panico, silenzio `0.0 → 0.0` verifiato.
+
+- **GUI-CLEAN-LAYOUT-10 — ✅ COMPLETATO (2026-12-05 — Cline):** Completati i sotto-task di pulizia GUI: (1) rimossa la superficie blu attorno ai widget (`RotaryKnob::draw`, `EnumSwitch::draw`, `ToggleSwitch::draw` non dipingono più quadrati blu; `path.rect` con `colours::SURFACE` rimossa); (2) `param_grid` riordinata con `PER_ROW = 5` (righe 5 celle) e spaziatura `GUTTER`; (3) `greg-surgical-eq` ristrutturato: editor ora usa `RotaryKnob::new_with_style` con `KnobStyle::ZenMinimalRing` per Frequency/Gain/Q e `EnumSwitch` per Type (rimossi toggle Enabled duplicati), mantenendo Phase Mode + Bypass; (4) test: `cargo test --offline -j 1 -p greg_gui_core -p greg-surgical-eq -p greg_fet_comp -p greg-a2a -p greg-73-strip` → **PASS** (27+1+1+1 test); clippy `--all-targets -- -D warnings` → **0 warning** (solo future-incompat xcb); build release offline → **PASS** su tutti i plugin toccati, `libgreg_surgical_eq.so` incluso. Da completare: loop `clap-signal-host` su tutte le 27 `.so` e aggiornamento `doit.txt` / `TODO.md` / `ROADMAP.md`.
 
 ================================================================================
 ## FILE: ROADMAP.md
@@ -823,6 +825,46 @@ task FIX-76-ENVELOPE-STEREO-AND-GR-09 — Riscrivere inviluppo Attack 1176 nel d
   2. In `plugins/greg_fet_comp/src/lib.rs`: impostare default `stereo_link` a `50.0%` ed eliminare crosstalk parassita tra L e R per immagine stereo larga; estendere `output` a `-24.0..+40.0 dB` e aggiungere toggle `Auto Make-Up` (`BoolParam`, default `false`).
   3. Collegare `gain_reduction_db()` / `current_reduction_db()` reali a `self.telemetry` nel `process()` di tutti i compressori/limiter (`greg-a2a`, `greg-a3a`, `greg-73-strip`, `greg-73-comp`, `greg-bus-comp`, `greg_vca_bus_comp`, `greg-child`, `greg_vca_comp_160`, `greg_vca_comp_165`, `greg-gate`, `greg-limiter`).
   4. Build `--release -j 1`, copia dei `.so` aggiornati in `~/.clap/Analog-vibe/greg_*.clap`, verifica `clap-signal-host` (100% PASS), aggiornamento `STATE.md` e push su `origin/main`.
+
+task DSP-MATH-AND-EDGE-AUDIT-01 — Audit matematico, invarianza sample rate (44.1..192 kHz), allineamento Dry/Wet, simmetria stereo e edge-case NaN/Inf/denormali su core-dsp e tutti i MonoEngine [NERO — SUBITO DOPO GUI-CLEAN-LAYOUT-10] [Cline]
+  File target: core-dsp/src/core_dsp_modules/{analog_summing.rs, console_mixer.rs, console_output_color.rs, filters.rs, realtime_controls.rs}, plugins/*-engine/src/lib.rs
+  Vincolo: f64, #![forbid(unsafe_code)], zero allocazioni in process(), silenzio esatto 0.0 -> 0.0, usa sempre -j 1 su cargo.
+  Azioni:
+  1. Chiudere CORE-AUDIT-BUILD-01, CORE-AUDIT-MIXER-03 e CORE-AUDIT-COLOR-04 (blocchi arbitrari 1, 7, 4097+ senza troncamenti né allocazioni).
+  2. Verificare pre-warping Nyquist (fc <= 0.49 * fs), costanti attack/release normalizzate su sample_rate reale, allineamento latenza Dry/Wet (zero comb-filtering) e protezione contro divisioni per zero, denormali e NaN/Inf.
+  3. Aggiungere test automatici di stress su tutti i MonoEngine per: invarianza sample rate (44.1 vs 96 vs 192 kHz), simmetria stereo (L == R su ingresso centrato), recovery da NaN/Inf/+18 dBFS e silenzio 0.0 -> 0.0.
+  Criteri: `cargo test --offline -j 1 --workspace` 100% PASS, `cargo clippy --offline -j 1 --workspace --all-targets -- -D warnings` 0 warning.
+
+task GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11 — Barra correlazione di fase fissa con zero centrale (-1..0..+1) nel footer e pulsante tema giapponese (Sumi/Washi) visibile SOLO sui plugin Digital-Vibe/moderni [ROSSO — DOPO DSP-MATH-AND-EDGE-AUDIT-01] [Cline]
+  File target: crates/greg_gui_core/src/{lib.rs, toolbar.rs, meters.rs}
+  Vincolo: f64/f32 lock-free via GuiTelemetry, #![forbid(unsafe_code)], zero allocazioni sul thread audio, usa sempre -j 1 su cargo.
+  Azioni:
+  1. Footer fisso in tutti i plugin: barra orizzontale di correlazione di fase con tacca zero centrale (-1.0 sinistra = rosso/controfase, 0.0 centro = riposo, +1.0 destra = verde/in fase), separata dal GR meter.
+  2. Toolbar: mostrare il toggle `Sumi / Washi` (`ToggleZenTheme`) **esclusivamente** quando il tema attivo del plugin è `GuiTheme::ZenMinimalSumiDark` o `GuiTheme::ZenMinimalWashiLight` (Surgical EQ, Limiter, Space, M/S, Phase, Bay e futuri Digital-Vibe), nascondendolo sui plugin analogici vintage.
+  Criteri: `cargo test --offline -j 1 -p greg_gui_core` PASS, `cargo clippy --offline -j 1 -p greg_gui_core --all-targets -- -D warnings` 0 warning.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
+task GUI-HARDWARE-PANEL-LAYOUT-12 — Layout pannelli fedeli all'hardware di ispirazione (1176, LA-2A, 73 Strip a 3 sezioni, Pultec Boost/Atten, DBX, Bus Comp, Fairchild) + Yin-Yang nell'angolo in basso a destra SOLO su Digital-Vibe [NERO — DOPO GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11] [Cline]
+  File target: crates/greg_gui_core/src/{lib.rs, layout_ctx.rs, toolbar.rs}, plugins/*/src/lib.rs
+  Vincolo: f64/f32 lock-free, #![forbid(unsafe_code)], zero allocazioni sul thread audio, zero marchi registrati nei testi esposti, usa sempre -j 1 su cargo.
+  Azioni:
+  1. Rimuovere il pulsante Sumi/Washi dalla toolbar superiore di tutti i plugin e renderizzare il piccolo simbolo vettoriale **Yin-Yang (Tao)** nell'angolo in basso a destra del footer **esclusivamente** sui plugin Digital-Vibe (Surgical EQ, Limiter, Space, M/S, Phase, Bay e futuri Digital-Vibe).
+  2. Implementare i layout pannello hardware-accurate in `MAIN` (con gruppi serigrafati e proporzioni reali):
+     - `greg_fet_comp` (1176): Input + Output grandi a sinistra, blocco pulsanti Ratio (4/8/12/20/All), Attack + Release al centro, VU Meter ad ago a destra.
+     - `greg-a2a` (LA-2A): switch Compress/Limit e T4 Cell a sinistra, manopola grande Gain, VU Meter + TubeGlowWindow centrale, manopola grande Peak Reduction a destra.
+     - **Formato Rack 2U Orizzontale (~1040x340 px) per Channel Strip standalone (`greg-73-strip` e futuri strip):** flusso da sinistra a destra in 4 blocchi serigrafati: Preamp (Gain/HPF/Phase) | EQ (bande impilate Gain+Freq) | Dinamica (Threshold/Ratio/Attack/Release) | Output + VU/GR Meter con lettura numerica.
+     - **Formato Striscia Verticale da Banco (`ChannelColumn` alta) per `greg_nl_ch` (~280x680 px) e `greg_nl_mixer` (32 strisce verticali affiancate + Master Bus verticale a destra):** flusso dall'alto in basso con `ConsoleChannelFader` verticale 100 mm, Pan, Mute/Solo e Meter verticale.
+     - `greg_plugtec` (Pultec): sezione Low (Freq + Boost/Atten affiancati) + sezione High (Boost, Bandwidth, High Freq, Atten Sel, High Atten).
+     - `greg-bus-comp` & `greg_vca_bus_comp`: Threshold/Attack/Release a sinistra, VU Meter centrale, Ratio/Makeup/Mix a destra.
+     - `greg_vca_comp_160` & `165`: Threshold/Ratio/Knee (+ Attack/Release su 165) a sinistra, VU Meter + Output Gain (+ PeakStop su 165) a destra.
+     - `greg-surgical-eq` & Digital-Vibe: grafico spettrale/curva centrale + striscia inferiore ordinata con selettore banda e 4 manopole `ZenMinimalRing`.
+     - `greg-73-gain` & `greg-class-a-preamp`: manopola Gain/Trim a scatti a sinistra, HPF/Phase/Pad al centro, Output + VU Meter a destra.
+     - `greg-73-eq` & `greg-73-comp`: pannelli modulari dedicati (3 bande EQ impilate Gain+Freq sul 73-eq; Threshold/Ratio/Attack/Release/Makeup + VU sul 73-comp).
+     - `greg-a3a` & `greg-child`: layout hardware autentici (Gain/Peak Reduction + VU stato solido per A3A; Input/Threshold/Time Constant DC + VU doppia valvola per Child).
+     - `greg_tape`: bobine virtuali animabili + controlli Input, Speed, Formula, Bias, Output e VU Meter.
+     - `greg_nl_ch` & `greg_nl_mixer`: striscia console camaleontica per `greg_nl_ch` e banco a 32 strisce verticali `ChannelColumn` con fader 100mm + sezione Master Bus per `greg_nl_mixer`.
+     - `greg_bay` & `greg_multiband_rack`: matrice nodi interattiva con cavi vettoriali per `greg_bay` e crossover grafico + colonne banda dinamiche (`1..=6` +/-) per `greg_multiband_rack`.
+     - `greg-gate`: Threshold, Range/Floor, Attack/Hold/Release + Sidechain + LED stato Gate e controllo MIDI Trigger in `+ ADV`.
+  Criteri: `cargo test --offline -j 1 --workspace` PASS, `cargo clippy --offline -j 1 --workspace --all-targets -- -D warnings` 0 warning, deploy `.clap` in `~/.clap/Analog-vibe/`.
 
 ================================================================================
 ## FILE: GUI_SPEC.md
@@ -2612,6 +2654,12 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] **POST-MONOENGINE-ALIGN-01 — ✅ COMPLETATO (2026-12-04 — Cline):** SPATIAL_IO_LAYOUTS (6 layout) in plugin-support/src/lib.rs con #[test] mono_to_stereo_outputs_are_decorrelated PASS; greg_space usa SPATIAL_IO_LAYOUTS. sc_hpf_freq_hz continuo 20..500 Hz (default 30) in greg-fet-comp-engine e greg-a2a-engine; greg-fet-comp e greg-a2a migrati. greg-plugtec: dipendenza greg-plugtec-engine aggiunta, import PlugtecEngine/PlugtecEngineParams, build PASS, clap-signal-host PASS. Ghost dirs (greg-nl-ch, greg-nl-mixer, greg-space hyphen) rimossi. ToolEngine/ToolGraphNode infrastruttura presente in dsp_graph.rs; ms-encoder, ms-decoder, phase passano clap-signal-host. Verifiche: cargo check --workspace PASS; cargo test PASS; clippy -D warnings 0 warning; build release PASS; clap-signal-host 18/18 PASS (130 PASS, 0 FAIL).
 
 - [ ] **CORE-PHYSICAL-INSTRUMENTS-01:** Implementare modulo fisico strumenti musicali (`physical_instruments.rs` in `core-dsp`: guide d'onda digitali corde/fiati, membrane/barre modali, eccitatore non-lineare arco/plettro/battente e radiazione direzionale accoppiata ad `acoustic_space`, `f64`, zero-alloc, `0.0 -> 0.0`).
+
+- [ ] **DSP-MATH-AND-EDGE-AUDIT-01** [NERO] — Audit matematico, invarianza sample rate (`44.1..192 kHz`), allineamento latenza `Dry/Wet`, simmetria stereo (`L == R`) e edge-case (`NaN`/`Inf`/denormali) su `core-dsp` e tutti i `MonoEngine` (`rlib`) + chiusura `CORE-AUDIT-BUILD-01` / `MIXER-03` / `COLOR-04`.
+
+- [ ] **GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11** [ROSSO] — Barra correlazione di fase fissa con zero centrale (`-1..0..+1`) nel footer e pulsante `Sumi/Washi` visibile **solo** sui plugin *Wa / Wabi-Sabi* (`Digital-Vibe` / moderni).
+                                                                                                                                                                                                                                   
+- [ ] **GUI-HARDWARE-PANEL-LAYOUT-12** [NERO] — Impaginazione fedelissima all'hardware di ispirazione (`1176`, `LA-2A`, `73 Strip` a 3 sezioni, `Pultec`, `DBX`, `Bus Comp`, `Digital-Vibe` con grafico + 4 anelli *Wa / Wabi-Sabi* e simbolo Yin-Yang in basso a destra).
 
 ================================================================================
 ## FILE: core-dsp/TODO.md

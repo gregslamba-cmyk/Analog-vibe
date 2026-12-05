@@ -318,34 +318,28 @@ impl Plugin for GregSurgicalEq {
         ];
         for band_idx in 0..BAND_COUNT {
             let idx = band_idx;
-            param_defs.push(greg_gui_core::ParamDef::toggle(
-                format!("Band {} Enabled", idx + 1).leak(),
+            param_defs.push(greg_gui_core::ParamDef::knob(
+                format!("Band {} Frequency", idx + 1).leak(),
                 Box::new(move |cx| {
-                    ToggleSwitch::new(cx, EditorData::params, move |p| &p.bands[idx].enabled);
+                    RotaryKnob::new_with_style(cx, EditorData::params, move |p| &p.bands[idx].frequency, KnobSize::Large, KnobStyle::ZenMinimalRing);
+                }),
+            ));
+            param_defs.push(greg_gui_core::ParamDef::knob(
+                format!("Band {} Gain", idx + 1).leak(),
+                Box::new(move |cx| {
+                    RotaryKnob::new_with_style(cx, EditorData::params, move |p| &p.bands[idx].gain, KnobSize::Large, KnobStyle::ZenMinimalRing);
+                }),
+            ));
+            param_defs.push(greg_gui_core::ParamDef::knob(
+                format!("Band {} Q", idx + 1).leak(),
+                Box::new(move |cx| {
+                    RotaryKnob::new_with_style(cx, EditorData::params, move |p| &p.bands[idx].q, KnobSize::Large, KnobStyle::ZenMinimalRing);
                 }),
             ));
             param_defs.push(greg_gui_core::ParamDef::enum_switch(
                 format!("Band {} Type", idx + 1).leak(),
                 Box::new(move |cx| {
                     EnumSwitch::new(cx, EditorData::params, move |p| &p.bands[idx].filter_type);
-                }),
-            ));
-            param_defs.push(greg_gui_core::ParamDef::knob(
-                format!("Band {} Frequency", idx + 1).leak(),
-                Box::new(move |cx| {
-                    RotaryKnob::new(cx, EditorData::params, move |p| &p.bands[idx].frequency, KnobSize::Large);
-                }),
-            ));
-            param_defs.push(greg_gui_core::ParamDef::knob(
-                format!("Band {} Gain", idx + 1).leak(),
-                Box::new(move |cx| {
-                    RotaryKnob::new(cx, EditorData::params, move |p| &p.bands[idx].gain, KnobSize::Large);
-                }),
-            ));
-            param_defs.push(greg_gui_core::ParamDef::knob(
-                format!("Band {} Q", idx + 1).leak(),
-                Box::new(move |cx| {
-                    RotaryKnob::new(cx, EditorData::params, move |p| &p.bands[idx].q, KnobSize::Large);
                 }),
             ));
         }
