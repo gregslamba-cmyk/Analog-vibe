@@ -22,7 +22,7 @@ use nih_plug::prelude::*;
 use plugin_support::CommonChannelParams;
 
 #[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
-enum ApiVersion {
+enum BusCompVersion {
     #[id = "2500"]
     #[name = "2500"]
     V2500,
@@ -31,14 +31,14 @@ enum ApiVersion {
     V2500Plus,
 }
 
-impl ApiVersion {
+impl BusCompVersion {
     fn supports_mix(self) -> bool {
-        matches!(self, ApiVersion::V2500Plus)
+        matches!(self, BusCompVersion::V2500Plus)
     }
 }
 
 #[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
-enum ApiRatio {
+enum BusCompRatio {
     #[id = "1.5:1"]
     #[name = "1.5:1"]
     R15,
@@ -62,22 +62,22 @@ enum ApiRatio {
     RInf,
 }
 
-impl ApiRatio {
+impl BusCompRatio {
     fn value(self) -> f32 {
         match self {
-            ApiRatio::R15 => 1.5,
-            ApiRatio::R2 => 2.0,
-            ApiRatio::R3 => 3.0,
-            ApiRatio::R4 => 4.0,
-            ApiRatio::R6 => 6.0,
-            ApiRatio::R10 => 10.0,
-            ApiRatio::RInf => 100.0,
+            BusCompRatio::R15 => 1.5,
+            BusCompRatio::R2 => 2.0,
+            BusCompRatio::R3 => 3.0,
+            BusCompRatio::R4 => 4.0,
+            BusCompRatio::R6 => 6.0,
+            BusCompRatio::R10 => 10.0,
+            BusCompRatio::RInf => 100.0,
         }
     }
 }
 
-impl From<ApiRatio> for f32 {
-    fn from(value: ApiRatio) -> Self {
+impl From<BusCompRatio> for f32 {
+    fn from(value: BusCompRatio) -> Self {
         value.value()
     }
 }
@@ -215,7 +215,7 @@ struct GregVcaBusCompParams {
     #[id = "threshold"]
     threshold: FloatParam,
     #[id = "ratio"]
-    ratio: EnumParam<ApiRatio>,
+    ratio: EnumParam<BusCompRatio>,
     #[id = "knee"]
     knee: EnumParam<KneeMode>,
     #[id = "attack"]
@@ -225,7 +225,7 @@ struct GregVcaBusCompParams {
     #[id = "makeup_gain"]
     makeup_gain: FloatParam,
     #[id = "version"]
-    version: EnumParam<ApiVersion>,
+    version: EnumParam<BusCompVersion>,
     #[id = "tone_type"]
     tone_type: EnumParam<ToneType>,
     #[id = "thrust"]
@@ -281,7 +281,7 @@ impl Default for GregVcaBusCompParams {
                 },
             )
             .with_unit(" dBu"),
-            ratio: EnumParam::new("Ratio", ApiRatio::R2),
+            ratio: EnumParam::new("Ratio", BusCompRatio::R2),
             knee: EnumParam::new("Knee", KneeMode::Hard),
             attack: FloatParam::new(
                 "Attack",
@@ -310,7 +310,7 @@ impl Default for GregVcaBusCompParams {
                 },
             )
             .with_unit(" dB"),
-            version: EnumParam::new("Version", ApiVersion::V2500),
+            version: EnumParam::new("Version", BusCompVersion::V2500),
             tone_type: EnumParam::new("Tone", ToneType::Old),
             thrust: EnumParam::new("Thrust", Thrust::Normal),
             mix_blend: EnumParam::new("Mix Blend", MixBlend::Off),
@@ -928,13 +928,13 @@ mod tests {
 
     #[test]
     fn ratio_values_are_correct() {
-        assert_eq!(f32::from(ApiRatio::R15), 1.5);
-        assert_eq!(f32::from(ApiRatio::R2), 2.0);
-        assert_eq!(f32::from(ApiRatio::R3), 3.0);
-        assert_eq!(f32::from(ApiRatio::R4), 4.0);
-        assert_eq!(f32::from(ApiRatio::R6), 6.0);
-        assert_eq!(f32::from(ApiRatio::R10), 10.0);
-        assert_eq!(f32::from(ApiRatio::RInf), 100.0);
+        assert_eq!(f32::from(BusCompRatio::R15), 1.5);
+        assert_eq!(f32::from(BusCompRatio::R2), 2.0);
+        assert_eq!(f32::from(BusCompRatio::R3), 3.0);
+        assert_eq!(f32::from(BusCompRatio::R4), 4.0);
+        assert_eq!(f32::from(BusCompRatio::R6), 6.0);
+        assert_eq!(f32::from(BusCompRatio::R10), 10.0);
+        assert_eq!(f32::from(BusCompRatio::RInf), 100.0);
     }
 
     #[test]

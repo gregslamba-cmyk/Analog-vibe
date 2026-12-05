@@ -28,7 +28,7 @@ use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
 
 #[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
-enum Dbx160Version {
+enum Vca160Version {
     #[id = "160_vu"]
     #[name = "160 VU"]
     Vu,
@@ -40,36 +40,36 @@ enum Dbx160Version {
     A,
 }
 
-impl Dbx160Version {
+impl Vca160Version {
     /// Program-dependent attack multiplier per hardware version.
     /// 160 VU uses fixed classical times; 160X/A scale dynamically with level.
     fn attack_scale(self) -> f32 {
         match self {
-            Dbx160Version::Vu => 1.0,
-            Dbx160Version::X => 0.9,
-            Dbx160Version::A => 1.05,
+            Vca160Version::Vu => 1.0,
+            Vca160Version::X => 0.9,
+            Vca160Version::A => 1.05,
         }
     }
 
     /// Program-dependent release multiplier per hardware version.
     fn release_scale(self) -> f32 {
         match self {
-            Dbx160Version::Vu => 1.0,
-            Dbx160Version::X => 0.95,
-            Dbx160Version::A => 1.1,
+            Vca160Version::Vu => 1.0,
+            Vca160Version::X => 0.95,
+            Vca160Version::A => 1.1,
         }
     }
 
     /// Whether Infinity+ (negative ratio -1:1 expansion) is available.
     fn supports_infinity_plus(self) -> bool {
-        matches!(self, Dbx160Version::X | Dbx160Version::A)
+        matches!(self, Vca160Version::X | Vca160Version::A)
     }
 
     fn to_engine_model(self) -> Vca160Model {
         match self {
-            Dbx160Version::Vu => Vca160Model::Model160Vu,
-            Dbx160Version::X => Vca160Model::Model160X,
-            Dbx160Version::A => Vca160Model::Model160A,
+            Vca160Version::Vu => Vca160Model::Model160Vu,
+            Vca160Version::X => Vca160Model::Model160X,
+            Vca160Version::A => Vca160Model::Model160A,
         }
     }
 }
@@ -236,7 +236,7 @@ struct GregDbx160Params {
     #[id = "invert_right"]
     invert_right: BoolParam,
     #[id = "version"]
-    version: EnumParam<Dbx160Version>,
+    version: EnumParam<Vca160Version>,
     #[id = "external_sidechain"]
     external_sidechain: BoolParam,
     #[id = "sc_enable"]
@@ -310,7 +310,7 @@ impl Default for GregDbx160Params {
             bypass: BoolParam::new("Bypass", false),
             invert_left: BoolParam::new("Invert Left Polarity", false),
             invert_right: BoolParam::new("Invert Right Polarity", false),
-            version: EnumParam::new("Version", Dbx160Version::A),
+            version: EnumParam::new("Version", Vca160Version::A),
             external_sidechain: BoolParam::new("External Sidechain", false),
             sc_enable: BoolParam::new("SC Enable", false),
             sc_listen: BoolParam::new("SC Listen", false),
@@ -633,7 +633,7 @@ impl Plugin for GregDbx160 {
         let version = self.params.version.value();
         let attack_scale = version.attack_scale() as f64;
         let release_scale = version.release_scale() as f64;
-        let program_dependent = version != Dbx160Version::Vu;
+        let program_dependent = version != Vca160Version::Vu;
         let invert_left = self.params.invert_left.value();
         let invert_right = self.params.invert_right.value();
         let stereo_link = self.params.stereo_link.value();
@@ -651,7 +651,7 @@ impl Plugin for GregDbx160 {
         } else {
             ratio_value
         };
-        let knee_width = if matches!(version, Dbx160Version::Vu) {
+        let knee_width = if matches!(version, Vca160Version::Vu) {
             1.5
         } else {
             self.params.knee.value().knee_width()
@@ -843,7 +843,7 @@ mod tests {
     #[test]
     fn version_default_is_160a() {
         let params = GregDbx160Params::default();
-        assert_eq!(params.version.value(), Dbx160Version::A);
+        assert_eq!(params.version.value(), Vca160Version::A);
     }
 
     #[test]
@@ -864,9 +864,9 @@ mod tests {
 
     #[test]
     fn version_supports_infinity_plus() {
-        assert!(!Dbx160Version::Vu.supports_infinity_plus());
-        assert!(Dbx160Version::X.supports_infinity_plus());
-        assert!(Dbx160Version::A.supports_infinity_plus());
+        assert!(!Vca160Version::Vu.supports_infinity_plus());
+        assert!(Vca160Version::X.supports_infinity_plus());
+        assert!(Vca160Version::A.supports_infinity_plus());
     }
     #[test]
     fn wrapper_vs_engine_equivalence() {
