@@ -65,6 +65,6 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
   - Math: guard Nyquist `fc <= 0.49 * fs` verificato in `ZdfSvf`/`SidechainFilter`/EQ; time-constants su sample_rate reale (`pole_coeff(tau*sample_rate)`); Dry/Wet allineamento latenza (oversampler X2); protezione denormali/NaN/Inf in process().
   - Test aggiunti: `process_stereo_arbitrary_block_sizes`, `master_solo_mutes_all_channels`; clippy core-dsp: 0 warning; test core-dsp: 338 PASS.
 
-- [ ] **GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11** [ROSSO] — Barra correlazione di fase fissa con zero centrale (`-1..0..+1`) nel footer e pulsante `Sumi/Washi` visibile **solo** sui plugin *Wa / Wabi-Sabi* (`Digital-Vibe` / moderni).
+- [ ] **GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11** [✅ COMPLETATO] — Barra correlazione di fase fissa con zero centrale (`-1..0..+1`) nel footer e pulsante `Sumi/Washi` visibile **solo** sui plugin *Wa / Wabi-Sabi* (`Digital-Vibe` / moderni).
                                                                                                                                                                                                                                    
-- [ ] **GUI-HARDWARE-PANEL-LAYOUT-12** [NERO] — Impaginazione fedelissima all'hardware di ispirazione (`1176`, `LA-2A`, `73 Strip` a 3 sezioni, `Pultec`, `DBX`, `Bus Comp`, `Digital-Vibe` con grafico + 4 anelli *Wa / Wabi-Sabi* e simbolo Yin-Yang in basso a destra).
+- [ ] **GUI-HARDWARE-PANEL-LAYOUT-12** [GIALLO — IN PROGRESSO] — Impaginazione fedelissima all'hardware di ispirazione (`1176`, `LA-2A`, `73 Strip` a 3 sezioni, `Pultec`, `DBX`, `Bus Comp`, `Digital-Vibe` con grafico + 4 anelli *Wa / Wabi-Sabi* e simbolo Yin-Yang in basso a destra).

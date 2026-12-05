@@ -273,13 +273,10 @@ impl A2aEngine {
             };
 
             let mut out = sample * attenuation * makeup_lin;
-            // Unity-compensated tube warmth at 0 VU (-18 dBFS) headroom (pad = 0.25 -> -12 dB)
+            // Tube warmth calibrated at 0 VU = -18 dBFS (0.12589 linear) — no artificial headroom pad.
             if self.tube_drive_db > 0.0 && out != 0.0 {
-                const HEADROOM_PAD: f64 = 0.25;
-                let padded = out * HEADROOM_PAD;
-                let sat = process_nonlinear(padded, drive_factor, NonlinearMode::TubeTriode);
-                let unpadded = sat / HEADROOM_PAD;
-                out = self.ac_coupling.process(unpadded, 0);
+                let sat = process_nonlinear(out, drive_factor, NonlinearMode::TubeTriode);
+                out = self.ac_coupling.process(sat, 0);
             }
             output[i] = if out.is_finite() { Self::flush_denormal(out) } else { 0.0 };
         }
@@ -587,5 +584,111 @@ mod tests {
         engine.process(&input, &mut output);
         let peak = output.iter().copied().fold(0.0_f64, f64::max);
         assert!(peak > 1.2, "signal above 1.0 should not be hard-clamped: peak={peak}");
+    }
+
+    fn measure_harmonics_a2a(
+        mut engine: A2aEngine,
+        amp: f64,
+        f0: f64,
+        sr: f64,
+        n: usize,
+    ) -> (f64, f64, f64, f64) {
+        let mut input = vec![0.0_f64; n];
+        for (i, slot) in input.iter_mut().enumerate() {
+            *slot = amp * (std::f64::consts::TAU * f0 * i as f64 / sr).sin();
+        }
+        let mut output = vec![0.0_f64; n];
+        engine.process(&input, &mut output);
+        let start = n / 4;
+        let tail = &output[start..];
+        let len = tail.len() as f64;
+        let dft = |freq: f64| -> f64 {
+            let (mut re, mut im) = (0.0_f64, 0.0_f64);
+            for (k, &s) in tail.iter().enumerate() {
+                let a = std::f64::consts::TAU * freq * k as f64 / sr;
+                re += s * a.cos();
+                im -= s * a.sin();
+            }
+            (2.0 * (re * re + im * im)).sqrt() / len
+        };
+        let h1 = dft(f0).max(1.0e-12);
+        (dft(2.0 * f0) / h1, dft(3.0 * f0) / h1, dft(4.0 * f0) / h1, dft(5.0 * f0) / h1)
+    }
+
+    /// Test armoniche H2..H5 ai tre livelli di riferimento: 0 VU (-18 dBFS), +6 VU (-12 dBFS), +12 VU (-6 dBFS).
+    /// Verifica che il compressore A2A produca contenuto armonico caldo senza NaN/Inf.
+    #[test]
+    fn harmonics_h2_to_h5_at_nominal_levels() {
+        let sr = 48_000.0;
+        let f0 = 100.0;
+        for &(label, amp) in &[("0VU", 0.12589254_f64), ("+6VU", 0.25118864_f64), ("+12VU", 0.50118723_f64)] {
+            let mut engine = A2aEngine::new(sr, TrackSpec::new(ChannelFormat::Stereo, 0));
+            let params = A2aEngineParams {
+                peak_reduction_db: 18.0,
+                threshold_db: -20.0,
+                mode: OptoMode::Compress,
+                sidechain_hpf_active: false,
+                rev_mode: RevMode::Vintage,
+            };
+            engine.configure(params).unwrap();
+            assert!(engine.initialize(sr));
+            engine.set_tube_drive_db(0.0);
+            let (h2, h3, h4, h5) = measure_harmonics_a2a(engine, amp, f0, sr, 24_000);
+            assert!(
+                h2.is_finite() && h3.is_finite() && h4.is_finite() && h5.is_finite(),
+                "{label}: armoniche non finite (h2={h2}, h3={h3}, h4={h4}, h5={h5})"
+            );
+            assert!(
+                h2 > 1e-4 || h3 > 1e-4,
+                "{label}: nessuna armonica significativa (h2={h2:.6}, h3={h3:.6})"
+            );
+        }
+    }
+
+    /// Test di stress estremo: +18 VU / 0 dBFS (amp 1.0), Drive massimo, -20 dB GR.
+    /// Verifica saturazione progressiva e musicale senza hard-clipping, NaN/Inf o instabilità,
+    /// con rientro esatto a 0.0 -> 0.0 al termine del segnale.
+    #[test]
+    fn extreme_stress_full_scale_and_max_drive() {
+        let sr = 48_000.0;
+        let mut engine = A2aEngine::new(sr, TrackSpec::new(ChannelFormat::Stereo, 0));
+        let params = A2aEngineParams {
+            peak_reduction_db: 40.0,
+            threshold_db: -40.0,
+            mode: OptoMode::Compress,
+            sidechain_hpf_active: false,
+            rev_mode: RevMode::Vintage,
+        };
+        engine.configure(params).unwrap();
+        assert!(engine.initialize(sr));
+        engine.set_tube_drive_db(12.0);
+        let n = 48_000;
+        let mut input = vec![0.0_f64; n];
+        for (i, slot) in input.iter_mut().enumerate() {
+            *slot = 1.0 * (std::f64::consts::TAU * 220.0 * i as f64 / sr).sin();
+        }
+        let mut output = vec![0.0_f64; n];
+        let mut max_abs = 0.0_f64;
+        for i in 0..n {
+            engine.process(&input[i..i + 1], &mut output[i..i + 1]);
+            assert!(output[i].is_finite(), "stress: non-finite a sample {i}");
+            max_abs = max_abs.max(output[i].abs());
+        }
+        assert!(
+            engine.current_reduction_db() > 15.0,
+            "stress: GR insufficiente ({:.2} dB), atteso > 15 dB",
+            engine.current_reduction_db()
+        );
+        let mut zero_reached = false;
+        let zero_input = vec![0.0];
+        let mut zero_output = vec![0.0];
+        for _ in 0..48_000 {
+            engine.process(&zero_input, &mut zero_output);
+            if zero_output[0] == 0.0 {
+                zero_reached = true;
+            }
+        }
+        assert!(zero_reached, "stress: output non tornato a 0.0 dopo il segnale");
+        assert!(max_abs.is_finite(), "stress: picco non finito");
     }
 }

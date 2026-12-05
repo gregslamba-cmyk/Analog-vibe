@@ -147,3 +147,30 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 - **Perimetro di applicazione:** I plugin dedicati a singola macchina restano compatti e monolitici nel loro `MonoEngine` (`rlib`), mentre **`greg_nl_ch`**, **`greg_nl_mixer`**, i canali della **DAW** e la suite **`Creative-Vibe`** adottano il modello **"plugin del plugin"** (telaio modulare dove l'utente può scegliere, mescolare e scambiare il carattere dei singoli stadi DSP).
 - **Contratto DSP (`ChannelStageModule` & `ChannelStripProfile`):** Ogni stadio (`Preamp`, `EQ`, `Dinamica`, `Saturazione/OutputColor`) implementa un'interfaccia `f64` real-time safe (`#![forbid(unsafe_code)]`, zero allocazioni sul thread audio, `0.0 -> 0.0`), configurabile tramite profili dichiarativi **`.gstrip.toml` / `.json`** salvabili, versionabili e condivisibili anche da terzi senza ricompilare i binari.
 
+
+
+## Regole Permanenti Calibrazione Analogica, Layout Hardware & Divisione Suite (2026-12-05)
+- **Zero `HEADROOM_PAD` Artificiali & Calibrazione Reale `0 VU = -18 dBFS`:** Vietato attenuare il segnale prima degli stadi analogici (`HEADROOM_PAD = 0.25` vietato). Tutto lavora al livello reale di input (`1.0x`), calibrato su **`0 VU = -18.0 dBFS`** (`0.12589254` lineare) affinché già al solo inserimento (`0 dB GR` / EQ flat) si percepisca il carico naturale di trasformatori, valvole e stadi discreti, verificato tramite **misure FFT reali di THD (`H2..H5`)** contro l'hardware originario (mantenendo `0.0 -> 0.0` a riposo).
+- **Suite `Digital-Vibe` (*Wa / Wabi-Sabi*):** Dedicata alla chirurgia digitale pura (`f64`, zero saturazione parassita, fase lineare/minima commutabile: `Surgical EQ`, `Linear-Phase HPF/LPF`, `De-Esser`, `Clean Comp`, `Resonance Suppressor`, `Spectral Ducker`, `SubSample AutoAlign`, `Dynamic Multiband Spectral Rider` con sidechain per banda, `Sat-EQ`) + FX digitali creativi (`Space 3D`, `Pitch FX`, `Shimmer/Delay`).
+- **Footer Fisso & Simbolo Yin-Yang (`☯`):** Tutti i plugin mostrano **valori numerici in tempo reale accanto a ogni meter** e una **barra orizzontale di correlazione di fase fissa con zero centrale (`-1.0 .. 0.0 .. +1.0`)** nel footer. Il toggle tema giapponese (*Sumi Dark* ↔ *Washi Light*) NON va nella barra superiore: va renderizzato come **piccolo simbolo vettoriale Yin-Yang (`☯`) nell'angolo in basso a destra del footer esclusivamente sui plugin `Digital-Vibe`**.
+- **Impilamento & Orientamento Hardware Reale:**
+  - **Channel Strip standalone (`greg-73-strip` e futuri strip):** formato **Rack 2U Orizzontale (`~1040x340 px`)** da sinistra a destra (`Preamp` → `EQ` → `Dinamica` → `Output a Knob + VU/GR Meter`), mai griglie generiche o slider verticali.
+  - **Canali & Mixer Console (`greg_nl_ch` & `greg_nl_mixer`):** formato **Striscia Verticale da Banco (`ChannelColumn`)** dall'alto in basso con **`ConsoleChannelFader` verticale 100 mm** e skin camaleontica per modello banco.
+  - **Outboard singoli (`1176`, `LA-2A`, `Pultec`, `DBX`, `Bus Comp`, `Fairchild`, `Tape`):** disposizione frontale fedele all'hardware originale.
+- **Divisione Fisica Cartelle Suite & Compilazione `-j 1`:** I crate vengono organizzati fisicamente sotto `suites/analog-vibes/`, `suites/digital-vibes/`, `suites/mastering-vibes/` e `suites/creative-vibes/` preservando intact i `git subtree` (`core-dsp`, `crates/greg_gui_core`, `tools/clap-validator-host`). Usare sempre **`-j 1`** nei comandi `cargo` nella VM per evitare file lock e swap.
+
+
+## Regola Ferrea Calibrazione Nominale vs Test Estremi & Divieto di Allentamento Test (2026-12-05)
+- **Divieto Assoluto di Allentare i Test:** Se un `#[test]` di qualità audio (`THD`, `transient_punch`, risposta in frequenza o silenzio) fallisce dopo una modifica DSP, è **severamente vietato** abbassare le soglie o modificare le aspettative del test per farlo passare. Bisogna ricalibrare i coefficienti del circuito DSP sul riferimento reale **`0 VU = -18.0 dBFS`** (`0.12589254` lineare) affinché il segnale nominale lavori nel suo punto ottimale senza distorsioni sporche.
+- **Doppio Regime di Collaudo Obbligatorio per Ogni Engine:**
+  1. **Regime Nominale (`0 VU = -18 dBFS`):** THD, equilibrio armonico (`H2..H5`) e transienti calibrati sul comportamento ottimale dell'hardware originario (zero distorsione sporca sui bassi a 50 Hz).
+  2. **Regime Estremo (`+12 VU / 0 dBFS`, Drive massimo e `-20 dB GR`):** `#[test]` dedicato che verifica saturazione progressiva e musicale senza hard-clipping digitale, alias violento o instabilità IIR/ZDF, con rientro esatto a `0.0 -> 0.0` al termine del segnale.
+
+## Regola Anti-Cheat Test DSP (Divieto Scorciatoie Numeriche)
+- **Severamente vietato truccare gli input dei test** (`amplitude > 1.0`, `+14 dBFS` finti, moltiplicatori artificiali o taglio della finestra di misura) per far passare un'asserzione.
+- Tutti i segnali di test devono restare nel dominio audio reale (`<= 1.0` lineare = `0.0 dBFS`, con riferimento nominale `0 VU = 0.12589254` = `-18.0 dBFS`).
+- Se un picco o un valore THD non rientra nella specifica con segnali reali `<= 1.0`, **devi correggere la curva fisica del trasformatore / stadio non lineare nel codice DSP**, mai alterare il test o gonfiare l'input.
+
+## Regola Mismatch Dati (Codice vs Test)
+- **I valori attesi nei test esistenti rappresentano la specifica fisica corretta.**
+- In caso di mismatch tra il risultato ottenuto e il valore atteso dal test, **devi sempre risalire alla causa fisica/matematica della discrepanza nel codice DSP** (guadagno di stadio, curva di isteresi del trasformatore, ginocchio non lineare, costante di tempo) e correggere il codice — **mai modificare il test né i suoi dati di input/soglia**.

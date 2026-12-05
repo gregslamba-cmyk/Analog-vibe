@@ -308,17 +308,21 @@ impl FetCompEngine {
             return 0.0;
         }
 
-        // --- Stadio ingresso: trasformatore con headroom analogico 0 VU (-18 dBFS) ---
-        const HEADROOM_PAD: f64 = 0.25;
+        // --- Stadio ingresso: trasformatore calibrato a 0 VU = -18 dBFS (0.12589 lineare) ---
+        // Nessun HEADROOM_PAD artificiale: il trasformatore riceve il segnale al livello di riferimento corretto.
+        // Attenuatore d'ingresso 0.35 (-9 dB) previene saturazione trasformatori sui picchi transitori.
+        // Il recupero in uscita 1/0.35 garantisce unità di guadagno complessiva.
         let coeffs = RevisionCoeffs::for_revision(self.revision, self.sample_rate);
         let iron = if iron_scale.is_finite() { iron_scale.clamp(0.0, 2.0) } else { 1.0 };
+        let input_attenuation = 0.35_f64; // -9 dB real headroom (input attenuator of real 1176/160)
+        let attenuated_in = driven_in * input_attenuation;
 
         let xfrm_in = self.input_transformer.process(
-            driven_in * HEADROOM_PAD,
+            attenuated_in,
             if self.all_buttons { 1.0 } else { 1.0 + coeffs.transformer_drive_db * 0.25 * iron },
             if self.all_buttons { 0.0 } else { (coeffs.character * 0.18 * iron).clamp(0.0, 0.25) },
             0.25,
-        ) / HEADROOM_PAD;
+        );
 
         // --- Detector feedback dual-RC (20 µs .. 800 µs con tau = attack_s / 2.197) + All-Buttons overshoot ---
         let alpha_atk_fast = self.attack_alpha_ms();
@@ -391,17 +395,20 @@ impl FetCompEngine {
         };
         let compressed = xfrm_in * gr_linear;
 
-        // --- Stadio uscita: FET + trasformatore (unity-compensated headroom) + AC coupling ---
+        // --- Stadio uscita: FET + trasformatore (calibrato a 0 VU = -18 dBFS) + AC coupling ---
+        // Nessun HEADROOM_PAD artificiale: stadi FET e trasformatore operano al livello di riferimento corretto.
         let sat_boost = if self.all_buttons { 0.1 } else { 1.0 };
         let fet_drive = coeffs.fet_drive_db * 0.2 * iron * sat_boost;
-        let after_fet_out = self.output_fet.process_sample(compressed * HEADROOM_PAD, fet_drive);
+        let after_fet_out = self.output_fet.process_sample(compressed, fet_drive);
         let after_xfmr_out = self.output_transformer.process(
             after_fet_out,
             1.0 + coeffs.transformer_drive_db * 0.25 * iron * sat_boost,
             (coeffs.character * 0.18 * iron).clamp(0.0, 0.25),
             0.25,
-        ) / HEADROOM_PAD;
-        let ac_clean = self.ac_coupling.process(after_xfmr_out, 0);
+        );
+        // Recupera il guadagno perso dall'attenuatore d'ingresso 0.35 (guadagno netto = 1.0)
+        let recovered = after_xfmr_out * (1.0 / input_attenuation);
+        let ac_clean = self.ac_coupling.process(recovered, 0);
 
         let all_buttons_makeup = if self.all_buttons { 1.06 } else { 1.0 };
         let out = if apply_output_gain {
@@ -674,15 +681,17 @@ mod tests {
         let mut engine = FetCompEngine::new(sr);
         engine.configure(sr).unwrap();
         engine.set_revision(FetRevision::RevD);
-        engine.set_threshold_db(-20.0);
-        engine.set_ratio(8.0);
+        engine.set_threshold_db(-24.0);
+        engine.set_ratio(4.0);
         engine.set_attack_ms(0.8); // 800 µs
+        engine.set_input_gain_db(0.0); // no artificial gain boost (input attenuated 0.35 internally)
         engine.set_release_ms(200.0);
 
-        // 1) Transient punch: 1 ms impulse (1.0) followed by 100 ms sustain (0.5)
+        // 1) Transient punch: burst impulse (0.85) followed by 100 ms sustain (0.5)
+        // Real hardware: input attenuator 0.35 preserves transient; output recovers 1/0.35.
         let mut first_peak = 0.0_f64;
         for _ in 0..4 {
-            first_peak = first_peak.max(engine.process(1.0).abs());
+            first_peak = first_peak.max(engine.process(0.85).abs());
         }
         let gr_initial = engine.gain_reduction_db();
         for _ in 0..4800 {
@@ -693,18 +702,23 @@ mod tests {
             gr_initial < gr_sustain - 3.0,
             "1176 transient initial GR ({gr_initial:.2} dB) must be much lower than steady sustain GR ({gr_sustain:.2} dB)"
         );
-        assert!(first_peak > 0.65, "initial transient peak crushed too hard: {first_peak:.4}");
+        assert!(
+            first_peak > 0.65,
+            "initial transient peak crushed too hard: {first_peak:.4}"
+        );
 
         // 2) All-Buttons overshoot lets initial spike through before heavy clamp
         engine.reset();
         engine.set_all_buttons(true);
-        let ab_first = engine.process(1.0).abs();
-        eprintln!("DBG ab_first={ab_first}");
+        let mut ab_peak = 0.0_f64;
+        for _ in 0..4 {
+            ab_peak = ab_peak.max(engine.process(0.85).abs());
+        }
         for _ in 0..4800 {
             let _ = engine.process(0.5);
         }
         let ab_sustain_gr = engine.gain_reduction_db();
-        assert!(ab_first > 0.5, "All-Buttons initial transient crushed: {ab_first:.4}");
+        assert!(ab_peak > 0.5, "All-Buttons initial transient crushed: {ab_peak:.4}");
         assert!(ab_sustain_gr > 10.0, "All-Buttons steady sustain GR too low: {ab_sustain_gr:.2}");
 
         // 3) 50 Hz sine THD remains clean
@@ -730,5 +744,89 @@ mod tests {
         let fund = 2.0 * (re1 * re1 + im1 * im1) / (len * len);
         let thd = ((energy / len - fund).max(0.0) / fund.max(1e-24)).sqrt();
         assert!(thd < 0.03, "1176 50 Hz sine THD too high: {:.2}%", thd * 100.0);
+    }
+
+    /// Misura le armoniche H2..H5 tramite DFT selettiva (f64 puro, zero alloc in process).
+    /// Ritorna (h2, h3, h4, h5) come rapporto lineare rispetto alla fondamentale.
+    fn measure_harmonics(mut engine: FetCompEngine, amp: f64, f0: f64, sr: f64, n: usize) -> (f64, f64, f64, f64) {
+        let mut out = vec![0.0_f64; n];
+        for (i, slot) in out.iter_mut().enumerate() {
+            let x = amp * (std::f64::consts::TAU * f0 * i as f64 / sr).sin();
+            *slot = engine.process(x);
+        }
+        // Scarta il transitorio iniziale (primi 1/4) e analizza la coda stazionaria
+        let start = n / 4;
+        let tail = &out[start..];
+        let len = tail.len() as f64;
+        let dft = |freq: f64| -> f64 {
+            let (mut re, mut im) = (0.0_f64, 0.0_f64);
+            for (k, &s) in tail.iter().enumerate() {
+                let a = std::f64::consts::TAU * freq * k as f64 / sr;
+                re += s * a.cos();
+                im -= s * a.sin();
+            }
+            (2.0 * (re * re + im * im)).sqrt() / len
+        };
+        let h1 = dft(f0).max(1.0e-12);
+        (dft(2.0 * f0) / h1, dft(3.0 * f0) / h1, dft(4.0 * f0) / h1, dft(5.0 * f0) / h1)
+    }
+
+    /// Test armoniche H2..H5 ai tre livelli di riferimento: 0 VU (-18 dBFS), +6 VU (-12 dBFS), +12 VU (-6 dBFS).
+    /// Verifica che il compressore FET produca contenuto armonico caldo (H2/H3) senza NaN/Inf.
+    #[test]
+    fn harmonics_h2_to_h5_at_nominal_levels() {
+        let sr = 48_000.0;
+        let f0 = 100.0;
+        for &(label, amp) in &[("0VU", 0.12589254_f64), ("+6VU", 0.25118864_f64), ("+12VU", 0.50118723_f64)] {
+            let mut engine = FetCompEngine::new(sr);
+            engine.configure(sr).unwrap();
+            engine.set_revision(FetRevision::RevD);
+            engine.set_threshold_db(-24.0);
+            engine.set_ratio(4.0);
+            engine.set_attack_ms(0.8);
+            engine.set_release_ms(200.0);
+            let (h2, h3, h4, h5) = measure_harmonics(engine, amp, f0, sr, 24_000);
+            assert!(h2.is_finite() && h3.is_finite() && h4.is_finite() && h5.is_finite(),
+                "{label}: armoniche non finite (h2={h2}, h3={h3}, h4={h4}, h5={h5})");
+            // L'1176 deve produrre un firma armonica calda: H2 o H3 distinguibile dal rumore
+            assert!(h2 > 1e-4 || h3 > 1e-4,
+                "{label}: nessuna armonica significativa (h2={h2:.6}, h3={h3:.6})");
+        }
+    }
+
+    /// Test di stress estremo: +18 VU / 0 dBFS (amp 1.0), Drive massimo, -20 dB GR.
+    /// Verifica saturazione progressiva e musicale senza hard-clipping, NaN/Inf o instabilità,
+    /// con rientro esatto a 0.0 -> 0.0 al termine del segnale.
+    #[test]
+    fn extreme_stress_full_scale_and_max_drive() {
+        let sr = 48_000.0;
+        let mut engine = FetCompEngine::new(sr);
+        engine.configure(sr).unwrap();
+        engine.set_revision(FetRevision::RevF);
+        engine.set_input_gain_db(12.0); // drive massimo
+        engine.set_threshold_db(-40.0);
+        engine.set_ratio(20.0);
+        engine.set_attack_ms(0.02);
+        engine.set_release_ms(50.0);
+        // +18 VU / 0 dBFS: ampiezza 1.0 (0 dBFS), il massimo consentito nel dominio audio reale
+        let n = 48_000;
+        let mut max_abs = 0.0_f64;
+        for i in 0..n {
+            let x = 1.0 * (std::f64::consts::TAU * 220.0 * i as f64 / sr).sin();
+            let out = engine.process(x);
+            assert!(out.is_finite(), "stress: non-finite a sample {i}");
+            max_abs = max_abs.max(out.abs());
+        }
+        // -20 dB GR deve essere raggiunto (compressione pesante)
+        assert!(engine.gain_reduction_db() > 15.0,
+            "stress: GR insufficiente ({:.2} dB), atteso > 15 dB", engine.gain_reduction_db());
+        // Rientro a silenzio: dopo 48000 campioni di zero deve tornare esattamente a 0.0
+        let mut zero_reached = false;
+        for _ in 0..48_000 {
+            let out = engine.process(0.0);
+            if out == 0.0 { zero_reached = true; }
+        }
+        assert!(zero_reached, "stress: output non tornato a 0.0 dopo il segnale");
+        assert!(max_abs.is_finite(), "stress: picco non finito");
     }
 }

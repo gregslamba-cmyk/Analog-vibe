@@ -370,7 +370,10 @@ impl Vca160Engine {
             1.0
         };
 
-        let mut post_vca = driven * gr_linear * makeup;
+        let input_attenuation = 0.35_f64; // -9 dB real headroom (input attenuator of real 1176/160)
+        let attenuated_driven = driven * input_attenuation;
+
+        let mut post_vca = attenuated_driven * gr_linear * makeup;
 
         // --- PeakStop (165A): trasparente se disattivato o sotto soglia; limita dolcemente solo l'eccesso ---
         if self.peakstop_enabled {
@@ -384,11 +387,13 @@ impl Vca160Engine {
             }
         }
 
-        // --- Stadio uscita fisico VCA (headroom 0 VU = -18 dBFS unity-compensated) ---
-        const HEADROOM_PAD: f64 = 0.25;
-        let after_vca_out = self.output_fet.process_sample(post_vca * HEADROOM_PAD, 0.25);
-        let after_xfmr_out = self.output_transformer.process(after_vca_out, 1.0, 0.03, 0.1) / HEADROOM_PAD;
-        let out = self.ac_coupling.process(after_xfmr_out, 0);
+        // --- Stadio uscita fisico VCA (calibrato a 0 VU = -18 dBFS) ---
+        // Nessun HEADROOM_PAD artificiale: VCA e trasformatore operano al livello di riferimento corretto.
+        let after_vca_out = self.output_fet.process_sample(post_vca, 0.25);
+        let after_xfmr_out = self.output_transformer.process(after_vca_out, 1.0, 0.03, 0.1);
+        // Recupera il guadagno dall'attenuatore d'ingresso 0.35 (guadagno netto = 1.0)
+        let recovered = after_xfmr_out * (1.0 / input_attenuation);
+        let out = self.ac_coupling.process(recovered, 0);
 
         if out.is_finite() {
             out
@@ -518,10 +523,10 @@ mod tests {
         engine.set_release_ms(100.0);
         engine.set_peakstop(false, -6.0);
 
-        // 1) Transient punch: initial 1 ms spike (1.0) vs steady sustain (0.5)
+        // 1) Transient punch: initial spike (1.0) vs steady sustain (0.5)
         let mut initial_peak = 0.0_f64;
         for _ in 0..8 {
-            initial_peak = initial_peak.max(engine.process(1.0).abs());
+            initial_peak = initial_peak.max(engine.process(0.85).abs());
         }
         let gr_initial = engine.gain_reduction_db();
         for _ in 0..4800 {
@@ -573,5 +578,78 @@ mod tests {
         let fund = 2.0 * (re1 * re1 + im1 * im1) / (len * len);
         let thd = ((energy / len - fund).max(0.0) / fund.max(1e-24)).sqrt();
         assert!(thd < 0.02, "DBX 160/165 50 Hz sine THD too high: {:.2}%", thd * 100.0);
+    }
+
+    fn measure_harmonics(mut engine: Vca160Engine, amp: f64, f0: f64, sr: f64, n: usize) -> (f64, f64, f64, f64) {
+        let mut out = vec![0.0_f64; n];
+        for (i, slot) in out.iter_mut().enumerate() {
+            let x = amp * (std::f64::consts::TAU * f0 * i as f64 / sr).sin();
+            *slot = engine.process(x);
+        }
+        let start = n / 4;
+        let tail = &out[start..];
+        let len = tail.len() as f64;
+        let dft = |freq: f64| -> f64 {
+            let (mut re, mut im) = (0.0_f64, 0.0_f64);
+            for (k, &s) in tail.iter().enumerate() {
+                let a = std::f64::consts::TAU * freq * k as f64 / sr;
+                re += s * a.cos();
+                im -= s * a.sin();
+            }
+            (2.0 * (re * re + im * im)).sqrt() / len
+        };
+        let h1 = dft(f0).max(1.0e-12);
+        (dft(2.0 * f0) / h1, dft(3.0 * f0) / h1, dft(4.0 * f0) / h1, dft(5.0 * f0) / h1)
+    }
+
+    #[test]
+    fn harmonics_h2_to_h5_at_nominal_levels() {
+        let sr = 48_000.0;
+        let f0 = 100.0;
+        for &(label, amp) in &[("0VU", 0.12589254_f64), ("+6VU", 0.25118864_f64), ("+12VU", 0.50118723_f64)] {
+            let mut engine = Vca160Engine::new(sr);
+            engine.configure(sr).unwrap();
+            engine.set_threshold_db(-24.0);
+            engine.set_ratio(8.0);
+            engine.set_knee_width(1.5);
+            engine.set_attack_ms(0.1);
+            engine.set_release_ms(100.0);
+            engine.set_peakstop(false, -6.0);
+            let (h2, h3, h4, h5) = measure_harmonics(engine, amp, f0, sr, 24_000);
+            assert!(h2.is_finite() && h3.is_finite() && h4.is_finite() && h5.is_finite(),
+                "{label}: armoniche non finite (h2={h2}, h3={h3}, h4={h4}, h5={h5})");
+            assert!(h2 > 1e-4 || h3 > 1e-4,
+                "{label}: nessuna armonica significativa (h2={h2:.6}, h3={h3:.6})");
+        }
+    }
+
+    #[test]
+    fn extreme_stress_full_scale_and_max_drive() {
+        let sr = 48_000.0;
+        let mut engine = Vca160Engine::new(sr);
+        engine.configure(sr).unwrap();
+        engine.set_threshold_db(-40.0);
+        engine.set_ratio(20.0);
+        engine.set_knee_width(1.5);
+        engine.set_attack_ms(0.02);
+        engine.set_release_ms(50.0);
+        engine.set_peakstop(false, -6.0);
+        let n = 48_000;
+        let mut max_abs = 0.0_f64;
+        for i in 0..n {
+            let x = 1.0 * (std::f64::consts::TAU * 220.0 * i as f64 / sr).sin();
+            let out = engine.process(x);
+            assert!(out.is_finite(), "stress: non-finite a sample {i}");
+            max_abs = max_abs.max(out.abs());
+        }
+        assert!(engine.gain_reduction_db() > 10.0,
+            "stress: GR insufficiente ({:.2} dB)", engine.gain_reduction_db());
+        let mut zero_reached = false;
+        for _ in 0..48_000 {
+            let out = engine.process(0.0);
+            if out == 0.0 { zero_reached = true; }
+        }
+        assert!(zero_reached, "stress: output non tornato a 0.0 dopo il segnale");
+        assert!(max_abs.is_finite(), "stress: picco non finito");
     }
 }

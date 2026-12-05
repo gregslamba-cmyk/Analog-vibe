@@ -178,4 +178,94 @@ mod tests {
         engine.reset();
         assert!(engine.process_sample(2.0).is_finite());
     }
+
+    fn measure_harmonics_tape(mut engine: TapeEngine, amp: f64, f0: f64, sr: f64, n: usize) -> (f64, f64, f64, f64) {
+        let mut out = vec![0.0_f64; n];
+        for (i, slot) in out.iter_mut().enumerate() {
+            let x = amp * (std::f64::consts::TAU * f0 * i as f64 / sr).sin();
+            *slot = engine.process_sample(x);
+        }
+        let start = n / 4;
+        let tail = &out[start..];
+        let len = tail.len() as f64;
+        let dft = |freq: f64| -> f64 {
+            let (mut re, mut im) = (0.0_f64, 0.0_f64);
+            for (k, &s) in tail.iter().enumerate() {
+                let a = std::f64::consts::TAU * freq * k as f64 / sr;
+                re += s * a.cos();
+                im -= s * a.sin();
+            }
+            (2.0 * (re * re + im * im)).sqrt() / len
+        };
+        let h1 = dft(f0).max(1.0e-12);
+        (dft(2.0 * f0) / h1, dft(3.0 * f0) / h1, dft(4.0 * f0) / h1, dft(5.0 * f0) / h1)
+    }
+
+    /// Test armoniche H2..H5 ai tre livelli di riferimento: 0 VU (-18 dBFS), +6 VU (-12 dBFS), +12 VU (-6 dBFS).
+    /// Verifica che il registratore a nastro produca contenuto armonico caldo senza NaN/Inf.
+    #[test]
+    fn harmonics_h2_to_h5_at_nominal_levels() {
+        let sr = 48_000.0;
+        let f0 = 100.0;
+        for &(label, amp) in &[("0VU", 0.12589254_f64), ("+6VU", 0.25118864_f64), ("+12VU", 0.50118723_f64)] {
+            let mut engine = TapeEngine::new(sr);
+            let params = TapeEngineParams {
+                speed: TapeSpeed::Ips15,
+                standard: TapeStandard::Nab,
+                input_gain_db: 6.0,
+                saturation: 0.0,
+                bias: 0.0,
+                output_gain_db: 0.0,
+                oversampling: OversamplingFactor::X1,
+            };
+            assert!(engine.configure(params).is_ok());
+            engine.initialize(sr);
+            let (h2, h3, h4, h5) = measure_harmonics_tape(engine, amp, f0, sr, 24_000);
+            assert!(
+                h2.is_finite() && h3.is_finite() && h4.is_finite() && h5.is_finite(),
+                "{label}: armoniche non finite (h2={h2}, h3={h3}, h4={h4}, h5={h5})"
+            );
+            assert!(
+                h2 > 1e-4 || h3 > 1e-4,
+                "{label}: nessuna armonica significativa (h2={h2:.6}, h3={h3:.6})"
+            );
+        }
+    }
+
+    /// Test di stress estremo: +18 VU / 0 dBFS (amp 1.0), drive massimo.
+    /// Verifica saturazione progressiva e musicale senza hard-clipping, NaN/Inf o instabilità,
+    /// con rientro esatto a 0.0 -> 0.0 al termine del segnale.
+    #[test]
+    fn extreme_stress_full_scale_and_max_drive() {
+        let sr = 48_000.0;
+        let mut engine = TapeEngine::new(sr);
+        let params = TapeEngineParams {
+            speed: TapeSpeed::Ips15,
+            standard: TapeStandard::Nab,
+            input_gain_db: 12.0,
+            saturation: 0.5,
+            bias: 0.0,
+            output_gain_db: 0.0,
+            oversampling: OversamplingFactor::X1,
+        };
+        assert!(engine.configure(params).is_ok());
+        engine.initialize(sr);
+        let n = 48_000;
+        let mut max_abs = 0.0_f64;
+        for i in 0..n {
+            let x = 1.0 * (std::f64::consts::TAU * 220.0 * i as f64 / sr).sin();
+            let out = engine.process_sample(x);
+            assert!(out.is_finite(), "stress: non-finite a sample {i}");
+            max_abs = max_abs.max(out.abs());
+        }
+        let mut zero_reached = false;
+        for _ in 0..48_000 {
+            let out = engine.process_sample(0.0);
+            if out == 0.0 {
+                zero_reached = true;
+            }
+        }
+        assert!(zero_reached, "stress: output non tornato a 0.0 dopo il segnale");
+        assert!(max_abs.is_finite(), "stress: picco non finito");
+    }
 }

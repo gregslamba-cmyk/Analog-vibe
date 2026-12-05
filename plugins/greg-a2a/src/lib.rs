@@ -735,9 +735,7 @@ impl Plugin for GregA2a {
                         rev_mode,
                     );
 
-                    // T4B passive shunt attenuation followed by unity-compensated tube/transformer stages
-                    // operating at 0 VU (-18 dBFS) internal headroom (pad = 0.25 -> -12 dB).
-                    const ANALOG_HEADROOM_PAD: f64 = 0.25;
+                    // T4B passive shunt attenuation followed by tube/transformer stages calibrated at 0 VU = -18 dBFS (0.12589 linear). No artificial headroom pad — stages operate at the correct reference level.
                     let atten = gain_from_db64(-reduction_db);
                     let leveled = phase_input * atten * makeup_gain;
                     let drift_base = if channel == 0 {
@@ -746,8 +744,8 @@ impl Plugin for GregA2a {
                         self.analog_variance.right_gain
                     };
                     let drift = 1.0 + (drift_base - 1.0) * drift_amount;
-                    let sag_gain = self.power_sags[channel].gain(leveled * ANALOG_HEADROOM_PAD);
-                    let padded = leveled * ANALOG_HEADROOM_PAD * drift * sag_gain;
+                    let sag_gain = self.power_sags[channel].gain(leveled);
+                    let padded = leveled * drift * sag_gain;
 
                     let input_txfm_out = self.input_transformers[channel]
                         .process(padded, 0.75, 0.04, 0.15);
@@ -777,8 +775,7 @@ impl Plugin for GregA2a {
 
                     let output_txfm_out = self.output_transformers[channel]
                         .process(saturated, 0.75, 0.04, 0.15);
-                    let unpadded = output_txfm_out / ANALOG_HEADROOM_PAD;
-                    let ac_coupled = self.ac_couplings[channel].process(unpadded, channel);
+                    let ac_coupled = self.ac_couplings[channel].process(output_txfm_out, channel);
 
                     *sample = finite_f64(
                         self.bypass_crossfades[channel].process(dry, ac_coupled),

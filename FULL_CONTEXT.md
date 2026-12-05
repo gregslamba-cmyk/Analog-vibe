@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-05 14:06
+Generato automaticamente: 2026-12-05 18:46
 
 
 ================================================================================
@@ -187,6 +187,24 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 - **Contratto DSP (`ChannelStageModule` & `ChannelStripProfile`):** Ogni stadio (`Preamp`, `EQ`, `Dinamica`, `Saturazione/OutputColor`) implementa un'interfaccia `f64` real-time safe (`#![forbid(unsafe_code)]`, zero allocazioni sul thread audio, `0.0 -> 0.0`), configurabile tramite profili dichiarativi **`.gstrip.toml` / `.json`** salvabili, versionabili e condivisibili anche da terzi senza ricompilare i binari.
 
 
+
+## Regole Permanenti Calibrazione Analogica, Layout Hardware & Divisione Suite (2026-12-05)
+- **Zero `HEADROOM_PAD` Artificiali & Calibrazione Reale `0 VU = -18 dBFS`:** Vietato attenuare il segnale prima degli stadi analogici (`HEADROOM_PAD = 0.25` vietato). Tutto lavora al livello reale di input (`1.0x`), calibrato su **`0 VU = -18.0 dBFS`** (`0.12589254` lineare) affinché già al solo inserimento (`0 dB GR` / EQ flat) si percepisca il carico naturale di trasformatori, valvole e stadi discreti, verificato tramite **misure FFT reali di THD (`H2..H5`)** contro l'hardware originario (mantenendo `0.0 -> 0.0` a riposo).
+- **Suite `Digital-Vibe` (*Wa / Wabi-Sabi*):** Dedicata alla chirurgia digitale pura (`f64`, zero saturazione parassita, fase lineare/minima commutabile: `Surgical EQ`, `Linear-Phase HPF/LPF`, `De-Esser`, `Clean Comp`, `Resonance Suppressor`, `Spectral Ducker`, `SubSample AutoAlign`, `Dynamic Multiband Spectral Rider` con sidechain per banda, `Sat-EQ`) + FX digitali creativi (`Space 3D`, `Pitch FX`, `Shimmer/Delay`).
+- **Footer Fisso & Simbolo Yin-Yang (`☯`):** Tutti i plugin mostrano **valori numerici in tempo reale accanto a ogni meter** e una **barra orizzontale di correlazione di fase fissa con zero centrale (`-1.0 .. 0.0 .. +1.0`)** nel footer. Il toggle tema giapponese (*Sumi Dark* ↔ *Washi Light*) NON va nella barra superiore: va renderizzato come **piccolo simbolo vettoriale Yin-Yang (`☯`) nell'angolo in basso a destra del footer esclusivamente sui plugin `Digital-Vibe`**.
+- **Impilamento & Orientamento Hardware Reale:**
+  - **Channel Strip standalone (`greg-73-strip` e futuri strip):** formato **Rack 2U Orizzontale (`~1040x340 px`)** da sinistra a destra (`Preamp` → `EQ` → `Dinamica` → `Output a Knob + VU/GR Meter`), mai griglie generiche o slider verticali.
+  - **Canali & Mixer Console (`greg_nl_ch` & `greg_nl_mixer`):** formato **Striscia Verticale da Banco (`ChannelColumn`)** dall'alto in basso con **`ConsoleChannelFader` verticale 100 mm** e skin camaleontica per modello banco.
+  - **Outboard singoli (`1176`, `LA-2A`, `Pultec`, `DBX`, `Bus Comp`, `Fairchild`, `Tape`):** disposizione frontale fedele all'hardware originale.
+- **Divisione Fisica Cartelle Suite & Compilazione `-j 1`:** I crate vengono organizzati fisicamente sotto `suites/analog-vibes/`, `suites/digital-vibes/`, `suites/mastering-vibes/` e `suites/creative-vibes/` preservando intact i `git subtree` (`core-dsp`, `crates/greg_gui_core`, `tools/clap-validator-host`). Usare sempre **`-j 1`** nei comandi `cargo` nella VM per evitare file lock e swap.
+
+
+## Regola Ferrea Calibrazione Nominale vs Test Estremi & Divieto di Allentamento Test (2026-12-05)
+- **Divieto Assoluto di Allentare i Test:** Se un `#[test]` di qualità audio (`THD`, `transient_punch`, risposta in frequenza o silenzio) fallisce dopo una modifica DSP, è **severamente vietato** abbassare le soglie o modificare le aspettative del test per farlo passare. Bisogna ricalibrare i coefficienti del circuito DSP sul riferimento reale **`0 VU = -18.0 dBFS`** (`0.12589254` lineare) affinché il segnale nominale lavori nel suo punto ottimale senza distorsioni sporche.
+- **Doppio Regime di Collaudo Obbligatorio per Ogni Engine:**
+  1. **Regime Nominale (`0 VU = -18 dBFS`):** THD, equilibrio armonico (`H2..H5`) e transienti calibrati sul comportamento ottimale dell'hardware originario (zero distorsione sporca sui bassi a 50 Hz).
+  2. **Regime Estremo (`+12 VU / 0 dBFS`, Drive massimo e `-20 dB GR`):** `#[test]` dedicato che verifica saturazione progressiva e musicale senza hard-clipping digitale, alias violento o instabilità IIR/ZDF, con rientro esatto a `0.0 -> 0.0` al termine del segnale.
+
 ================================================================================
 ## FILE: STATE.md
 ================================================================================
@@ -311,6 +329,8 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 - **GUI-CLEAN-LAYOUT-10 — ✅ COMPLETATO (2026-12-05 — Cline):** Completati i sotto-task di pulizia GUI: (1) rimossa la superficie blu attorno ai widget (`RotaryKnob::draw`, `EnumSwitch::draw`, `ToggleSwitch::draw` non dipingono più quadrati blu; `path.rect` con `colours::SURFACE` rimossa); (2) `param_grid` riordinata con `PER_ROW = 5` (righe 5 celle) e spaziatura `GUTTER`; (3) `greg-surgical-eq` ristrutturato: editor ora usa `RotaryKnob::new_with_style` con `KnobStyle::ZenMinimalRing` per Frequency/Gain/Q e `EnumSwitch` per Type (rimossi toggle Enabled duplicati), mantenendo Phase Mode + Bypass; (4) test: `cargo test --offline -j 1 -p greg_gui_core -p greg-surgical-eq -p greg_fet_comp -p greg-a2a -p greg-73-strip` → **PASS** (27+1+1+1 test); clippy `--all-targets -- -D warnings` → **0 warning** (solo future-incompat xcb); build release offline → **PASS** su tutti i plugin toccati, `libgreg_surgical_eq.so` incluso. Da completare: loop `clap-signal-host` su tutte le 27 `.so` e aggiornamento `doit.txt` / `TODO.md` / `ROADMAP.md`.
 - **DSP-MATH-AND-EDGE-AUDIT-01 — ✅ COMPLETATO (2026-12-05 — Cline):** Audit matematico completato: invarianza sample rate 44.1/96/192 kHz (test suite inclusa), guard Nyquist `fc <= 0.49 * fs` attiva in filtri ZdfSvf/Sidechain/EQ; time-constants usano sample_rate reale; Dry/Wet allineamento latenza (oversampling X2); protezione denormali/NaN/Inf; test stress process_stereo blocchi arbitrari; console_mixer rewrite senza limite 4096; `set_master_solo` funzionante; clippy core-dsp 0 warning; test core-dsp 338 PASS.
+» **GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11 — ✅ COMPLETATO (2026-12-05 — Cline):** Footer universale con letture numeriche monospace (IN/OUT/GR/PHASE), barra correlazione fase fissa -1.0..0..+1 con zero center, simbolo Yin-Yang ☯ nel footer solo Digital-Vibe, toggle Sumi/Washi rimosso dalla toolbar. cargo test PASS (27), clippy 0 warning, build OK.
+» **GUI-HARDWARE-PANEL-LAYOUT-12 — IN PROGRESSO (2026-12-05 — Cline):** Layout hardware-accurate per piani MAIN: greg_fet_comp (1176), greg-a2a (LA-2A), greg-73-strip (Rack 2U), greg_nl_ch/greg_nl_mixer (vertical console), outboard (Pultec, Bus Comp, VCA 160/165, Surgical EQ 70/30 FFT+EQ 24 bands), rimozione marchi registrati (Greg Neve -> Greg). Inizio su greg_fet_comp.
 
 ================================================================================
 ## FILE: ROADMAP.md
@@ -837,7 +857,7 @@ task DSP-MATH-AND-EDGE-AUDIT-01 — Audit matematico, invarianza sample rate (44
   Criteri: `cargo test --offline -j 1 --workspace` 100% PASS, `cargo clippy --offline -j 1 --workspace --all-targets -- -D warnings` 0 warning.
   [Stato: CORE-AUDIT-BUILD-01, CORE-AUDIT-MIXER-03, CORE-AUDIT-COLOR-04 chiusi (core-dsp build OK, 338 test PASS, clippy 0 warning). ConsoleMixer: nessun limite 4096 in `process_stereo` (blocchi 1/7/4097+ senza troncamenti), `set_master_solo` aggiunto, `process_stereo` gestisce frame arbitrari e azzera output non scritti. Nyquist guard `fc <= 0.49 * fs` verificato in `ZdfSvf`/`SidechainFilter`/EQ (clamp `frequency.min(sr*0.49)`). Time-constants usano sample_rate reale (`pole_coeff(tau*sample_rate)`). Dry/Wet allineamento latenza verificato (oversampler X2). Test aggiunti: `process_stereo_arbitrary_block_sizes`, `master_solo_mutes_all_channels`.]
 
-task GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11 — Barra correlazione di fase fissa con zero centrale (-1..0..+1) nel footer e pulsante tema giapponese (Sumi/Washi) visibile SOLO sui plugin Digital-Vibe/moderni [ROSSO — DOPO DSP-MATH-AND-EDGE-AUDIT-01] [Cline]
+task GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11 — Barra correlazione di fase fissa con zero centrale (-1..0..+1) nel footer e pulsante tema giapponese (Sumi/Washi) visibile SOLO sui plugin Digital-Vibe/moderni [✅ COMPLETATO — DOPO DSP-MATH-AND-EDGE-AUDIT-01] [Cline]
   File target: crates/greg_gui_core/src/{lib.rs, toolbar.rs, meters.rs}
   Vincolo: f64/f32 lock-free via GuiTelemetry, #![forbid(unsafe_code)], zero allocazioni sul thread audio, usa sempre -j 1 su cargo.
   Azioni:
@@ -845,7 +865,7 @@ task GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11 — Barra correlazione di fase fissa con z
   2. Toolbar: mostrare il toggle `Sumi / Washi` (`ToggleZenTheme`) **esclusivamente** quando il tema attivo del plugin è `GuiTheme::ZenMinimalSumiDark` o `GuiTheme::ZenMinimalWashiLight` (Surgical EQ, Limiter, Space, M/S, Phase, Bay e futuri Digital-Vibe), nascondendolo sui plugin analogici vintage.
   Criteri: `cargo test --offline -j 1 -p greg_gui_core` PASS, `cargo clippy --offline -j 1 -p greg_gui_core --all-targets -- -D warnings` 0 warning.
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
-task GUI-HARDWARE-PANEL-LAYOUT-12 — Layout pannelli fedeli all'hardware di ispirazione (1176, LA-2A, 73 Strip a 3 sezioni, Pultec Boost/Atten, DBX, Bus Comp, Fairchild) + Yin-Yang nell'angolo in basso a destra SOLO su Digital-Vibe [NERO — DOPO GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11] [Cline]
+task GUI-HARDWARE-PANEL-LAYOUT-12 — Layout pannelli fedeli all'hardware di ispirazione (1176, LA-2A, 73 Strip a 3 sezioni, Pultec Boost/Atten, DBX, Bus Comp, Fairchild) + Yin-Yang nell'angolo in basso a destra SOLO su Digital-Vibe [GIALLO — DOPO GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11] [Cline]
   File target: crates/greg_gui_core/src/{lib.rs, layout_ctx.rs, toolbar.rs}, plugins/*/src/lib.rs
   Vincolo: f64/f32 lock-free, #![forbid(unsafe_code)], zero allocazioni sul thread audio, zero marchi registrati nei testi esposti, usa sempre -j 1 su cargo.
   Azioni:
@@ -1199,6 +1219,17 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
 - **Mixer Multi-Canale (`greg_nl_mixer` & Mixer DAW — Strisce Verticali con `ConsoleChannelFader` + Skin Dinamica per Canale):**
   - Nel mixer ogni canale è reso come striscia verticale (`ChannelColumn`) con **`ConsoleChannelFader` 100 mm** in basso.
   - **Adattamento Visivo Dinamico per Canale:** cambiando la tipologia/modello di banco su una singola striscia del mixer (es. *ClassATransformer8078*, *VcaConsole4000*, *DiscreteOpAmp2520*, *VintageTubeDeskTG*, *SuperAnalogue9000*), **la singola striscia cambia automaticamente palette, finitura pannello e stile manopole** per riflettere il carattere analogico selezionato su quel canale.
+
+
+## Regole Permanenti Calibrazione Analogica, Layout Hardware & Divisione Suite (2026-12-05)
+- **Zero `HEADROOM_PAD` Artificiali & Calibrazione Reale `0 VU = -18 dBFS`:** Vietato attenuare il segnale prima degli stadi analogici (`HEADROOM_PAD = 0.25` vietato). Tutto lavora al livello reale di input (`1.0x`), calibrato su **`0 VU = -18.0 dBFS`** (`0.12589254` lineare) affinché già al solo inserimento (`0 dB GR` / EQ flat) si percepisca il carico naturale di trasformatori, valvole e stadi discreti, verificato tramite **misure FFT reali di THD (`H2..H5`)** contro l'hardware originario (mantenendo `0.0 -> 0.0` a riposo).
+- **Suite `Digital-Vibe` (*Wa / Wabi-Sabi*):** Dedicata alla chirurgia digitale pura (`f64`, zero saturazione parassita, fase lineare/minima commutabile: `Surgical EQ`, `Linear-Phase HPF/LPF`, `De-Esser`, `Clean Comp`, `Resonance Suppressor`, `Spectral Ducker`, `SubSample AutoAlign`, `Dynamic Multiband Spectral Rider` con sidechain per banda, `Sat-EQ`) + FX digitali creativi (`Space 3D`, `Pitch FX`, `Shimmer/Delay`).
+- **Footer Fisso & Simbolo Yin-Yang (`☯`):** Tutti i plugin mostrano **valori numerici in tempo reale accanto a ogni meter** e una **barra orizzontale di correlazione di fase fissa con zero centrale (`-1.0 .. 0.0 .. +1.0`)** nel footer. Il toggle tema giapponese (*Sumi Dark* ↔ *Washi Light*) NON va nella barra superiore: va renderizzato come **piccolo simbolo vettoriale Yin-Yang (`☯`) nell'angolo in basso a destra del footer esclusivamente sui plugin `Digital-Vibe`**.
+- **Impilamento & Orientamento Hardware Reale:**
+  - **Channel Strip standalone (`greg-73-strip` e futuri strip):** formato **Rack 2U Orizzontale (`~1040x340 px`)** da sinistra a destra (`Preamp` → `EQ` → `Dinamica` → `Output a Knob + VU/GR Meter`), mai griglie generiche o slider verticali.
+  - **Canali & Mixer Console (`greg_nl_ch` & `greg_nl_mixer`):** formato **Striscia Verticale da Banco (`ChannelColumn`)** dall'alto in basso con **`ConsoleChannelFader` verticale 100 mm** e skin camaleontica per modello banco.
+  - **Outboard singoli (`1176`, `LA-2A`, `Pultec`, `DBX`, `Bus Comp`, `Fairchild`, `Tape`):** disposizione frontale fedele all'hardware originale.
+- **Divisione Fisica Cartelle Suite & Compilazione `-j 1`:** I crate vengono organizzati fisicamente sotto `suites/analog-vibes/`, `suites/digital-vibes/`, `suites/mastering-vibes/` e `suites/creative-vibes/` preservando intact i `git subtree` (`core-dsp`, `crates/greg_gui_core`, `tools/clap-validator-host`). Usare sempre **`-j 1`** nei comandi `cargo` nella VM per evitare file lock e swap.
 
 ================================================================================
 ## FILE: ARCHITECTURE.md
@@ -2664,9 +2695,9 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
   - Math: guard Nyquist `fc <= 0.49 * fs` verificato in `ZdfSvf`/`SidechainFilter`/EQ; time-constants su sample_rate reale (`pole_coeff(tau*sample_rate)`); Dry/Wet allineamento latenza (oversampler X2); protezione denormali/NaN/Inf in process().
   - Test aggiunti: `process_stereo_arbitrary_block_sizes`, `master_solo_mutes_all_channels`; clippy core-dsp: 0 warning; test core-dsp: 338 PASS.
 
-- [ ] **GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11** [ROSSO] — Barra correlazione di fase fissa con zero centrale (`-1..0..+1`) nel footer e pulsante `Sumi/Washi` visibile **solo** sui plugin *Wa / Wabi-Sabi* (`Digital-Vibe` / moderni).
+- [ ] **GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11** [✅ COMPLETATO] — Barra correlazione di fase fissa con zero centrale (`-1..0..+1`) nel footer e pulsante `Sumi/Washi` visibile **solo** sui plugin *Wa / Wabi-Sabi* (`Digital-Vibe` / moderni).
                                                                                                                                                                                                                                    
-- [ ] **GUI-HARDWARE-PANEL-LAYOUT-12** [NERO] — Impaginazione fedelissima all'hardware di ispirazione (`1176`, `LA-2A`, `73 Strip` a 3 sezioni, `Pultec`, `DBX`, `Bus Comp`, `Digital-Vibe` con grafico + 4 anelli *Wa / Wabi-Sabi* e simbolo Yin-Yang in basso a destra).
+- [ ] **GUI-HARDWARE-PANEL-LAYOUT-12** [GIALLO — IN PROGRESSO] — Impaginazione fedelissima all'hardware di ispirazione (`1176`, `LA-2A`, `73 Strip` a 3 sezioni, `Pultec`, `DBX`, `Bus Comp`, `Digital-Vibe` con grafico + 4 anelli *Wa / Wabi-Sabi* e simbolo Yin-Yang in basso a destra).
 
 ================================================================================
 ## FILE: core-dsp/TODO.md
