@@ -174,3 +174,9 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 ## Regola Mismatch Dati (Codice vs Test)
 - **I valori attesi nei test esistenti rappresentano la specifica fisica corretta.**
 - In caso di mismatch tra il risultato ottenuto e il valore atteso dal test, **devi sempre risalire alla causa fisica/matematica della discrepanza nel codice DSP** (guadagno di stadio, curva di isteresi del trasformatore, ginocchio non lineare, costante di tempo) e correggere il codice — **mai modificare il test né i suoi dati di input/soglia**.
+
+
+## Specifiche Condivise Analizzatori di Spettro & Curve EQ (2026-12-05)
+- **Scale & Campanature Filtri:** Tutti gli analizzatori di spettro e viste EQ mostrano scale pulite in `Hz` (`20 Hz .. 20 kHz`) e `dB` (`-60 .. 0 dB` / `±18 dB`) e disegnano le **singole campanature di ciascun filtro** oltre alla curva cumulativa (con la banda attiva evidenziata in Rosso Mattone).
+- **Cursor Frequency/dB Readout (Universal Hover):** Passando il mouse sopra qualsiasi analizzatore di spettro viene mostrato un mirino sottile e, sotto il cursore, il valore esatto di **Frequenza (`Hz`/`kHz`), Nota musicale e Livello (`dB`)** in font monospace tabulare.
+- **Vista Canali Separati (`Sum | L/R | M/S`):** Tutti gli analizzatori condividono la possibilità di visualizzare **entrambi i canali separatamente** (`Left` vs `Right` e `Mid` vs `Side` con due tracciati distinti oltre alla somma).

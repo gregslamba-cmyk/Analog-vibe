@@ -292,8 +292,8 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
   - **`Theme::WashiLight` (Variante chiara — Bianco Carta / Nero Inchiostro / Rosso Mattone):** sfondo Bianco Carta *Washi* caldo (`#F4F2EC`), cerchi vuoti e testo in Nero Inchiostro (`#1A1B1E`), accenti e punti attivi in **Rosso Mattone *Urushi* (`#B8432E`)**.
 - **Grammatica Geometrica *ZenMinimal*:**
   - **`KnobStyle::ZenMinimalRing`:** cerchio vuoto a tratto sottile (`1.5px`) con interno trasparente e un **piccolo cerchio pieno in Rosso Mattone** vicino al bordo interno come indicatore di posizione.
-  - **`FaderStyle::ZenMinimalLine`:** singola linea guida sottile (`1px`) con cursore a cerchio vuoto scorrevole.
-  - **Switch, Meter & EQ:** pulsanti a contorno sottile (`1px`) con punto/riempimento Rosso Mattone quando attivi; meter a barra sottile (`2–3px`) senza cornici; spettrometro e nodi EQ a cerchio vuoto coordinati ai knob.
+  - **`FaderStyle::ZenMinimalLine`:** singola linea guida sottile (`1px`) con **linea/tacca perpendicolare di Unity Gain (`0 dB`)** e cursore a cerchio vuoto scorrevole.
+  - **Switch, Meter & EQ:** toggle/switch a **cerchio vuoto (`1.5px`) che si riempie in Rosso Mattone quando attivo**; pulsanti/selettori a contorno sottile (`1px`); meter a barra sottile (`2–3px`) senza cornici; spettrometro e nodi EQ a cerchio vuoto coordinati ai knob.
 
 ## 12. IDENTITÀ VISIVE DEDICATE PER `MASTERING-VIBE` & `CREATIVE-VIBE`
 - **`Mastering-Vibe` (`Theme::MasteringHybrid` — Alta Precisione Analogico + Digitale):**
@@ -336,3 +336,9 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
   - **Canali & Mixer Console (`greg_nl_ch` & `greg_nl_mixer`):** formato **Striscia Verticale da Banco (`ChannelColumn`)** dall'alto in basso con **`ConsoleChannelFader` verticale 100 mm** e skin camaleontica per modello banco.
   - **Outboard singoli (`1176`, `LA-2A`, `Pultec`, `DBX`, `Bus Comp`, `Fairchild`, `Tape`):** disposizione frontale fedele all'hardware originale.
 - **Divisione Fisica Cartelle Suite & Compilazione `-j 1`:** I crate vengono organizzati fisicamente sotto `suites/analog-vibes/`, `suites/digital-vibes/`, `suites/mastering-vibes/` e `suites/creative-vibes/` preservando intact i `git subtree` (`core-dsp`, `crates/greg_gui_core`, `tools/clap-validator-host`). Usare sempre **`-j 1`** nei comandi `cargo` nella VM per evitare file lock e swap.
+
+
+## Specifiche Condivise Analizzatori di Spettro & Curve EQ (2026-12-05)
+- **Scale & Campanature Filtri:** Tutti gli analizzatori di spettro e viste EQ mostrano scale pulite in `Hz` (`20 Hz .. 20 kHz`) e `dB` (`-60 .. 0 dB` / `±18 dB`) e disegnano le **singole campanature di ciascun filtro** oltre alla curva cumulativa (con la banda attiva evidenziata in Rosso Mattone).
+- **Cursor Frequency/dB Readout (Universal Hover):** Passando il mouse sopra qualsiasi analizzatore di spettro viene mostrato un mirino sottile e, sotto il cursore, il valore esatto di **Frequenza (`Hz`/`kHz`), Nota musicale e Livello (`dB`)** in font monospace tabulare.
+- **Vista Canali Separati (`Sum | L/R | M/S`):** Tutti gli analizzatori condividono la possibilità di visualizzare **entrambi i canali separatamente** (`Left` vs `Right` e `Mid` vs `Side` con due tracciati distinti oltre alla somma).

@@ -1,6 +1,6 @@
-//! # Greg Neve 73 Comp
+//! # Greg 73 Comp
 //!
-//! Neve-style VCA bus compressor with selectable revision (73/81).
+//! VCA bus compressor with selectable revision (73/81).
 //! f64 precision, zero heap allocations in process(), NaN/Inf sanitized.
 //! No registered trademarks; descriptive naming only.
 //!
@@ -155,7 +155,7 @@ impl GregNeveComp {
 }
 
 impl Plugin for GregNeveComp {
-    const NAME: &'static str = "Greg Neve 73 Comp";
+    const NAME: &'static str = "Greg 73 Comp";
     const VENDOR: &'static str = VENDOR;
     const URL: &'static str = URL;
     const EMAIL: &'static str = EMAIL;
@@ -232,7 +232,7 @@ impl Plugin for GregNeveComp {
             ]
         );
         create_greg_editor_with_params(
-            "Greg Neve 73 Comp",
+            "Greg 73 Comp",
             self.telemetry.clone(),
             move |_| {},
             move |cx| {
@@ -312,6 +312,6 @@ fn silence_buffer(buffer: &mut Buffer) { for mut fs in buffer.iter_samples() { f
 core_dsp::export_greg_plugin!(
     GregNeveComp,
     "com.greg.audio.greg-73-comp",
-    "Neve-style VCA bus compressor with input/output transformer hysteresis and oversampling",
+    "VCA bus compressor with input/output transformer hysteresis and oversampling",
     compressor
 );

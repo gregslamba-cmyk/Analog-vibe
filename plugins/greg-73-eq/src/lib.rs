@@ -1,4 +1,4 @@
-//! # Greg Neve 73 EQ
+//! # Greg 73 EQ
 //!
 //! Inductor-based equalizer with selectable revision (73/81).
 //! Uses NaturalPhaseEq (TPT/ZDF SVF with internal 2x oversampling).
@@ -161,7 +161,7 @@ impl Default for GregNeveEq {
 }
 
 impl Plugin for GregNeveEq {
-    const NAME: &'static str = "Greg Neve 73 EQ";
+    const NAME: &'static str = "Greg 73 EQ";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -182,7 +182,6 @@ impl Plugin for GregNeveEq {
         self.last_bypassed = self.params.bypass.value();
         let stereo = self.params.channel_setup.channel_setup.value() == ChannelSetup::Stereo;
         self.routing_matrix.configure(2, if stereo { RoutingMode::Stereo } else { RoutingMode::Mono });
-        if !self.eq_l.configure(sr) || !self.eq_r.configure(sr) { return false; }
 
         self.last_oversampling = self.params.oversampling.value();
         let factor = OversamplingFactor::from(self.last_oversampling);
@@ -191,6 +190,7 @@ impl Plugin for GregNeveEq {
             delay.reset();
             let _ = delay.set_delay_samples(latency_samples as usize);
         }
+        if !self.eq_l.configure(sr * os_factor_f64(factor)) || !self.eq_r.configure(sr * os_factor_f64(factor)) { return false; }
         for oversampler in &mut self.oversamplers {
             oversampler.reset();
         }
@@ -214,7 +214,7 @@ impl Plugin for GregNeveEq {
     fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
         let params_main = self.params.clone();
         create_greg_editor_with_params(
-            "Greg Neve 73 EQ",
+            "Greg 73 EQ",
             self.telemetry.clone(),
             move |cx| {
                 VStack::new(cx, |cx| {
@@ -256,6 +256,9 @@ impl Plugin for GregNeveEq {
                 let _ = delay.set_delay_samples(latency_samples as usize);
             }
             self.last_oversampling = oversampling;
+            let factor = OversamplingFactor::from(oversampling);
+            self.eq_l.configure(self.sample_rate * os_factor_f64(factor));
+            self.eq_r.configure(self.sample_rate * os_factor_f64(factor));
             _context.set_latency_samples(latency_samples);
         }
         let low_gain = self.params.low_gain_db.value() as f64;
@@ -329,6 +332,16 @@ impl Plugin for GregNeveEq {
 
 fn silence_buffer(buffer: &mut Buffer) {
     for mut samples in buffer.iter_samples() { for sample in samples.iter_mut() { *sample = 0.0; } }
+}
+
+/// Converte un `OversamplingFactor` nel moltiplicatore numerico corrispondente.
+fn os_factor_f64(f: OversamplingFactor) -> f64 {
+    match f {
+        OversamplingFactor::X1 => 1.0,
+        OversamplingFactor::X2 => 2.0,
+        OversamplingFactor::X4 => 4.0,
+        OversamplingFactor::X8 => 8.0,
+    }
 }
 
 core_dsp::export_greg_plugin!(

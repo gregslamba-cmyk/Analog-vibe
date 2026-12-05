@@ -1,4 +1,4 @@
-//! # Greg Neve 73 Gain
+//! # Greg 73 Gain
 //!
 //! Transformer-coupled discrete Class-A preamplifier with selectable revision.
 //! Implements: Input Transformer -> Gain -> Valve (2nd harmonic) -> Output Transformer.
@@ -161,7 +161,7 @@ impl Default for GregNeveGain {
 }
 
 impl Plugin for GregNeveGain {
-    const NAME: &'static str = "Greg Neve 73 Gain";
+    const NAME: &'static str = "Greg 73 Gain";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -216,7 +216,7 @@ impl Plugin for GregNeveGain {
     fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
         let params_main = self.params.clone();
         create_greg_editor_with_params(
-            "Greg Neve 73 Gain",
+            "Greg 73 Gain",
             self.telemetry.clone(),
             move |cx| {
                 VStack::new(cx, |cx| {
