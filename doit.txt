@@ -581,3 +581,24 @@ task CORE-GRANULAR-AND-SPECTRAL-MORPH-01 — Implementare GranularCloudEngine & 
   1. `GranularCloudEngine`: motore granulare real-time preallocato fino a 64 grani simultanei con controllo densità, dimensione grano, pitch jitter, spray stereo e freeze buffer.
   2. `CrossSpectralMorpher`: vocoder spettrale / cross-synthesis cepstrale e modulazione incrociata ampiezza-fase tra ingresso principale e `INPUT_AUX`.
   Criteri: `cargo test --offline -j 1 -p core-dsp` PASS, `cargo clippy --offline -j 1 -p core-dsp --all-targets -- -D warnings` 0 warning.
+
+[MOD-RESONANCE-KILLER-EQ-01] [PENDING] — Digital-Vibe: Automatic Dynamic Resonance & Boxiness Killer EQ (`greg_resonance_killer_eq`)
+Obiettivo: Creare il motore 1-canale `rlib` riutilizzabile `greg-resonance-killer-engine` (crate `engines/greg-resonance-killer-engine`) e il plugin CLAP multicanale `1..=8ch` `greg_resonance_killer_eq` (crate `plugins/greg_resonance_killer_eq`) nella suite `Digital-Vibe` (*Wa / Wabi-Sabi*).
+Architettura & DSP (`f64`, zero allocazioni in `process()`):
+- `greg-resonance-killer-engine` (`rlib` 1-canale `MonoEngine`): incapsula `DynamicResonanceSuppressor` di `core-dsp` per rilevare e abbattere automaticamente i picchi risonanti stretti ("scatolotti" / *boxiness* `180..900 Hz`, risonanze di stanza e asprezza metallica `2..6 kHz`) rispetto all'inviluppo spettrale continuo, lasciando intatto il corpo dello strumento quando la risonanza non suona.
+- Parametri e controlli *Wa / Wabi-Sabi*: 4 anelli `ZenMinimalRing` (`Depth`, `Sharpness / Q`, `Selectivity`, `Range Hz` Low/High), plus `+ADV` (Attack/Release, Spectral Tilt/Balance, Delta Listen solo risonanze rimosse, Mix Dry/Wet).
+- GUI: spettrometro FFT *Wa* con visualizzazione in tempo reale della curva di taglio dinamico in Rosso Mattone (`#B83A2D`) e simbolo Yin-Yang (`☯`) in basso a destra.
+- Test, build release (`cargo build --release -j 1 --package greg_resonance_killer_eq`) e installazione in `~/.clap/Analog-vibe/`.
+
+[MOD-AD-RESTORE-01] [PENDING] — Digital-Vibe: Entry-Level AD/DA Converter Restorer & Linearizer (`greg_ad_restore`)
+Obiettivo: Creare il motore 1-canale `rlib` riutilizzabile `greg-ad-restore-engine` (crate `engines/greg-ad-restore-engine`) e il plugin CLAP multicanale `1..=8ch` `greg_ad_restore` (crate `plugins/greg_ad_restore`) nella suite `Digital-Vibe` (*Wa / Wabi-Sabi*).
+Architettura & DSP (`f64`, zero allocazioni in `process()`):
+- `greg-ad-restore-engine` (`rlib` 1-canale `MonoEngine`): catena fisica dedicata al recupero di registrazioni da convertitori AD/DA economici e interfacce USB entry-level, assemblata in ordine di flusso reale:
+  1. DC Offset & Sub-Hz Drift Cleaner + Adaptive High-Q Notch Bank per ronzio di rete (`50/60 Hz` + armoniche) e packet whine USB (`1 kHz` + armoniche);
+  2. Sample-Clock De-Jitter & Transient Air Restoration (`8..20 kHz` micro-compensazione fase/ampiezza delle alte sfuocate da quarzi economici);
+  3. Analog Input Stage Inverse Linearizer (compensazione leggera di 2°/3° ordine per eliminare la grana vetrosa di op-amp economici `TL072`/`4580`);
+  4. Converter Noise Floor Cleaner tramite `SpectralRestoration` (`MMSE-LSA` Ephraim-Malah in `core-dsp`);
+  5. Stadio finale integrato che richiama direttamente il crate `rlib` `greg-resonance-killer-engine` (zero duplicazione di codice!) per abbattere contestualmente le risonanze di stanza/"scatolotti".
+- Parametri e controlli *Wa / Wabi-Sabi*: 4 anelli principali `ZenMinimalRing` (`Hum & USB`, `De-Jitter`, `Linearize`, `Noise Floor`), più controllo `De-Box / Resonance` (che pilota `greg-resonance-killer-engine`) e `+ADV` (50/60 Hz auto-lock, profile selector, Delta Listen, Output Trim).
+- GUI: spettrometro *Wa* con curva di intervento in Rosso Mattone (`#B83A2D`) e simbolo Yin-Yang (`☯`) in basso a destra.
+- Test, build release (`cargo build --release -j 1 --package greg_ad_restore`) e installazione in `~/.clap/Analog-vibe/`.
