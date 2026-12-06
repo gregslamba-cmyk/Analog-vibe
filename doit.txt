@@ -643,10 +643,19 @@ Architettura & DSP (`f64`, `#![forbid(unsafe_code)]`, zero allocazioni in `proce
    - Sezione Tone Control Baxandall / Shelf classica a passi hardware: `Low Shelf` (`70 Hz | 100 Hz | 200 Hz`, `-9..+9 dB` a passi da `1.5 dB`, default `0.0 dB` flat) e `High Shelf` (`4.5 kHz | 7 kHz | 10 kHz`, `-9..+9 dB` a passi da `1.5 dB`, default `0.0 dB` flat) + `HPF` (`Off | 40 Hz | 80 Hz`);
    - Trasformatore d'uscita discreto con `Output Trim` (`-24..+12 dB`).
 2. Wrapper `greg_pre_610` (`1..=8ch` allocati dinamicamente in `initialize()`, `Stereo 2->2` come primo layout, `Stereo Link ON/OFF` `BoolParam` default `false`, `Mid/Side` attivabile solo in `+ ADV` a guadagno unitario, `TubeGlowWindow` reattivo alla saturazione + `AnalogVuMeter`).
+
+# ============================================
+# [RENAME-SIGLE-TECNICHE-01] — ✅ COMPLETATO (2026-12-06 — Cline)
+# [MOD-PREAMP-610-01] — ✅ COMPLETATO (2026-12-06 — Cline)
+# ============================================
+# RENAME-SIGLE-TECNICHE-01: 26 `const NAME` aggiornati + titoli editor allineati
+# (CLAP_ID invariati). MOD-PREAMP-610-01: crate `greg-pre-610-engine` + wrapper
+# `greg_pre_610` creati, registrati in Cargo.toml workspace.
+
 3. Test di regressione (risposta piatta `40 Hz..15 kHz` entro `±0.20 dB` a default, isolamento canali, silenzio `0.0 -> 0.0`), `clippy -D warnings` 0 warning, build release (`-j 3`) e installazione in `~/.clap/Analog-vibe/greg_pre_610.clap`.
 
   - **SELETTORE CANALE MULTICANALE (`[ 1 | 2 ... | 8 ]` nella topbar, senza `All`, visibile solo con `num_channels >= 2`):**
     - Su Mono (`1ch`) è nascosto (`0 px`). Su Stereo/Surround (`2..=8ch`) mostra solo i tab numerati corrispondenti ai canali negoziati con l'host (`1`, `2`, ..., fino a `8` con tooltip `L`, `R`, `C`, `LFE`, `Ls`, `Rs`, `Lrs`, `Rrs`).
-    - **In `+ ADV` — Selettore modalità controllo (`Channel Control: Independent CV-Link | Ganged Params`):**
-      1. **`Independent CV-Link` (Hardware CV Bus):** ogni canale (`1..=8`) mantiene parametri e detector indipendenti; con `Stereo Link = OFF` ogni canale applica la propria `GR_ch`, mentre con `Stereo Link = ON` ogni canale calcola la propria `GR_ch` con i propri parametri e tutti i canali linkati ricevono `GR_final = max(GR_1, GR_2, ...)` (escludendo sempre `.1 LFE`).
-      2. **`Ganged Params` (Controlli Accoppiati):** muovere un parametro da qualsiasi numero di canale (`1..=8`) aggiorna in sincrono tutti i canali linkati (escludendo `.1 LFE`).
+    - **In `+ ADV` — Selettore `Link Mode: Ganged Params | Independent Sidechain Link`:**
+      1. **`Ganged Params` (Default su Bus Compressor):** muovere un controllo su qualsiasi tab (`1..=8`) aggiorna contemporaneamente tutti i canali linkati in sincrono (escludendo sempre `.1 LFE`).
+      2. **`Independent Sidechain Link` (Default su Dual-Mono):** ogni canale (`1..=8`) mantiene parametri e detector indipendenti; con `Stereo Link = OFF` ognuno applica la propria `GR_ch`, mentre con `Stereo Link = ON` ogni canale calcola la propria `GR_ch` dai propri parametri e tutti i canali linkati ricevono `GR_final = max(GR_1, GR_2, ...)` (escludendo sempre `.1 LFE`).
