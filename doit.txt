@@ -663,3 +663,5 @@ Architettura & DSP (`f64`, `#![forbid(unsafe_code)]`, zero allocazioni in `proce
 [73-STRIP-OUTPUT-VOLUME-01] [PENDING — SUBITO] — Aggiungere manopola Output Volume / Trim (`-24.0 .. +24.0 dB`, default `0.0 dB`) a `Greg 1073 Strip` (`greg-73-strip`)
 Obiettivo: Esporre in `MAIN` (nella sezione Output finale accanto al VU/GR meter di `plugins/greg-73-strip`) un `FloatParam` `output_gain_db` (`-24.0 .. +24.0 dB`, default `0.0 dB`, smoothed `5 ms` click-free) applicato in `f64` allo stadio di uscita del channel strip dopo la compressione e la colorazione console.
 Criteri: `cargo test --offline -j 3 -p greg-73-strip` PASS, `clippy -D warnings` 0 warning, build release e deploy in `~/.clap/Analog-vibe/greg_73_strip.clap`.
+
+  - **PULIZIA FOOTER INFERIORE:** Rimuovere completamente l'indicatore/barra GR dalla barra inferiore (footer) di tutti i plugin: il footer mostra esclusivamente la barra di correlazione di fase (e il simbolo **Yin-Yang `☯`** in basso a destra sui plugin `Digital-Vibe`), mentre la Gain Reduction (`GR`) viene visualizzata esclusivamente dai meter dedicati (`AnalogVuMeter` / `GainReductionMeter` LED) sul pannello hardware `MAIN`.
