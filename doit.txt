@@ -633,3 +633,14 @@ Mappa esatta `const NAME`:
 - `greg-ms-decoder` -> `"Greg M/S Dec"`
 - `greg-phase` -> `"Greg Phase Align"`
 Criteri: `cargo check --workspace -j 3` PASS, `cargo build --release -j 3 --workspace` PASS, copia in `~/.clap/Analog-vibe/*.clap` e `git push`.
+
+[MOD-PREAMP-610-01] [PENDING — ANALOG-VIBE] — Preamplificatore & Tone Control Valvolare stile 610 (`greg_pre_610` / `Greg 610 Tube Pre`)
+Obiettivo: Creare il motore 1-canale `rlib` riutilizzabile `greg-pre-610-engine` (crate `engines/greg-pre-610-engine`) e il plugin CLAP multicanale `1..=8ch` `greg_pre_610` (`const NAME = "Greg 610 Tube Pre"`, crate `plugins/greg_pre_610`) nella suite `Analog-Vibe`, completamente separato da `Greg Pre 512` e `Greg 1073 Pre`.
+Architettura & DSP (`f64`, `#![forbid(unsafe_code)]`, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`):
+1. `greg-pre-610-engine` (`rlib` 1-canale `MonoEngine`):
+   - Trasformatore d'ingresso con selettore di impedenza (`Mic 500 Ohm | Mic 2 kOhm | Hi-Z Instrument`);
+   - Doppio stadio valvolare `12AX7` + `6072A` con saturazione asimmetrica `ADAA` (ricca 2ª armonica calda, zero aliasing), sag di alimentazione leggero sui picchi e compensazione automatica del guadagno (`unity-gain compensation` opzionale) affinché aumentando `Input / Tube Gain` cresca il calore armonico senza clippare l'uscita;
+   - Sezione Tone Control Baxandall / Shelf classica a passi hardware: `Low Shelf` (`70 Hz | 100 Hz | 200 Hz`, `-9..+9 dB` a passi da `1.5 dB`, default `0.0 dB` flat) e `High Shelf` (`4.5 kHz | 7 kHz | 10 kHz`, `-9..+9 dB` a passi da `1.5 dB`, default `0.0 dB` flat) + `HPF` (`Off | 40 Hz | 80 Hz`);
+   - Trasformatore d'uscita discreto con `Output Trim` (`-24..+12 dB`).
+2. Wrapper `greg_pre_610` (`1..=8ch` allocati dinamicamente in `initialize()`, `Stereo 2->2` come primo layout, `Stereo Link ON/OFF` `BoolParam` default `false`, `Mid/Side` attivabile solo in `+ ADV` a guadagno unitario, `TubeGlowWindow` reattivo alla saturazione + `AnalogVuMeter`).
+3. Test di regressione (risposta piatta `40 Hz..15 kHz` entro `±0.20 dB` a default, isolamento canali, silenzio `0.0 -> 0.0`), `clippy -D warnings` 0 warning, build release (`-j 3`) e installazione in `~/.clap/Analog-vibe/greg_pre_610.clap`.
