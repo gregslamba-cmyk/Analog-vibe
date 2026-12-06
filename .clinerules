@@ -188,3 +188,6 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 
 ## Regola di Propagazione Bug-Fix (Zero Bug Gemelli)
 - Quando si individua un difetto in un plugin, engine o modulo (es. default non flat/unity-gain, M/S attivo di default, Stereo Link ON di default o RMS invece di `max(|L|, |R|)`, filtri sidechain sul percorso audio, canali/bande hard-coded invece di allocazione dinamica `Vec<Engine>`/`Vec<Band>`), è OBBLIGATORIO controllare e correggere immediatamente TUTTI gli altri plugin/engine/moduli della suite che condividono la stessa struttura, scrivendo un unit test di regressione esteso a tutta la suite.
+
+## Regola di Propagazione Bug-Fix & Allocazione Dinamica (Zero Bug Gemelli)
+- Quando si individua un difetto in un plugin, engine o modulo (es. default non flat/unity-gain, M/S attivo di default, Stereo Link ON di default o RMS invece di `max(|L|, |R|)`, filtri sidechain sul percorso audio, canali/bande hard-coded invece di allocazione dinamica `Vec<Engine>`/`Vec<Band>`), è OBBLIGATORIO controllare e correggere immediatamente TUTTI gli altri plugin/engine/moduli della suite che condividono la stessa struttura, scrivendo un unit test di regressione esteso a tutta la suite.
