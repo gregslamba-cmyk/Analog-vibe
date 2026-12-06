@@ -112,7 +112,7 @@ task SC-HPF-CONTINUOUS-01 — Rendere continuo sc_hpf_freq_hz (20..500 Hz) in Fe
   Vincolo: sostituire i 30.0 Hz fissi del SidechainProcessor con parametro continuo `sc_hpf_freq_hz: f64` (20..500 Hz, default 30 Hz subsonico) così da evitare pumping su kick/basso a 100-150 Hz. Zero alloc in process(), 0.0 -> 0.0.
   Criteri: `cargo test --offline -p greg-fet-comp-engine -p greg_fet_comp -p greg-a2a-engine -p greg-a2a`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 
-task GRAPH-SIDECHAIN-LINK-01 — Implementare sidechain aux e stereo/surround-link (0..100%) nel grafo core-dsp [NERO — DOPO BATCH MONOENGINE] [Cline]
+task GRAPH-SIDECHAIN-LINK-01 — Implementare sidechain aux e stereo/surround-link (0..100%) nel grafo core-dsp [NERO — COMPLETATO] [Cline]
   File target: core-dsp/src/core_dsp_modules/dsp_graph.rs
   Vincolo: eseguire subito dopo la chiusura del batch MonoEngine e prima di PDAW. `f64`, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`, isolamento automatico canale `.1 LFE` (mai linkato con L/R).
   Azioni:
@@ -359,7 +359,7 @@ task CONSOLE-OUTPUT-NONLINEAR-01 [DONE] — Generare profili non-linearità di u
   2. Integrare i profili in `greg-nl-ch-engine` (MonoEngine rlib) e nel wrapper `greg_nl_ch` (`1..=8ch`) con `Output Drive` pre-stadio non-lineare + trim compensato (esposto come `Knob` nei channel strip standalone e come `ConsoleChannelFader` verticale nel mixer `greg_nl_mixer`).
   Criteri: `cargo test --offline -p core-dsp -p greg-nl-ch-engine -p greg_nl_ch` PASS, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 
-task NL-MIXER-CHANNEL-INTEGRATION-01 — Collegare i 32 canali di greg_nl_mixer a greg-nl-ch-engine + VirtualEarthSummer master, con strisce verticali ChannelColumn camaleontiche che cambiano palette e stile manopole al variare del modello banco selezionato [ROSSO — DOPO GUI-PLUGIN-WIRING-03] [Cline]
+task NL-MIXER-CHANNEL-INTEGRATION-01 — Collegare i 32 canali di greg_nl_mixer a greg-nl-ch-engine + VirtualEarthSummer master, con strisce verticali ChannelColumn camaleontiche che cambiano palette e stile manopole al variare del modello banco selezionato [ROSSO — IN CORSO] [Cline]
   File target: plugins/greg_nl_mixer/src/lib.rs, plugins/greg_nl_mixer/Cargo.toml
   Vincolo: f64, zero allocazioni in process(), silenzio 0.0 -> 0.0, diafonia tra strisce adiacenti e bus master con ConsoleOutputColor.
   Criteri: `cargo test --offline -p greg_nl_mixer` PASS, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
@@ -659,3 +659,7 @@ Architettura & DSP (`f64`, `#![forbid(unsafe_code)]`, zero allocazioni in `proce
     - **In `+ ADV` — Selettore `Link Mode: Ganged Params | Independent Sidechain Link`:**
       1. **`Ganged Params` (Default su Bus Compressor):** muovere un controllo su qualsiasi tab (`1..=8`) aggiorna contemporaneamente tutti i canali linkati in sincrono (escludendo sempre `.1 LFE`).
       2. **`Independent Sidechain Link` (Default su Dual-Mono):** ogni canale (`1..=8`) mantiene parametri e detector indipendenti; con `Stereo Link = OFF` ognuno applica la propria `GR_ch`, mentre con `Stereo Link = ON` ogni canale calcola la propria `GR_ch` dai propri parametri e tutti i canali linkati ricevono `GR_final = max(GR_1, GR_2, ...)` (escludendo sempre `.1 LFE`).
+
+[73-STRIP-OUTPUT-VOLUME-01] [PENDING — SUBITO] — Aggiungere manopola Output Volume / Trim (`-24.0 .. +24.0 dB`, default `0.0 dB`) a `Greg 1073 Strip` (`greg-73-strip`)
+Obiettivo: Esporre in `MAIN` (nella sezione Output finale accanto al VU/GR meter di `plugins/greg-73-strip`) un `FloatParam` `output_gain_db` (`-24.0 .. +24.0 dB`, default `0.0 dB`, smoothed `5 ms` click-free) applicato in `f64` allo stadio di uscita del channel strip dopo la compressione e la colorazione console.
+Criteri: `cargo test --offline -j 3 -p greg-73-strip` PASS, `clippy -D warnings` 0 warning, build release e deploy in `~/.clap/Analog-vibe/greg_73_strip.clap`.
