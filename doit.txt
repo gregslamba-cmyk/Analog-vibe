@@ -602,3 +602,34 @@ Architettura & DSP (`f64`, zero allocazioni in `process()`):
 - Parametri e controlli *Wa / Wabi-Sabi*: 4 anelli principali `ZenMinimalRing` (`Hum & USB`, `De-Jitter`, `Linearize`, `Noise Floor`), più controllo `De-Box / Resonance` (che pilota `greg-resonance-killer-engine`) e `+ADV` (50/60 Hz auto-lock, profile selector, Delta Listen, Output Trim).
 - GUI: spettrometro *Wa* con curva di intervento in Rosso Mattone (`#B83A2D`) e simbolo Yin-Yang (`☯`) in basso a destra.
 - Test, build release (`cargo build --release -j 1 --package greg_ad_restore`) e installazione in `~/.clap/Analog-vibe/`.
+
+[RENAME-SIGLE-TECNICHE-01] [PENDING — SUBITO DOPO BUILD CORRENTE] — Rinominare rapidamente `const NAME` di tutti i 26 plugin con sigle tecniche chiare (mantenendo `CLAP_ID` invariati!)
+Obiettivo: Aggiornare esclusivamente la costante `const NAME: &'static str` (e titolo editor GUI se hard-coded) di tutti i 26 plugin affinché nella lista FX della DAW siano immediatamente riconoscibili dalla sigla tecnica, senza modificare `CLAP_ID` né i nomi dei crate/file `.clap` (retrocompatibilità progetti DAW al 100%).
+Mappa esatta `const NAME`:
+- `greg_fet_comp` -> `"Greg 1176 FET"`
+- `greg-bus-comp` -> `"Greg 4000G Bus"`
+- `greg_vca_bus_comp` -> `"Greg 2500 Bus"`
+- `greg-a2a` -> `"Greg LA-2A Opto"`
+- `greg-a3a` -> `"Greg LA-3A Opto"`
+- `greg-73-strip` -> `"Greg 1073 Strip"`
+- `greg-73-gain` -> `"Greg 1073 Pre"`
+- `greg-73-eq` -> `"Greg 1073 EQ"`
+- `greg-73-comp` -> `"Greg 1073 Comp"`
+- `greg-class-a-preamp` -> `"Greg Pre 512"`
+- `greg-child` -> `"Greg 670 Tube"`
+- `greg_vca_comp_160` -> `"Greg 160 VCA"`
+- `greg_vca_comp_165` -> `"Greg 165 VCA"`
+- `greg-plugtec` -> `"Greg EQP-1A"`
+- `greg_tape` -> `"Greg Analog Tape"`
+- `greg_nl_ch` -> `"Greg Console Ch"`
+- `greg_nl_mixer` -> `"Greg Console 32"`
+- `greg-gate` -> `"Greg Analog Gate"`
+- `greg-surgical-eq` -> `"Greg Surgical EQ"`
+- `greg-limiter` -> `"Greg Brickwall Lim"`
+- `greg_space` -> `"Greg 3D Space"`
+- `greg_bay` -> `"Greg Patch Bay"`
+- `greg_multiband_rack` -> `"Greg Multiband Rack"`
+- `greg-ms-encoder` -> `"Greg M/S Enc"`
+- `greg-ms-decoder` -> `"Greg M/S Dec"`
+- `greg-phase` -> `"Greg Phase Align"`
+Criteri: `cargo check --workspace -j 3` PASS, `cargo build --release -j 3 --workspace` PASS, copia in `~/.clap/Analog-vibe/*.clap` e `git push`.
