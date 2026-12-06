@@ -457,7 +457,7 @@ task POST-MONOENGINE-ALIGN-01 — Allineamento post-MonoEngine: plugtec, ToolEng
   Verifica: cargo check --workspace PASS; cargo test (core-dsp, plugin-support, engine crates) PASS; cargo clippy -D warnings (0 warning); cargo build --release PASS; clap-signal-host 18/18 PASS (130 PASS, 0 FAIL).
   Criteri: build release PASS, signal-host 18/18 PASS, clippy 0 warning.
 
-task CORE-ADAA-LUT-01 — Aggiungere primitive di rappresentazione continua leggera in core-dsp: AdaaLut4096 (nonlinear_stages.rs) + ContinuousSampleReader cubico Hermite a 4 punti (resampler_bitdepth.rs) [GIALLO — DOPO GUI] [Cline]
+task CORE-ADAA-LUT-01 — Aggiungere primitive di rappresentazione continua leggera in core-dsp: AdaaLut4096 (nonlinear_stages.rs) + ContinuousSampleReader cubico Hermite a 4 punti (resampler_bitdepth.rs) [✅ COMPLETATO — Cline]
   File target: core-dsp/src/core_dsp_modules/nonlinear_stages.rs
   Vincolo: f64, #![forbid(unsafe_code)], zero allocazioni in process(), silenzio esatto 0.0 -> 0.0 (punto centrale allineato), errore < -140 dB rispetto a ln(cosh(x))/tanh(x) analitici.
   Azioni:

@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-05 20:03
+Generato automaticamente: 2026-12-06 00:56
 
 
 ================================================================================
@@ -331,6 +331,9 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **DSP-MATH-AND-EDGE-AUDIT-01 — ✅ COMPLETATO (2026-12-05 — Cline):** Audit matematico completato: invarianza sample rate 44.1/96/192 kHz (test suite inclusa), guard Nyquist `fc <= 0.49 * fs` attiva in filtri ZdfSvf/Sidechain/EQ; time-constants usano sample_rate reale; Dry/Wet allineamento latenza (oversampling X2); protezione denormali/NaN/Inf; test stress process_stereo blocchi arbitrari; console_mixer rewrite senza limite 4096; `set_master_solo` funzionante; clippy core-dsp 0 warning; test core-dsp 338 PASS.
 » **GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11 — ✅ COMPLETATO (2026-12-05 — Cline):** Footer universale con letture numeriche monospace (IN/OUT/GR/PHASE), barra correlazione fase fissa -1.0..0..+1 con zero center, simbolo Yin-Yang ☯ nel footer solo Digital-Vibe, toggle Sumi/Washi rimosso dalla toolbar. cargo test PASS (27), clippy 0 warning, build OK.
 » **GUI-HARDWARE-PANEL-LAYOUT-12 — IN PROGRESSO (2026-12-05 — Cline):** Layout hardware-accurate per piani MAIN: greg_fet_comp (1176), greg-a2a (LA-2A), greg-73-strip (Rack 2U), greg_nl_ch/greg_nl_mixer (vertical console), outboard (Pultec, Bus Comp, VCA 160/165, Surgical EQ 70/30 FFT+EQ 24 bands), rimozione marchi registrati (Greg Neve -> Greg). Inizio su greg_fet_comp.
+
+- **CORE-ADAA-LUT-01 — ✅ COMPLETATO (2026-12-06 — Cline):** Aggiunte a `core-dsp` due primitive di rappresentazione continua leggere e real-time safe. (1) `AdaaLut4096` in `nonlinear_stages.rs`: tabella `[f64; 4096]` dell'antiderivata `F(x)=ln(cosh(x))` su `x ∈ [-16, 16]`, interpolazione cubica Hermite/Catmull-Rom a 4 punti (`i-1, i, i+1, i+2`, `t=frac`), fallback asintotico `|x|-ln2` per `|x|>16`, punto centrale esatto `x==0.0 -> 0.0`. Errore di interpolazione misurato **-181.9 dB** (target < -140 dB) rispetto a `ln(cosh(x))` analitico. (2) `ContinuousSampleReader` in `resampler_bitdepth.rs`: interpolatore cubico Hermite a 4 punti per lettura `read()` su buffer lineare (padding zero fuori range, `NaN`/`Inf`→0.0) e `read_delay()` su delay line circolare con ritardo frazionario (posizione `write_head-1-delay`, wrap-around sicuro). Entrambi esportati da `lib.rs`. Fix indicizzazione Catmull-Rom (off-by-one intervallo corretto) e convenzione ritardo circolare. Test: `adaa_lut_precision_less_140_db`, `adaa_lut_silence_is_zero`, `continuous_reader_silence_is_zero`, `continuous_reader_accuracy_on_sinusoid_with_fractional_delay`, `continuous_reader_integer_index_matches_exact_sample`, `higher_oversampling_reduces_folded_third_harmonic` (ripristinato). Verifiche: `cargo test --offline -j 1 -p core-dsp` → **343 PASS, 0 FAIL**; `cargo clippy --offline -j 1 -p core-dsp --all-targets -- -D warnings` → **0 warning**. Silenzio esatto `0.0 -> 0.0` preservato; zero `unsafe`, zero allocazioni nel percorso audio.
+
 
 ================================================================================
 ## FILE: ROADMAP.md
@@ -812,7 +815,7 @@ task POST-MONOENGINE-ALIGN-01 — Allineamento post-MonoEngine: plugtec, ToolEng
   Verifica: cargo check --workspace PASS; cargo test (core-dsp, plugin-support, engine crates) PASS; cargo clippy -D warnings (0 warning); cargo build --release PASS; clap-signal-host 18/18 PASS (130 PASS, 0 FAIL).
   Criteri: build release PASS, signal-host 18/18 PASS, clippy 0 warning.
 
-task CORE-ADAA-LUT-01 — Aggiungere primitive di rappresentazione continua leggera in core-dsp: AdaaLut4096 (nonlinear_stages.rs) + ContinuousSampleReader cubico Hermite a 4 punti (resampler_bitdepth.rs) [GIALLO — DOPO GUI] [Cline]
+task CORE-ADAA-LUT-01 — Aggiungere primitive di rappresentazione continua leggera in core-dsp: AdaaLut4096 (nonlinear_stages.rs) + ContinuousSampleReader cubico Hermite a 4 punti (resampler_bitdepth.rs) [✅ COMPLETATO — Cline]
   File target: core-dsp/src/core_dsp_modules/nonlinear_stages.rs
   Vincolo: f64, #![forbid(unsafe_code)], zero allocazioni in process(), silenzio esatto 0.0 -> 0.0 (punto centrale allineato), errore < -140 dB rispetto a ln(cosh(x))/tanh(x) analitici.
   Azioni:
@@ -887,6 +890,55 @@ task GUI-HARDWARE-PANEL-LAYOUT-12 — Layout pannelli fedeli all'hardware di isp
      - `greg_bay` & `greg_multiband_rack`: matrice nodi interattiva con cavi vettoriali per `greg_bay` e crossover grafico + colonne banda dinamiche (`1..=6` +/-) per `greg_multiband_rack`.
      - `greg-gate`: Threshold, Range/Floor, Attack/Hold/Release + Sidechain + LED stato Gate e controllo MIDI Trigger in `+ ADV`.
   Criteri: `cargo test --offline -j 1 --workspace` PASS, `cargo clippy --offline -j 1 --workspace --all-targets -- -D warnings` 0 warning, deploy `.clap` in `~/.clap/Analog-vibe/`.
+
+task GUI-ADV-FULL-OVERLAY-AND-SLIM-TOPBAR-13 — Barra superiore sottile (34..38 px) elegante e pannello + ADV a copertura totale dell'area MAIN sotto il pulsante + ADV [ROSSO — SUBITO DOPO GUI-HARDWARE-PANEL-LAYOUT-12] [Cline]
+  File target: crates/greg_gui_core/src/{lib.rs, toolbar.rs, layout_ctx.rs}
+  Vincolo: f64/f32 lock-free, #![forbid(unsafe_code)], zero allocazioni sul thread audio, nessuna variazione dimensioni finestra DAW all'apertura/chiusura di + ADV, usa sempre -j 1 su cargo.
+  Azioni:
+  1. Snella e raffina la toolbar superiore a `34..38 px` con tipografia fine, divisori sottili `1px`, browser preset compatto e pulsante `+ ADV` / `- ADV` posizionato a destra.
+  2. Quando `+ ADV` è attivo, renderizza il pannello avanzato come overlay a copertura totale dell'intera area `MAIN` (dalla base della toolbar fino al footer), suddiviso in card pulite per categoria (`Circuit & Iron`, `Oversampling & Timing`, `Sidechain & Routing`, `Meter View: Single | Per-Channel`).
+  3. Aggiorna anche gli switch *Wa / Wabi-Sabi* (cerchio vuoto `1.5px` che si riempie in Rosso Mattone quando attivo) e i fader *Wa* (`FaderStyle::ZenMinimalLine` con linea/tacca Unity Gain `0 dB`).
+  Criteri: `cargo test --offline -j 1 -p greg_gui_core` PASS, `cargo clippy --offline -j 1 -p greg_gui_core --all-targets -- -D warnings` 0 warning.
+
+task CORE-CQT-AND-STN-DECOMP-01 — Implementare Constant-Q Transform (CQT logaritmica) e Scomposizione a 3 strati Sines + Transients + Noise (STN) in core-dsp [BIANCO / V2-ARCH — DOPO PDAW] [Cline]
+  File target: core-dsp/src/core_dsp_modules/{cqt_analyzer.rs, stn_decomposer.rs, mod.rs}, core-dsp/src/lib.rs
+  Vincolo: f64 interno, #![forbid(unsafe_code)], zero allocazioni heap in process(), silenzio esatto 0.0 -> 0.0.
+  Azioni:
+  1. `CqtAnalyzer`: banco di trasformazione Constant-Q a risoluzione logaritmica musicale (12..48 bin per ottava, 20 Hz .. 20 kHz) per analizzatori spettrali ad alta definizione sulle basse frequenze e rilevamento armonico/accordi.
+  2. `StnDecomposer`: scomposizione real-time a ricostruzione perfetta in 3 componenti indipendenti (`Sines` tonale + `Transients` impulsivo + `Noise` residuo stocastico) per time-stretching, morphing timbrico e restauro audio senza artefatti.
+  Criteri: `cargo test --offline -j 1 -p core-dsp` PASS, `cargo clippy --offline -j 1 -p core-dsp --all-targets -- -D warnings` 0 warning.
+
+task CORE-AMP-SPEAKER-IMPEDANCE-01 — Implementare modulo SpeakerImpedance & PowerAmpInteraction in core-dsp (per Re-Amp, Amp-Vibe & Cabinet) [BIANCO / V2-ARCH — DOPO PDAW] [Cline]
+  File target: core-dsp/src/core_dsp_modules/{speaker_impedance.rs, mod.rs}, core-dsp/src/lib.rs
+  Vincolo: f64 interno, #![forbid(unsafe_code)], zero allocazioni heap in process(), silenzio esatto 0.0 -> 0.0, zero marchi registrati.
+  Azioni:
+  1. `SpeakerImpedanceModel`: curva di impedenza complessa non-lineare cono/cassa (picco di risonanza fondamentale Fs 55..110 Hz, risalita induttiva sulle alte, escursione termica bobina mobile e compressione meccanica del cono).
+  2. `PowerAmpInteraction`: interazione bidirezionale tra stadio finale (Pentodo/Tetrodo Push-Pull/Single-Ended, trasformatore d'uscita, Negative Feedback) e carico reattivo dello speaker + microfonazione multipla a fase allineata per Re-Amp e `Amp-Vibe`.
+  Criteri: `cargo test --offline -j 1 -p core-dsp` PASS, `cargo clippy --offline -j 1 -p core-dsp --all-targets -- -D warnings` 0 warning.
+
+task CORE-MELODYNE-PITCH-FORMANT-01 — Implementare PitchNoteTracker & PolyphonicNoteEditorEngine (tipo Melodyne) sopra CQT/STN/YIN in core-dsp [BIANCO / V2-ARCH — DOPO CORE-CQT-AND-STN-DECOMP-01] [Cline]
+  File target: core-dsp/src/core_dsp_modules/{pitch_note_editor.rs, mod.rs}, core-dsp/src/lib.rs
+  Vincolo: f64 interno, #![forbid(unsafe_code)], zero allocazioni nel callback audio, ricostruzione trasparente senza artefatti metallici, silenzio esatto 0.0 -> 0.0.
+  Azioni:
+  1. `PitchNoteSegmenter`: segmentazione automatica in note/blob con curva continua di intonazione (cents), drift, vibrato, inviluppo d'ampiezza, transiente d'attacco e sibilanti separati.
+  2. `FormantPreservingPitchEngine`: correzione pitch/vibrato/drift, trasposizione formanti indipendente e time-stretching per singolo blob con preservazione dei transienti e export diretto verso `audio_to_midi` / DAW.
+  Criteri: `cargo test --offline -j 1 -p core-dsp` PASS, `cargo clippy --offline -j 1 -p core-dsp --all-targets -- -D warnings` 0 warning.
+
+task CORE-MODULATION-CHORUS-PHASER-01 — Implementare BbdChorusEnsemble, ThroughZeroFlanger & MultiStagePhaser in core-dsp (per Creative-Vibe & Analog-Vibe) [BIANCO / V2-ARCH — DOPO PDAW] [Cline]
+  File target: core-dsp/src/core_dsp_modules/{analog_modulation.rs, mod.rs}, core-dsp/src/lib.rs
+  Vincolo: f64 interno, #![forbid(unsafe_code)], zero allocazioni heap in process(), silenzio esatto 0.0 -> 0.0, zero marchi registrati.
+  Azioni:
+  1. `BbdChorusEnsemble`: linea di ritardo Bucket-Brigade Device con clock variabile, anti-aliasing/reconstruction filter ZDF, compander 2:1 e modulazione multi-voce stereo.
+  2. `ThroughZeroFlanger` & `MultiStagePhaser`: flanger Through-Zero con crossover negativo reale e phaser a 4/6/8/12 stadi all-pass ZDF con feedback asimmetrico.
+  Criteri: `cargo test --offline -j 1 -p core-dsp` PASS, `cargo clippy --offline -j 1 -p core-dsp --all-targets -- -D warnings` 0 warning.
+
+task CORE-GRANULAR-AND-SPECTRAL-MORPH-01 — Implementare GranularCloudEngine & CrossSpectralMorpher in core-dsp (per Creative-Vibe) [BIANCO / V2-ARCH — DOPO PDAW] [Cline]
+  File target: core-dsp/src/core_dsp_modules/{granular_morph.rs, mod.rs}, core-dsp/src/lib.rs
+  Vincolo: f64 interno, #![forbid(unsafe_code)], zero allocazioni heap nel thread audio (pool grani preallocato), silenzio esatto 0.0 -> 0.0.
+  Azioni:
+  1. `GranularCloudEngine`: motore granulare real-time preallocato fino a 64 grani simultanei con controllo densità, dimensione grano, pitch jitter, spray stereo e freeze buffer.
+  2. `CrossSpectralMorpher`: vocoder spettrale / cross-synthesis cepstrale e modulazione incrociata ampiezza-fase tra ingresso principale e `INPUT_AUX`.
+  Criteri: `cargo test --offline -j 1 -p core-dsp` PASS, `cargo clippy --offline -j 1 -p core-dsp --all-targets -- -D warnings` 0 warning.
 
 ================================================================================
 ## FILE: GUI_SPEC.md
@@ -1186,8 +1238,8 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
   - **`Theme::WashiLight` (Variante chiara — Bianco Carta / Nero Inchiostro / Rosso Mattone):** sfondo Bianco Carta *Washi* caldo (`#F4F2EC`), cerchi vuoti e testo in Nero Inchiostro (`#1A1B1E`), accenti e punti attivi in **Rosso Mattone *Urushi* (`#B8432E`)**.
 - **Grammatica Geometrica *ZenMinimal*:**
   - **`KnobStyle::ZenMinimalRing`:** cerchio vuoto a tratto sottile (`1.5px`) con interno trasparente e un **piccolo cerchio pieno in Rosso Mattone** vicino al bordo interno come indicatore di posizione.
-  - **`FaderStyle::ZenMinimalLine`:** singola linea guida sottile (`1px`) con cursore a cerchio vuoto scorrevole.
-  - **Switch, Meter & EQ:** pulsanti a contorno sottile (`1px`) con punto/riempimento Rosso Mattone quando attivi; meter a barra sottile (`2–3px`) senza cornici; spettrometro e nodi EQ a cerchio vuoto coordinati ai knob.
+  - **`FaderStyle::ZenMinimalLine`:** singola linea guida sottile (`1px`) con **linea/tacca perpendicolare di Unity Gain (`0 dB`)** e cursore a cerchio vuoto scorrevole.
+  - **Switch, Meter & EQ:** toggle/switch a **cerchio vuoto (`1.5px`) che si riempie in Rosso Mattone quando attivo**; pulsanti/selettori a contorno sottile (`1px`); meter a barra sottile (`2–3px`) senza cornici; spettrometro e nodi EQ a cerchio vuoto coordinati ai knob.
 
 ## 12. IDENTITÀ VISIVE DEDICATE PER `MASTERING-VIBE` & `CREATIVE-VIBE`
 - **`Mastering-Vibe` (`Theme::MasteringHybrid` — Alta Precisione Analogico + Digitale):**
@@ -1230,6 +1282,17 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
   - **Canali & Mixer Console (`greg_nl_ch` & `greg_nl_mixer`):** formato **Striscia Verticale da Banco (`ChannelColumn`)** dall'alto in basso con **`ConsoleChannelFader` verticale 100 mm** e skin camaleontica per modello banco.
   - **Outboard singoli (`1176`, `LA-2A`, `Pultec`, `DBX`, `Bus Comp`, `Fairchild`, `Tape`):** disposizione frontale fedele all'hardware originale.
 - **Divisione Fisica Cartelle Suite & Compilazione `-j 1`:** I crate vengono organizzati fisicamente sotto `suites/analog-vibes/`, `suites/digital-vibes/`, `suites/mastering-vibes/` e `suites/creative-vibes/` preservando intact i `git subtree` (`core-dsp`, `crates/greg_gui_core`, `tools/clap-validator-host`). Usare sempre **`-j 1`** nei comandi `cargo` nella VM per evitare file lock e swap.
+
+
+## Specifiche Condivise Analizzatori di Spettro & Curve EQ (2026-12-05)
+- **Scale & Campanature Filtri:** Tutti gli analizzatori di spettro e viste EQ mostrano scale pulite in `Hz` (`20 Hz .. 20 kHz`) e `dB` (`-60 .. 0 dB` / `±18 dB`) e disegnano le **singole campanature di ciascun filtro** oltre alla curva cumulativa (con la banda attiva evidenziata in Rosso Mattone).
+- **Cursor Frequency/dB Readout (Universal Hover):** Passando il mouse sopra qualsiasi analizzatore di spettro viene mostrato un mirino sottile e, sotto il cursore, il valore esatto di **Frequenza (`Hz`/`kHz`), Nota musicale e Livello (`dB`)** in font monospace tabulare.
+- **Vista Canali Separati (`Sum | L/R | M/S`):** Tutti gli analizzatori condividono la possibilità di visualizzare **entrambi i canali separatamente** (`Left` vs `Right` e `Mid` vs `Side` con due tracciati distinti oltre alla somma).
+
+
+## Barra Superiore Sottile & Pannello + ADV a Copertura Totale (2026-12-05)
+- **Barra Superiore Sottile ed Elegante (`34..38 px`):** Niente barre spesse o grezze. Nome plugin inciso a sinistra, controlli workflow compatti (`A/B`, `Copy`, `Paste`, `Save`, `< Preset >`) al centro-destra e pulsante **`+ ADV`** all'estrema destra.
+- **Pannello `+ ADV` a Copertura Totale (`Full-Panel Overlay`):** Cliccando **`+ ADV`** (sotto la toolbar superiore), la vista avanzata **copre l'intera area `MAIN` fino al footer** (mantenendo invariata la dimensione esterna della finestra nella DAW), organizzando con ampio respiro tutte le tarature interne (`Transformer/Iron`, `Analog Drift`, `PSU Sag`, `Oversampling`, `Sidechain`, `Stereo Link`, `Channel Setup`, `Meter View: Single | Per-Channel`) e richiudendosi istantaneamente al secondo clic su **`- ADV`**.
 
 ================================================================================
 ## FILE: ARCHITECTURE.md
@@ -2696,6 +2759,8 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
   - Test aggiunti: `process_stereo_arbitrary_block_sizes`, `master_solo_mutes_all_channels`; clippy core-dsp: 0 warning; test core-dsp: 338 PASS.
 
 - [ ] **GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11** [✅ COMPLETATO] — Barra correlazione di fase fissa con zero centrale (`-1..0..+1`) nel footer e pulsante `Sumi/Washi` visibile **solo** sui plugin *Wa / Wabi-Sabi* (`Digital-Vibe` / moderni).
+- [x] **CORE-ADAA-LUT-01 — ✅ COMPLETATO (2026-12-06 — Cline):** `AdaaLut4096` (tabella `f64` 4096 punti, interpolazione cubica Hermite 4p, errore < -140 dB, `0.0 -> 0.0`) e `ContinuousSampleReader` (lettura frazionaria su buffer e delay line circolare) aggiunti a `core-dsp` in `nonlinear_stages.rs` e `resampler_bitdepth.rs`, re-exportati da `lib.rs`. Test: `adaa_lut_precision_less_140_db`, `adaa_lut_silence_is_zero`, `continuous_reader_silence_is_zero`, `continuous_reader_accuracy_on_sinusoid_with_fractional_delay`, `continuous_reader_integer_index_matches_exact_sample`, `higher_oversampling_reduces_folded_third_harmonic` (ripristinato). Verifiche: `cargo test --offline -j 1 -p core-dsp` → 343 PASS, 0 FAIL; `cargo clippy --offline -j 1 -p core-dsp --all-targets -- -D warnings` → 0 warning; #![forbid(unsafe_code)], zero alloc/lock in `process()`, silenzio esatto `0.0 -> 0.0`.
+
                                                                                                                                                                                                                                    
 - [ ] **GUI-HARDWARE-PANEL-LAYOUT-12** [GIALLO — IN PROGRESSO] — Impaginazione fedelissima all'hardware di ispirazione (`1176`, `LA-2A`, `73 Strip` a 3 sezioni, `Pultec`, `DBX`, `Bus Comp`, `Digital-Vibe` con grafico + 4 anelli *Wa / Wabi-Sabi* e simbolo Yin-Yang in basso a destra).
 
