@@ -342,3 +342,8 @@ Ogni outboard già presente in `plugins/` segue il layout frontale fedele alla p
 - **Scale & Campanature Filtri:** Tutti gli analizzatori di spettro e viste EQ mostrano scale pulite in `Hz` (`20 Hz .. 20 kHz`) e `dB` (`-60 .. 0 dB` / `±18 dB`) e disegnano le **singole campanature di ciascun filtro** oltre alla curva cumulativa (con la banda attiva evidenziata in Rosso Mattone).
 - **Cursor Frequency/dB Readout (Universal Hover):** Passando il mouse sopra qualsiasi analizzatore di spettro viene mostrato un mirino sottile e, sotto il cursore, il valore esatto di **Frequenza (`Hz`/`kHz`), Nota musicale e Livello (`dB`)** in font monospace tabulare.
 - **Vista Canali Separati (`Sum | L/R | M/S`):** Tutti gli analizzatori condividono la possibilità di visualizzare **entrambi i canali separatamente** (`Left` vs `Right` e `Mid` vs `Side` con due tracciati distinti oltre alla somma).
+
+
+## Barra Superiore Sottile & Pannello + ADV a Copertura Totale (2026-12-05)
+- **Barra Superiore Sottile ed Elegante (`34..38 px`):** Niente barre spesse o grezze. Nome plugin inciso a sinistra, controlli workflow compatti (`A/B`, `Copy`, `Paste`, `Save`, `< Preset >`) al centro-destra e pulsante **`+ ADV`** all'estrema destra.
+- **Pannello `+ ADV` a Copertura Totale (`Full-Panel Overlay`):** Cliccando **`+ ADV`** (sotto la toolbar superiore), la vista avanzata **copre l'intera area `MAIN` fino al footer** (mantenendo invariata la dimensione esterna della finestra nella DAW), organizzando con ampio respiro tutte le tarature interne (`Transformer/Iron`, `Analog Drift`, `PSU Sag`, `Oversampling`, `Sidechain`, `Stereo Link`, `Channel Setup`, `Meter View: Single | Per-Channel`) e richiudendosi istantaneamente al secondo clic su **`- ADV`**.

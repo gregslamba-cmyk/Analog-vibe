@@ -532,3 +532,52 @@ task GUI-HARDWARE-PANEL-LAYOUT-12 — Layout pannelli fedeli all'hardware di isp
      - `greg_bay` & `greg_multiband_rack`: matrice nodi interattiva con cavi vettoriali per `greg_bay` e crossover grafico + colonne banda dinamiche (`1..=6` +/-) per `greg_multiband_rack`.
      - `greg-gate`: Threshold, Range/Floor, Attack/Hold/Release + Sidechain + LED stato Gate e controllo MIDI Trigger in `+ ADV`.
   Criteri: `cargo test --offline -j 1 --workspace` PASS, `cargo clippy --offline -j 1 --workspace --all-targets -- -D warnings` 0 warning, deploy `.clap` in `~/.clap/Analog-vibe/`.
+
+task GUI-ADV-FULL-OVERLAY-AND-SLIM-TOPBAR-13 — Barra superiore sottile (34..38 px) elegante e pannello + ADV a copertura totale dell'area MAIN sotto il pulsante + ADV [ROSSO — SUBITO DOPO GUI-HARDWARE-PANEL-LAYOUT-12] [Cline]
+  File target: crates/greg_gui_core/src/{lib.rs, toolbar.rs, layout_ctx.rs}
+  Vincolo: f64/f32 lock-free, #![forbid(unsafe_code)], zero allocazioni sul thread audio, nessuna variazione dimensioni finestra DAW all'apertura/chiusura di + ADV, usa sempre -j 1 su cargo.
+  Azioni:
+  1. Snella e raffina la toolbar superiore a `34..38 px` con tipografia fine, divisori sottili `1px`, browser preset compatto e pulsante `+ ADV` / `- ADV` posizionato a destra.
+  2. Quando `+ ADV` è attivo, renderizza il pannello avanzato come overlay a copertura totale dell'intera area `MAIN` (dalla base della toolbar fino al footer), suddiviso in card pulite per categoria (`Circuit & Iron`, `Oversampling & Timing`, `Sidechain & Routing`, `Meter View: Single | Per-Channel`).
+  3. Aggiorna anche gli switch *Wa / Wabi-Sabi* (cerchio vuoto `1.5px` che si riempie in Rosso Mattone quando attivo) e i fader *Wa* (`FaderStyle::ZenMinimalLine` con linea/tacca Unity Gain `0 dB`).
+  Criteri: `cargo test --offline -j 1 -p greg_gui_core` PASS, `cargo clippy --offline -j 1 -p greg_gui_core --all-targets -- -D warnings` 0 warning.
+
+task CORE-CQT-AND-STN-DECOMP-01 — Implementare Constant-Q Transform (CQT logaritmica) e Scomposizione a 3 strati Sines + Transients + Noise (STN) in core-dsp [BIANCO / V2-ARCH — DOPO PDAW] [Cline]
+  File target: core-dsp/src/core_dsp_modules/{cqt_analyzer.rs, stn_decomposer.rs, mod.rs}, core-dsp/src/lib.rs
+  Vincolo: f64 interno, #![forbid(unsafe_code)], zero allocazioni heap in process(), silenzio esatto 0.0 -> 0.0.
+  Azioni:
+  1. `CqtAnalyzer`: banco di trasformazione Constant-Q a risoluzione logaritmica musicale (12..48 bin per ottava, 20 Hz .. 20 kHz) per analizzatori spettrali ad alta definizione sulle basse frequenze e rilevamento armonico/accordi.
+  2. `StnDecomposer`: scomposizione real-time a ricostruzione perfetta in 3 componenti indipendenti (`Sines` tonale + `Transients` impulsivo + `Noise` residuo stocastico) per time-stretching, morphing timbrico e restauro audio senza artefatti.
+  Criteri: `cargo test --offline -j 1 -p core-dsp` PASS, `cargo clippy --offline -j 1 -p core-dsp --all-targets -- -D warnings` 0 warning.
+
+task CORE-AMP-SPEAKER-IMPEDANCE-01 — Implementare modulo SpeakerImpedance & PowerAmpInteraction in core-dsp (per Re-Amp, Amp-Vibe & Cabinet) [BIANCO / V2-ARCH — DOPO PDAW] [Cline]
+  File target: core-dsp/src/core_dsp_modules/{speaker_impedance.rs, mod.rs}, core-dsp/src/lib.rs
+  Vincolo: f64 interno, #![forbid(unsafe_code)], zero allocazioni heap in process(), silenzio esatto 0.0 -> 0.0, zero marchi registrati.
+  Azioni:
+  1. `SpeakerImpedanceModel`: curva di impedenza complessa non-lineare cono/cassa (picco di risonanza fondamentale Fs 55..110 Hz, risalita induttiva sulle alte, escursione termica bobina mobile e compressione meccanica del cono).
+  2. `PowerAmpInteraction`: interazione bidirezionale tra stadio finale (Pentodo/Tetrodo Push-Pull/Single-Ended, trasformatore d'uscita, Negative Feedback) e carico reattivo dello speaker + microfonazione multipla a fase allineata per Re-Amp e `Amp-Vibe`.
+  Criteri: `cargo test --offline -j 1 -p core-dsp` PASS, `cargo clippy --offline -j 1 -p core-dsp --all-targets -- -D warnings` 0 warning.
+
+task CORE-MELODYNE-PITCH-FORMANT-01 — Implementare PitchNoteTracker & PolyphonicNoteEditorEngine (tipo Melodyne) sopra CQT/STN/YIN in core-dsp [BIANCO / V2-ARCH — DOPO CORE-CQT-AND-STN-DECOMP-01] [Cline]
+  File target: core-dsp/src/core_dsp_modules/{pitch_note_editor.rs, mod.rs}, core-dsp/src/lib.rs
+  Vincolo: f64 interno, #![forbid(unsafe_code)], zero allocazioni nel callback audio, ricostruzione trasparente senza artefatti metallici, silenzio esatto 0.0 -> 0.0.
+  Azioni:
+  1. `PitchNoteSegmenter`: segmentazione automatica in note/blob con curva continua di intonazione (cents), drift, vibrato, inviluppo d'ampiezza, transiente d'attacco e sibilanti separati.
+  2. `FormantPreservingPitchEngine`: correzione pitch/vibrato/drift, trasposizione formanti indipendente e time-stretching per singolo blob con preservazione dei transienti e export diretto verso `audio_to_midi` / DAW.
+  Criteri: `cargo test --offline -j 1 -p core-dsp` PASS, `cargo clippy --offline -j 1 -p core-dsp --all-targets -- -D warnings` 0 warning.
+
+task CORE-MODULATION-CHORUS-PHASER-01 — Implementare BbdChorusEnsemble, ThroughZeroFlanger & MultiStagePhaser in core-dsp (per Creative-Vibe & Analog-Vibe) [BIANCO / V2-ARCH — DOPO PDAW] [Cline]
+  File target: core-dsp/src/core_dsp_modules/{analog_modulation.rs, mod.rs}, core-dsp/src/lib.rs
+  Vincolo: f64 interno, #![forbid(unsafe_code)], zero allocazioni heap in process(), silenzio esatto 0.0 -> 0.0, zero marchi registrati.
+  Azioni:
+  1. `BbdChorusEnsemble`: linea di ritardo Bucket-Brigade Device con clock variabile, anti-aliasing/reconstruction filter ZDF, compander 2:1 e modulazione multi-voce stereo.
+  2. `ThroughZeroFlanger` & `MultiStagePhaser`: flanger Through-Zero con crossover negativo reale e phaser a 4/6/8/12 stadi all-pass ZDF con feedback asimmetrico.
+  Criteri: `cargo test --offline -j 1 -p core-dsp` PASS, `cargo clippy --offline -j 1 -p core-dsp --all-targets -- -D warnings` 0 warning.
+
+task CORE-GRANULAR-AND-SPECTRAL-MORPH-01 — Implementare GranularCloudEngine & CrossSpectralMorpher in core-dsp (per Creative-Vibe) [BIANCO / V2-ARCH — DOPO PDAW] [Cline]
+  File target: core-dsp/src/core_dsp_modules/{granular_morph.rs, mod.rs}, core-dsp/src/lib.rs
+  Vincolo: f64 interno, #![forbid(unsafe_code)], zero allocazioni heap nel thread audio (pool grani preallocato), silenzio esatto 0.0 -> 0.0.
+  Azioni:
+  1. `GranularCloudEngine`: motore granulare real-time preallocato fino a 64 grani simultanei con controllo densità, dimensione grano, pitch jitter, spray stereo e freeze buffer.
+  2. `CrossSpectralMorpher`: vocoder spettrale / cross-synthesis cepstrale e modulazione incrociata ampiezza-fase tra ingresso principale e `INPUT_AUX`.
+  Criteri: `cargo test --offline -j 1 -p core-dsp` PASS, `cargo clippy --offline -j 1 -p core-dsp --all-targets -- -D warnings` 0 warning.
