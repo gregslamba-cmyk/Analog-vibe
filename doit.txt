@@ -359,7 +359,7 @@ task CONSOLE-OUTPUT-NONLINEAR-01 [DONE] — Generare profili non-linearità di u
   2. Integrare i profili in `greg-nl-ch-engine` (MonoEngine rlib) e nel wrapper `greg_nl_ch` (`1..=8ch`) con `Output Drive` pre-stadio non-lineare + trim compensato (esposto come `Knob` nei channel strip standalone e come `ConsoleChannelFader` verticale nel mixer `greg_nl_mixer`).
   Criteri: `cargo test --offline -p core-dsp -p greg-nl-ch-engine -p greg_nl_ch` PASS, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 
-task NL-MIXER-CHANNEL-INTEGRATION-01 — Collegare i 32 canali di greg_nl_mixer a greg-nl-ch-engine + VirtualEarthSummer master, con strisce verticali ChannelColumn camaleontiche che cambiano palette e stile manopole al variare del modello banco selezionato [ROSSO — IN CORSO] [Cline]
+task NL-MIXER-CHANNEL-INTEGRATION-01 — Collegare i 32 canali di greg_nl_mixer a greg-nl-ch-engine + VirtualEarthSummer master, con strisce verticali ChannelColumn camaleontiche che cambiano palette e stile manopole al variare del modello banco selezionato [ROSSO — PARZIALE (ConsoleOutputColor integrato su bus 0; test mancante)] [Cline]
   File target: plugins/greg_nl_mixer/src/lib.rs, plugins/greg_nl_mixer/Cargo.toml
   Vincolo: f64, zero allocazioni in process(), silenzio 0.0 -> 0.0, diafonia tra strisce adiacenti e bus master con ConsoleOutputColor.
   Criteri: `cargo test --offline -p greg_nl_mixer` PASS, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.

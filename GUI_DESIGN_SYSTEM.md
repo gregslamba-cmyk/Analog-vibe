@@ -1080,3 +1080,20 @@ pub struct Palette {
 - **Channel Strip & Singoli Moduli (`greg-73-strip`, `greg_nl_ch` standalone, `greg-*-strip`):** sempre formato **Rack Orizzontale** con design dedicato per modello e **`Output` a `Knob` rotativo** (mai slider verticale).
 - **Mixer Multi-Canale (`greg_nl_mixer` & Mixer DAW):** strisce verticali (`ChannelColumn`) con **`ConsoleChannelFader` 100 mm**; cambiando la tipologia di banco su un canale, **quella singola striscia adatta istantaneamente tema, colori e stile manopole** al modello analogico selezionato.
 
+
+---
+
+## Specifiche Pannelli Hardware Dedicati per Famiglia (`GUI-HARDWARE-PANEL-LAYOUT-12`)
+1. **`Greg 610 Tube Pre` (`greg_pre_610` — Unità Desktop da Banco):**
+   - Telaio da appoggio sul banco (`~620 x 260 px`) con fianchetti laterali sagomati, piedini d'appoggio e griglia superiore di aerazione con finestra valvolare illuminata (`TubeGlowWindow` per `12AX7` + `6072A`).
+   - Sinistra: selettore impedenza (`Mic 500 Ω | Mic 2 kΩ | Hi-Z`), manopola grande `Gain` e levette metalliche (`Phase`, `HPF Off/40/80 Hz`).
+   - Centro: `AnalogVuMeter` illuminato + finestra valvole.
+   - Destra: selettori frequenza (`Low 70/100/200 Hz`, `High 4.5/7/10 kHz`), manopole `Low Shelf` / `High Shelf` e manopola grande `Output Level`.
+2. **Equalizzatori & Preamp Serie 500 / 1073:**
+   - **`Greg EQP-1A` (`greg-plugtec`):** layout a due blocchi affiancati (sinistra `Low Boost/Atten` con manopole grandi + selettore step; destra `High Boost/Atten + Bandwidth` + `Output`).
+   - **`Greg 1073 Strip` (`greg-73-strip`):** formato **Rack 2U Orizzontale** diviso in 4 sezioni (`Preamp` | `3-Band EQ + HPF` | `Compressor` | `Output Volume + VU/GR Meter`).
+   - **`Greg 1073 Pre` / `1073 EQ` / `1073 Comp` / `Pre 512`:** moduli verticali Serie 500 / 1073 con aspect ratio stretto e manopole rotonde/concentriche.
+3. **Console, Tape & Digital-Vibe:**
+   - **`Greg Console Ch` & `Greg Console 32`:** strisce verticali da banco con fader 100 mm (`ConsoleChannelFader`), Pan, Mute/Solo e selettore 8 banchi in alto.
+   - **`Greg Analog Tape` (`greg_tape`):** contatore nastro/bobine, selettore velocità `7.5 / 15 / 30 IPS`, formula nastro e doppi VU meter.
+   - **`Greg Surgical EQ` & `Greg 3D Space` (`Digital-Vibe`):** tema chiaro *Washi / Sumi-e* con curva spettrale/EQ interattiva, mappa stanza 3D e simbolo **Yin-Yang (`☯`)** in basso a destra.
