@@ -645,7 +645,8 @@ Architettura & DSP (`f64`, `#![forbid(unsafe_code)]`, zero allocazioni in `proce
 2. Wrapper `greg_pre_610` (`1..=8ch` allocati dinamicamente in `initialize()`, `Stereo 2->2` come primo layout, `Stereo Link ON/OFF` `BoolParam` default `false`, `Mid/Side` attivabile solo in `+ ADV` a guadagno unitario, `TubeGlowWindow` reattivo alla saturazione + `AnalogVuMeter`).
 3. Test di regressione (risposta piatta `40 Hz..15 kHz` entro `±0.20 dB` a default, isolamento canali, silenzio `0.0 -> 0.0`), `clippy -D warnings` 0 warning, build release (`-j 3`) e installazione in `~/.clap/Analog-vibe/greg_pre_610.clap`.
 
-  - **SELETTORE CANALE MULTICANALE (`[ All | 1 | 2 ... | 8 ]` nella topbar, visibile solo con `num_channels >= 2`):**
-    - Su Mono (`1ch`) è nascosto (`0 px`). Su Stereo/Surround (`2..=8ch`) mostra i tab numerati/siglati corrispondenti ai canali negoziati con l'host (`All`, `1 L`, `2 R`, `3 C`, `4 LFE`, `5 Ls`, `6 Rs`, `7 Lrs`, `8 Rrs`).
-    - **Quando `Stereo Link = ON`:** muovere un controllo da qualsiasi tab (`All` o singolo canale) comanda l'intero gruppo linkato in sincrono (preservando sempre l'isolamento indipendente del canale `4 LFE` in 5.1/7.1).
-    - **Quando `Stereo Link = OFF` (Dual-Mono / Multi-Mono):** ogni canale `1..=8` mantiene parametri indipendenti per-canale modificabili selezionando il rispettivo tab numerato, mentre `All` regola globalmente tutti i canali.
+  - **SELETTORE CANALE MULTICANALE (`[ 1 | 2 ... | 8 ]` nella topbar, senza `All`, visibile solo con `num_channels >= 2`):**
+    - Su Mono (`1ch`) è nascosto (`0 px`). Su Stereo/Surround (`2..=8ch`) mostra solo i tab numerati corrispondenti ai canali negoziati con l'host (`1`, `2`, ..., fino a `8` con tooltip `L`, `R`, `C`, `LFE`, `Ls`, `Rs`, `Lrs`, `Rrs`).
+    - **In `+ ADV` — Selettore modalità controllo (`Channel Control: Independent CV-Link | Ganged Params`):**
+      1. **`Independent CV-Link` (Hardware CV Bus):** ogni canale (`1..=8`) mantiene parametri e detector indipendenti; con `Stereo Link = OFF` ogni canale applica la propria `GR_ch`, mentre con `Stereo Link = ON` ogni canale calcola la propria `GR_ch` con i propri parametri e tutti i canali linkati ricevono `GR_final = max(GR_1, GR_2, ...)` (escludendo sempre `.1 LFE`).
+      2. **`Ganged Params` (Controlli Accoppiati):** muovere un parametro da qualsiasi numero di canale (`1..=8`) aggiorna in sincrono tutti i canali linkati (escludendo `.1 LFE`).
