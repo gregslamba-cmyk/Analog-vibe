@@ -198,3 +198,7 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
   1. Avvolgere ogni callback FFI / `draw()` / `event()` Vizia in `std::panic::catch_unwind` affinché nessun errore grafico o divisione per zero possa mai far crashare la DAW ospite;
   2. Guardare sempre le dimensioni viewport (`if bounds.w <= 1.0 || bounds.h <= 1.0 { return; }`) prima di disegnare su canvas `femtovg`;
   3. Zero `.unwrap()` o `.expect()` anche nel codice GUI (usare sempre `.unwrap_or(...)` / `if let Some(...)`).
+
+## Regola Pannello MAIN vs +ADV (`MAIN-STRICT-HARDWARE-ONLY`)
+- Nel pannello `MAIN` di ogni plugin `Analog-Vibe` vanno inseriti **ESCLUSIVAMENTE** i controlli fisici presenti sul pannello frontale dell'unità hardware originale.
+- Qualsiasi parametro moderno, di servizio o aggiuntivo non presente sull'hardware reale (es. `Oversampling`, `Mix Dry/Wet`, `Sidechain HPF/LPF`, `External SC`, `Channel Mode Stereo|M/S`, `Link Mode`, `Analog Drift`, `Transformer Iron`, `Auto Make-Up` o revisioni/modelli interni) deve andare **sempre** nel cassetto inferiore `+ ADV` (mai in `MAIN`).
