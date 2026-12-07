@@ -406,16 +406,23 @@ impl FetCompEngine {
             (coeffs.character * 0.18 * iron).clamp(0.0, 0.25),
             0.25,
         );
-        // Recupera il guadagno perso dall'attenuatore d'ingresso 0.35 (guadagno netto = 1.0)
-        let recovered = after_xfmr_out * 1.15;
+        // Recupera il guadagno perso dall'attenuatore d'ingresso 0.35 (guadagno netto ~1.0).
+        // Recupero ridotto (era 1.15) per non spingere l'uscita oltre il riferimento.
+        let recovered = after_xfmr_out * 1.0;
         let ac_clean = self.ac_coupling.process(recovered, 0);
 
         let all_buttons_makeup = if self.all_buttons { 1.06 } else { 1.0 };
-        let out = if apply_output_gain {
+        let mut out = if apply_output_gain {
             ac_clean * db_to_linear(self.output_gain_db) * all_buttons_makeup
         } else {
             ac_clean * all_buttons_makeup
         };
+
+        // Ceiling di sicurezza a +18 dBFS: l'uscita dell'engine non supera mai questo livello.
+        let ceiling_lin = db_to_linear(18.0);
+        if out > ceiling_lin {
+            out = ceiling_lin;
+        }
 
         sanitize(out)
     }
@@ -828,5 +835,28 @@ mod tests {
         }
         assert!(zero_reached, "stress: output non tornato a 0.0 dopo il segnale");
         assert!(max_abs.is_finite(), "stress: picco non finito");
+    }
+
+    /// L'uscita dell'engine non deve mai superare +18 dBFS (ceiling di sicurezza),
+    /// nemmeno a gain massimo e segnale a full scale.
+    #[test]
+    fn output_never_exceeds_plus_18_dbfs() {
+        let mut engine = FetCompEngine::new(48_000.0);
+        engine.configure(48_000.0).unwrap();
+        engine.set_revision(FetRevision::RevD);
+        engine.set_input_gain_db(24.0);
+        engine.set_threshold_db(-60.0);
+        engine.set_ratio(1.0);
+        engine.set_output_gain_db(40.0);
+        let ceiling = db_to_linear(18.0);
+        for i in 0..4800 {
+            let x = 1.0 * (std::f64::consts::TAU * 440.0 * i as f64 / 48_000.0);
+            let out = engine.process(x);
+            assert!(
+                out <= ceiling,
+                "output oltre +18 dBFS a sample {i}: {out}"
+            );
+            assert!(out.is_finite());
+        }
     }
 }

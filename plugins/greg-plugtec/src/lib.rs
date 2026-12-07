@@ -165,6 +165,16 @@ enum HighAttenFreqStep {
     TwentyK,
 }
 
+
+#[derive(Enum, Debug, PartialEq, Eq, Clone, Copy)]
+enum Bandwidth {
+    #[id = "broad"]
+    #[name = "Broad"]
+    Broad,
+    #[id = "narrow"]
+    #[name = "Narrow"]
+    Narrow,
+}
 impl HighAttenFreqStep {
     fn freq(self) -> Option<f64> {
         match self {
@@ -200,6 +210,8 @@ struct GregPultecParams {
     high_atten_gain: FloatParam,
     #[id = "output_gain"]
     output_gain: FloatParam,
+    #[id = "bandwidth"]
+    bandwidth: EnumParam<Bandwidth>,
     #[id = "link"]
     link: BoolParam,
     #[id = "analog_drift"]
@@ -270,6 +282,7 @@ impl Default for GregPultecParams {
             )
             .with_unit(" dB"),
             link: BoolParam::new("Stereo Link", false),
+            bandwidth: EnumParam::new("Bandwidth", Bandwidth::Broad),
             analog_drift: FloatParam::new(
                 "Analog Drift",
                 0.0,
@@ -475,58 +488,44 @@ impl Plugin for GregPultec {
 
     fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
         let params_main = self.params.clone();
-        let param_defs: &'static [greg_gui_core::ParamDef] =
-            greg_gui_core::greg_static_params!(vec![
-                greg_gui_core::ParamDef::toggle("Bypass", Box::new(|cx| {
-                    ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
-                })),
-                greg_gui_core::ParamDef::enum_switch("Version", Box::new(|cx| {
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.version);
-                })),
-                greg_gui_core::ParamDef::enum_switch("Low Boost Freq", Box::new(|cx| {
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.low_boost_freq);
-                })),
-                greg_gui_core::ParamDef::knob("Low Boost Gain", Box::new(|cx| {
-                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.low_boost_gain, KnobSize::Large, KnobStyle::ClassicChickenHead);
-                })),
-                greg_gui_core::ParamDef::enum_switch("Low Atten Freq", Box::new(|cx| {
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.low_atten_freq);
-                })),
-                greg_gui_core::ParamDef::knob("Low Atten Gain", Box::new(|cx| {
-                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.low_atten_gain, KnobSize::Large, KnobStyle::ClassicChickenHead);
-                })),
-                greg_gui_core::ParamDef::enum_switch("High Peak Freq", Box::new(|cx| {
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.high_peak_freq);
-                })),
-                greg_gui_core::ParamDef::knob("High Peak Gain", Box::new(|cx| {
-                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.high_peak_gain, KnobSize::Large, KnobStyle::ClassicChickenHead);
-                })),
-                greg_gui_core::ParamDef::enum_switch("High Atten Freq", Box::new(|cx| {
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.high_atten_freq);
-                })),
-                greg_gui_core::ParamDef::knob("High Atten Gain", Box::new(|cx| {
-                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.high_atten_gain, KnobSize::Large, KnobStyle::ClassicChickenHead);
-                })),
-                greg_gui_core::ParamDef::knob("Output Gain", Box::new(|cx| {
-                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.output_gain, KnobSize::Large, KnobStyle::ClassicChickenHead);
-                })),
-                greg_gui_core::ParamDef::knob("Analog Drift", Box::new(|cx| {
-                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Large, KnobStyle::ClassicChickenHead);
-                })),
-                greg_gui_core::ParamDef::toggle("Stereo Link", Box::new(|cx| {
-                    ToggleSwitch::new(cx, EditorData::params, |p| &p.link);
-                })),
-            ]
-        );
+        let tel = self.telemetry.clone();
         create_greg_editor_with_params(
             "Greg EQP-1A",
             self.telemetry.clone(),
-            move |_| {
-                // EditorData is built via the dedicated `model_builder` argument.
+            move |cx| {
+                // MAIN — EQP-1A: blocco Low | blocco High | AnalogVuMeter
+                let tel_main = tel.clone();
+                VStack::new(cx, move |cx| {
+                    HStack::new(cx, move |cx| {
+                        // Low block: Low Freq | Boost 64 | Atten 64 | Low Atten Freq
+                        VStack::new(cx, move |cx| {
+                            EnumSwitch::new(cx, EditorData::params, |p| &p.low_boost_freq).width(Pixels(94.0)).height(Pixels(30.0));
+                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.low_boost_gain, KnobSize::Large, KnobStyle::ClassicChickenHead)
+                                .width(Pixels(86.0)).height(Pixels(110.0));
+                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.low_atten_gain, KnobSize::Large, KnobStyle::ClassicChickenHead)
+                                .width(Pixels(86.0)).height(Pixels(110.0));
+                            EnumSwitch::new(cx, EditorData::params, |p| &p.low_atten_freq).width(Pixels(94.0)).height(Pixels(30.0));
+                        }).child_space(Pixels(6.0));
+                        Label::new(cx, "").width(Stretch(1.0));
+                        // High block: High Freq | Bandwidth | Boost 64 | Atten 64 | Atten Sel
+                        VStack::new(cx, move |cx| {
+                            EnumSwitch::new(cx, EditorData::params, |p| &p.high_peak_freq).width(Pixels(94.0)).height(Pixels(30.0));
+                            EnumSwitch::new(cx, EditorData::params, |p| &p.bandwidth).width(Pixels(94.0)).height(Pixels(30.0));
+                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.high_peak_gain, KnobSize::Large, KnobStyle::ClassicChickenHead)
+                                .width(Pixels(86.0)).height(Pixels(110.0));
+                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.high_atten_gain, KnobSize::Large, KnobStyle::ClassicChickenHead)
+                                .width(Pixels(86.0)).height(Pixels(110.0));
+                            EnumSwitch::new(cx, EditorData::params, |p| &p.high_atten_freq).width(Pixels(94.0)).height(Pixels(30.0));
+                        }).child_space(Pixels(6.0));
+                        Label::new(cx, "").width(Stretch(1.0));
+                        AnalogVuMeter { telemetry: tel_main.clone(), is_output: false }.build(cx, |_| {}).width(Pixels(116.0)).height(Pixels(52.0));
+                    }).child_space(Pixels(10.0)).width(Stretch(1.0)).background_color(Color::rgb(232, 220, 200)).child_space(Pixels(8.0));
+                }).child_space(Pixels(8.0));
             },
             move |cx| {
+                // ADVANCED
                 VStack::new(cx, |cx| {
-                    Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
+                    Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(30, 28, 26)).bottom(Pixels(6.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Small, KnobStyle::BakeliteSkirted).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
@@ -534,7 +533,7 @@ impl Plugin for GregPultec {
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_right).width(Pixels(115.0)).height(Pixels(24.0));
                 }).child_space(Pixels(10.0));
             },
-            Some(param_defs),
+            None,
             move |cx| EditorData { params: params_main.clone() }.build(cx),
         )
     }

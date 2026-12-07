@@ -542,7 +542,7 @@ impl Plugin for GregBusComp {
                         }).width(Pixels(115.0)).child_space(Pixels(3.0));
                         // AnalogVuMeter centrale
                         AnalogVuMeter { telemetry: tel_main.clone(), is_output: false }.build(cx, |_| {}).width(Pixels(100.0)).height(Stretch(1.0));
-                    }).height(Pixels(220.0)).child_space(Pixels(8.0)).width(Stretch(1.0)).background_color(Color::rgb(32, 35, 42)).child_space(Pixels(6.0));
+                    }).height(Pixels(220.0)).child_space(Pixels(8.0)).width(Stretch(1.0)).background_color(Color::rgb(35, 41, 38)).child_space(Pixels(6.0));
                 }).width(Stretch(1.0)).height(Stretch(1.0)).child_space(Pixels(6.0));
             },
             move |cx| {

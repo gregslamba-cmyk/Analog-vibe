@@ -3,6 +3,8 @@
 
 ## [Release 2026-12] — Verified & Released
 
+- **GUI-HARDWARE-LAYOUTS-BLOCK-1 — Completato:** restyling fondamenta `crates/greg_gui_core` (manopole valore reale, track Ore 12, stili 2.5D per ogni `KnobStyle`; switch cliccabili con testo valore dentro il box accanto al LED; `AnalogVuMeter` crema/ambra -20..+3 VU con zona rossa e riflesso vetro; rimossa colonna IN a sinistra, `MaterialBackdropView` con 4 viti Torx) + frontpaneli `MAIN` hardware per `greg_fet_comp`, `greg-a2a`, `greg-a3a`, `greg-child` (`DC Thresh` wired), `greg-bus-comp`, `greg_vca_bus_comp`, `greg-plugtec` (`Bandwidth` wired); ceiling uscita +18 dBFS + test su `greg-fet-comp-engine`. `cargo check --offline -j 3 --workspace` EXIT=0; `cargo clippy --offline -j 3 -p greg_gui_core -p greg-fet-comp-engine --all-targets -- -D warnings` 0 warning.
+
 - **Item 12 MOD-PREAMP-610-01** — Completato: migrazione engine rlib per `greg_pre_610`, `greg_pre_610_engine`, API allineate a `nih-plug`/`greg_gui_core`. Parametro **Bypass** bloccato (`#[id="bypass"]`, `BoolParam::new("Bypass", false).make_bypass()`).
 - **Layout MAIN hardware panel finalizzato** per plugin rimanenti: `greg-plugtec`, `greg-child`, VCA comps (`vca_comp_160/165`), `greg_tape`, console strip (`greg-73-strip`), moduli Digital-Vibe (Surgical EQ, Limiter, Gate, Phase, MS Encoder/Decoder, Space) con tema ZenMinimal.
 - Build release `-j 3 --workspace` PASS, `cargo clippy --all-targets -D warnings` → 0 warning, `clap-signal-host` **27/27 PASS** su tutti i `libgreg_*.so`.

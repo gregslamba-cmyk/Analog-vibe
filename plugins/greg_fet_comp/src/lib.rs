@@ -494,34 +494,23 @@ impl Plugin for GregFet76 {
                 let tel_main = tel.clone();
                 VStack::new(cx, move |cx| {
                     HStack::new(cx, move |cx| {
-                        // SINISTRA: Input / Output grandi
-                        VStack::new(cx, move |cx| {
-                            Label::new(cx, "INPUT").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.input, KnobSize::Large, KnobStyle::BakeliteSkirted);
-                        }).width(Pixels(120.0)).child_space(Pixels(4.0));
-                        VStack::new(cx, move |cx| {
-                            Label::new(cx, "OUTPUT").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.output, KnobSize::Large, KnobStyle::BakeliteSkirted);
-                        }).width(Pixels(120.0)).child_space(Pixels(4.0));
-                        // CENTRO: Attack / Release
-                        VStack::new(cx, move |cx| {
-                            Label::new(cx, "ATTACK").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.attack, KnobSize::Medium, KnobStyle::BakeliteSkirted);
-                        }).width(Pixels(120.0)).child_space(Pixels(4.0));
-                        VStack::new(cx, move |cx| {
-                            Label::new(cx, "RELEASE").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.release, KnobSize::Medium, KnobStyle::BakeliteSkirted);
-                        }).width(Pixels(120.0)).child_space(Pixels(4.0));
-                        // DESTRA: Ratio + AnalogVuMeter + selettore Meter
-                        VStack::new(cx, move |cx| {
-                            Label::new(cx, "RATIO").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            EnumSwitch::new(cx, EditorData::params, |p| &p.ratio);
-                            Button::new(cx, |_cx| {}, |cx| Label::new(cx, "VU")).right(Pixels(4.0));
-                            Button::new(cx, |_cx| {}, |cx| Label::new(cx, "PPM")).right(Pixels(4.0));
-                            Button::new(cx, |_cx| {}, |cx| Label::new(cx, "Out")).right(Pixels(4.0));
-                        }).width(Pixels(120.0)).child_space(Pixels(4.0));
-                        AnalogVuMeter { telemetry: tel_main.clone(), is_output: false }.build(cx, |_| {}).width(Pixels(46.0)).height(Pixels(220.0));
-                    }).height(Pixels(260.0)).child_space(Pixels(12.0)).width(Stretch(1.0)).background_color(Color::rgb(32, 35, 42)).child_space(Pixels(8.0));
+                        // INPUT / OUTPUT grandi (etichetta integrata nella manopola — nessuna etichetta duplicata).
+                        RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.input, KnobSize::Large, KnobStyle::BakeliteSkirted)
+                            .width(Pixels(80.0)).height(Pixels(104.0));
+                        RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.output, KnobSize::Large, KnobStyle::BakeliteSkirted)
+                            .width(Pixels(80.0)).height(Pixels(104.0));
+                        Label::new(cx, "").width(Stretch(1.0));
+                        // ATTACK / RELEASE
+                        RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.attack, KnobSize::Medium, KnobStyle::BakeliteSkirted)
+                            .width(Pixels(64.0)).height(Pixels(88.0));
+                        RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.release, KnobSize::Medium, KnobStyle::BakeliteSkirted)
+                            .width(Pixels(64.0)).height(Pixels(88.0));
+                        // RATIO + ALL-BUTTONS (Revision enum include All-Buttons In).
+                        EnumSwitch::new(cx, EditorData::params, |p| &p.ratio).width(Pixels(110.0)).height(Pixels(30.0));
+                        EnumSwitch::new(cx, EditorData::params, |p| &p.revision).width(Pixels(110.0)).height(Pixels(30.0));
+                        // AnalogVuMeter grande (IN/OUT meter nascosti: c'è già il VU hardware dedicato).
+                        AnalogVuMeter { telemetry: tel_main.clone(), is_output: false }.build(cx, |_| {}).width(Pixels(96.0)).height(Pixels(220.0));
+                    }).height(Pixels(260.0)).child_space(Pixels(12.0)).width(Stretch(1.0)).background_color(Color::rgb(30, 27, 26)).child_space(Pixels(8.0));
                 }).width(Stretch(1.0)).height(Stretch(1.0)).child_space(Pixels(6.0));
             },
             move |cx| {

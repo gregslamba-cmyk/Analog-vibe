@@ -159,6 +159,8 @@ struct GregChildParams {
     sidechain_q: FloatParam,
     #[id = "sidechain_gain"]
     sidechain_gain: FloatParam,
+    #[id = "dc_threshold"]
+    dc_threshold: FloatParam,
     #[nested]
     dynamics: DynamicsExtendedParams,
 }
@@ -238,6 +240,12 @@ impl Default for GregChildParams {
                     min: -18.0,
                     max: 18.0,
                 },
+            )
+            .with_unit(" dB"),
+            dc_threshold: FloatParam::new(
+                "DC Thresh",
+                -36.0,
+                FloatRange::Linear { min: -60.0, max: 0.0 },
             )
             .with_unit(" dB"),
             dynamics: DynamicsExtendedParams::default(),
@@ -346,7 +354,7 @@ impl Plugin for GregChild {
         for engine in &mut self.engines[..channel_count] {
             let params = greg_child_engine::ChildEngineParams {
                 threshold_db: self.params.threshold.value() as f64,
-                dc_threshold_db: -36.0,
+                dc_threshold_db: self.params.dc_threshold.value() as f64,
                 input_gain_db: 0.0,
                 output_gain_db: 0.0,
                 time_constant,
@@ -402,32 +410,26 @@ impl Plugin for GregChild {
 
     fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
         let params_main = self.params.clone();
-        let param_defs: &'static [greg_gui_core::ParamDef] =
-            greg_gui_core::greg_static_params!(vec![
-                greg_gui_core::ParamDef::knob("Input", Box::new(|cx| {
-                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.input, KnobSize::Large, KnobStyle::ClassicChickenHead);
-                })),
-                greg_gui_core::ParamDef::knob("Threshold", Box::new(|cx| {
-                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.threshold, KnobSize::Large, KnobStyle::ClassicChickenHead);
-                })),
-                greg_gui_core::ParamDef::knob("Output", Box::new(|cx| {
-                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.output, KnobSize::Large, KnobStyle::ClassicChickenHead);
-                })),
-                greg_gui_core::ParamDef::enum_switch("Time Constant", Box::new(|cx| {
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.time_constant);
-                })),
-                greg_gui_core::ParamDef::knob("Tube Drive", Box::new(|cx| {
-                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.tube_drive, KnobSize::Large, KnobStyle::ClassicChickenHead);
-                })),
-                greg_gui_core::ParamDef::toggle("Bypass", Box::new(|cx| {
-                    ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
-                })),
-            ]
-        );
+        let tel = self.telemetry.clone();
+
         create_greg_editor_with_params(
             "Greg Child",
             self.telemetry.clone(),
-            move |_cx| {},
+            move |cx| {
+                // MAIN — hardware 670: Input | Threshold | Time Constant | DC Thresh | AnalogVuMeter
+                let tel_main = tel.clone();
+                HStack::new(cx, move |cx| {
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.input, KnobSize::Large, KnobStyle::ClassicChickenHead)
+                        .width(Pixels(84.0)).height(Pixels(108.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.threshold, KnobSize::Large, KnobStyle::ClassicChickenHead)
+                        .width(Pixels(84.0)).height(Pixels(108.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.time_constant).width(Pixels(110.0)).height(Pixels(34.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.dc_threshold, KnobSize::Medium, KnobStyle::ClassicChickenHead)
+                        .width(Pixels(64.0)).height(Pixels(88.0));
+                    Label::new(cx, "").width(Stretch(1.0));
+                    AnalogVuMeter { telemetry: tel_main.clone(), is_output: false }.build(cx, |_| {}).width(Pixels(116.0)).height(Pixels(52.0));
+                }).height(Pixels(220.0)).child_space(Pixels(8.0)).width(Stretch(1.0)).background_color(Color::rgb(55, 65, 55)).child_space(Pixels(6.0));
+            },
             move |cx| {
                 ToggleSwitch::new(cx, EditorData::params, |p| &p.stereo_link);
                 ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left);
@@ -440,7 +442,7 @@ impl Plugin for GregChild {
                 RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small, KnobStyle::ClassicChickenHead);
                 RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small, KnobStyle::ClassicChickenHead);
             },
-            Some(param_defs),
+            None,
             move |cx| EditorData { params: params_main.clone() }.build(cx),
         )
     }

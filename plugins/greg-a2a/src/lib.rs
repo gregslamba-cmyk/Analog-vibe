@@ -525,24 +525,20 @@ impl Plugin for GregA2a {
                 let tel_main = tel.clone();
                 VStack::new(cx, move |cx| {
                     HStack::new(cx, move |cx| {
-                        // SINISTRA: Gain grande
-                        VStack::new(cx, move |cx| {
-                            Label::new(cx, "GAIN").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.gain, KnobSize::Large, KnobStyle::BakeliteSkirted);
-                        }).width(Pixels(120.0)).child_space(Pixels(4.0));
-                        // CENTRO: Peak Reduction + Modalità
-                        VStack::new(cx, move |cx| {
-                            Label::new(cx, "PEAK REDUCTION").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.peak_reduction, KnobSize::Large, KnobStyle::BakeliteSkirted);
-                            EnumSwitch::new(cx, EditorData::params, |p| &p.mode);
-                        }).width(Pixels(120.0)).child_space(Pixels(4.0));
-                        // DESTRA: Meter + Valvola
-                        VStack::new(cx, move |cx| {
-                            Label::new(cx, "METER").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            ChannelMeterView { telemetry: tel_main.clone(), is_output: false }.build(cx, |_| {}).width(Pixels(60.0)).height(Stretch(1.0));
-                            TubeGlowWindow { telemetry: tel_main.clone() }.build(cx, |_| {}).width(Pixels(80.0)).height(Pixels(60.0));
-                        }).width(Pixels(120.0)).child_space(Pixels(4.0));
-                    }).height(Pixels(260.0)).child_space(Pixels(12.0)).width(Stretch(1.0)).background_color(Color::rgb(32, 35, 42)).child_space(Pixels(8.0));
+                        // Limit/Compress switch.
+                        EnumSwitch::new(cx, EditorData::params, |p| &p.mode).width(Pixels(104.0)).height(Pixels(30.0));
+                        Label::new(cx, "").width(Stretch(1.0));
+                        // Gain 64.
+                        RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.gain, KnobSize::Large, KnobStyle::BakeliteSkirted)
+                            .width(Pixels(84.0)).height(Pixels(108.0));
+                        // Peak Reduction 64.
+                        RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.peak_reduction, KnobSize::Large, KnobStyle::BakeliteSkirted)
+                            .width(Pixels(84.0)).height(Pixels(108.0));
+                        // AnalogVuMeter (IN/OUT nascosti: c'è già il VU hardware dedicato).
+                        AnalogVuMeter { telemetry: tel_main.clone(), is_output: false }.build(cx, |_| {}).width(Pixels(116.0)).height(Pixels(52.0));
+                        // TubeGlowWindow valvola.
+                        TubeGlowWindow { telemetry: tel_main.clone() }.build(cx, |_| {}).width(Pixels(96.0)).height(Pixels(72.0));
+                    }).height(Pixels(220.0)).child_space(Pixels(10.0)).width(Stretch(1.0)).background_color(Color::rgb(232, 220, 200)).child_space(Pixels(8.0));
                 }).width(Stretch(1.0)).height(Stretch(1.0)).child_space(Pixels(6.0));
             },
             move |cx| {
