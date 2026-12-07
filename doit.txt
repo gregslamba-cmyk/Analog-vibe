@@ -704,3 +704,9 @@ Obiettivo: Risolvere il bug scoperto dall'audit per cui 6 compressori (`greg_vca
 3. `plugins/greg-160-comp-engine/src/lib.rs` (`160/165`): sostituire il doppio RMS lento (`rms_sq_1`/`rms_sq_2`) con detector veloce `1.5 ms` 1-polo (65% Peak / 35% RMS) e rimuovere il `MillerRollOff` / doppio trasformatore chiuso affinché allungando `Attack` il colpo esca pieno e brillante.
 4. `plugins/greg-fet-comp-engine/src/lib.rs` (`76`): eliminare il doppio filtraggio in cascata sull'attacco (`tau = attack_ms * 1e-3` diretto) e ridurre lo smorzamento alte frequenze degli stadi FET/trasformatore affinché morda i transienti con timbro aperto e presente.
 Criteri: Test di regressione (`gain_reduction_responds_to_threshold_in_process`), `cargo test --offline -j 3 --workspace`, `cargo clippy --offline -j 3 --workspace --all-targets -- -D warnings` (0 warning), build release `-j 3` e deploy di tutti i `.clap` in `~/.clap/Analog-vibe/`.
+
+[PHASE2-OUTBOARD-01] [PENDING — FASE 2] — Sviluppo primi 3 moduli Outboard Classico & Boutique (`greg_distress`, `greg_vari_mu`, `greg_massive_eq`)
+Obiettivo: Implementare i primi 3 nuovi moduli seguendo l'architettura MonoEngine (`rlib` DSP + wrapper CLAP/VST3 + GUI 2.5D hardware-specific), `#![forbid(unsafe_code)]`, `f64` interno, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`, zero marchi registrati:
+1. `greg_distress` (Greg Stress-8): compressore VCA 8-ratio (`1:1`..`Nuke`), circuiti armonici `Clean / Dist 2 / Dist 3`, detector HPF e curva Opto.
+2. `greg_vari_mu` (Greg Vari-Tube): compressore mastering valvolare bilanciato a guadagno variabile con trasformatori.
+3. `greg_massive_eq` (Greg Massive Passive): EQ passivo valvolare a 4 bande con induttori e bande parallele interattive.

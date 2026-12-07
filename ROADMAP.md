@@ -15,3 +15,19 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Greg Stress-8 (`greg_distress`)**: Compressore VCA multi-curva con 8 ratio (`1:1` .. `Nuke`), circuiti di saturazione armonica selezionabili (`Clean`, `Dist 2` 2ª armonica valvolare, `Dist 3` 3ª armonica nastro), detector HPF e modalità opto/veloce.
 - **Greg Vari-Tube (`greg_vari_mu`)**: Compressore mastering valvolare a guadagno variabile con trasformatori bilanciati, attenuazione dolce progressiva e modalità stereo/M-S linkata.
 - **Greg Massive EQ (`greg_massive_eq`)**: Equalizzatore passivo valvolare a 4 bande con induttori, filtri shelf/bell interattivi e stadio di uscita valvolare Classe A.
+
+## Phase 2 & 3 — Outboard Classico & Boutique (v1.1 / v1.2)
+### Classici Mancanti
+- **Greg Stress-8 (`greg_distress`)**: Compressore VCA multi-curva con 8 ratio (`1:1` .. `Nuke`), saturazione armonica selezionabile (`Clean`, `Dist 2` 2ª armonica valvolare, `Dist 3` 3ª armonica nastro), detector HPF/Band-Emphasis e curva Opto.
+- **Greg CL-Tube (`greg_cl1b`)**: Compressore opto valvolare continuo/manuale per voce, basso e acustiche.
+- **Greg 2254 Diode (`greg_2254_comp`)**: Compressore/limiter a ponte di diodi con trasformatori e rilascio *Auto*.
+- **Greg 550 EQ (`greg_550_eq`)**: EQ discreto a 4 bande con *Proportional-Q* e op-amp discreti.
+- **Greg 4000E EQ (`greg_4000_eq`)**: EQ da console con selettore *Brown / Black Knob*.
+
+### Outboard Boutique & Mastering
+- **Greg Vari-Tube (`greg_vari_mu`)**: Compressore mastering valvolare bilanciato a guadagno variabile.
+- **Greg Massive Passive (`greg_massive_eq`)**: EQ passivo valvolare a 4 bande con induttori e bande parallele interattive.
+- **Greg Bax-Master (`greg_bax_eq`)**: EQ shelving Baxandall trasparente per rifinitura mastering.
+- **Greg Culture-Tube (`greg_culture_sat`)**: Saturatore valvolare triodo/pentodo con controllo *Bias* e armoniche pari/dispari.
+- **Greg Shadow-Bus (`greg_shadow_comp`)**: Compressore dual-stage (Opto + Discrete VCA) con 3 trasformatori (*Nickel / Iron / Steel*).
+- **Greg SPL-Transient (`greg_transient_shaper`)**: Transient designer differenziale (`Attack` + `Sustain`) indipendente dalla soglia.
