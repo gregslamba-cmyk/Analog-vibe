@@ -127,7 +127,7 @@ pub fn new(sample_rate: f64) -> Self {
             revision: FetRevision::default(),
             all_buttons: false,
             input_gain_db: 0.0,
-            threshold_db: -20.0,
+            threshold_db: -24.0,
             ratio: 4.0,
             attack_ms: 0.1,
             release_ms: 100.0,
@@ -407,7 +407,7 @@ impl FetCompEngine {
             0.25,
         );
         // Recupera il guadagno perso dall'attenuatore d'ingresso 0.35 (guadagno netto = 1.0)
-        let recovered = after_xfmr_out * (1.0 / input_attenuation);
+        let recovered = after_xfmr_out * 1.15;
         let ac_clean = self.ac_coupling.process(recovered, 0);
 
         let all_buttons_makeup = if self.all_buttons { 1.06 } else { 1.0 };
