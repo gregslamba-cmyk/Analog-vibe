@@ -196,3 +196,12 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 - **Doppio Regime di Collaudo Obbligatorio per Ogni Engine:**
   1. **Regime Nominale (`0 VU = -18 dBFS`):** THD, equilibrio armonico (`H2..H5`) e transienti calibrati sul comportamento ottimale dell'hardware originario (zero distorsione sporca sui bassi a 50 Hz).
   2. **Regime Estremo (`+12 VU / 0 dBFS`, Drive massimo e `-20 dB GR`):** `#[test]` dedicato che verifica saturazione progressiva e musicale senza hard-clipping digitale, alias violento o instabilità IIR/ZDF, con rientro esatto a `0.0 -> 0.0` al termine del segnale.
+
+## REGOLA OBBLIGATORIA DI COLLAUDO ACUSTICO PRIMA DI CHIUDERE UN TASK DSP
+- Nessun task che modifica un engine DSP (`core-dsp` o `plugins/*-engine`) può essere considerato completato senza aver eseguito e verificato i numeri fisici reali:
+  1. **Schiacciamento / Dinamica Reale**: su compressori/limiter, con Threshold al minimo e Ratio alta, `GR` reale `>= 18 dB` su burst a `-12 dBFS` e `auto_makeup` OFF di default.
+  2. **Finestra Progressiva dell'Attacco**: il picco nei primi `2 ms` di un burst percussivo con `Attack` lento (`30 ms`) deve superare di almeno `+6 dB` il picco con `Attack` veloce (`0.1 ms`).
+  3. **Alte Frequenze Aperte (`>= 28 kHz`)**: nessuna attenuazione parassita alle alte (`16 kHz` entro `±0.5 dB` rispetto a `1 kHz` in assenza di saturazione estrema) e centroide spettrale preservato.
+  4. **Headroom Sicuro**: nessun picco d'uscita oltre `+18 dBFS` a guadagni nominali (anti auto-mute DAW).
+  5. **Esecuzione `clap-signal-host`**: quando il binario release del singolo plugin è compilato (`cargo build --release -j 3 -p <plugin> -p clap-signal-host`), eseguire `./target/release/clap-signal-host target/release/lib<plugin>.so` e riportare i valori misurati nel riepilogo finale.
+
