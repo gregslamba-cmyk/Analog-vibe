@@ -211,7 +211,7 @@ impl GregTape {
 }
 
 impl Plugin for GregTape {
-    const NAME: &'static str = "Greg Tape";
+    const NAME: &'static str = "Greg Analog Tape";
     const VENDOR: &'static str = VENDOR;
     const URL: &'static str = URL;
     const EMAIL: &'static str = EMAIL;
@@ -335,7 +335,7 @@ impl Plugin for GregTape {
         ];
         let param_defs: &'static [greg_gui_core::ParamDef] = greg_static_params!(param_defs);
         create_greg_editor_with_params(
-            "Greg Tape",
+            "Greg Analog Tape",
             self.telemetry.clone(),
             move |_| {},
             move |_cx| {},

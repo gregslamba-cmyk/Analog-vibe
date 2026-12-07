@@ -305,7 +305,7 @@ impl Default for GregDbx160Params {
                 },
             )
             .with_unit(" dB"),
-            stereo_link: BoolParam::new("Stereo Link", true),
+            stereo_link: BoolParam::new("Stereo Link", false),
             oversampling: EnumParam::new("Oversampling", Oversampling::X1),
             bypass: BoolParam::new("Bypass", false),
             invert_left: BoolParam::new("Invert Left Polarity", false),
@@ -428,7 +428,7 @@ impl GregDbx160 {
 }
 
 impl Plugin for GregDbx160 {
-    const NAME: &'static str = "Greg VCA 160";
+    const NAME: &'static str = "Greg 160 VCA";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -560,7 +560,7 @@ impl Plugin for GregDbx160 {
             ]
         );
         create_greg_editor_with_params(
-            "Greg VCA 160",
+            "Greg 160 VCA",
             self.telemetry.clone(),
             move |_cx| {},
             move |cx| {

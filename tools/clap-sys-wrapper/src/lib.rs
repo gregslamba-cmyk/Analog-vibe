@@ -101,6 +101,8 @@ pub mod host {
         _host: *const clap_host,
         extension_id: *const c_char,
     ) -> *const c_void {
+        // SAFETY: `extension_id` is validated non-null above; `CStr::from_ptr` reads until the
+        // first NUL byte provided by the CLAP host per the FFI contract.
         if extension_id.is_null() {
             return ptr::null();
         }
@@ -153,6 +155,8 @@ pub mod host {
         if index != 0 || events.is_null() {
             return ptr::null();
         }
+        // SAFETY: `events` is non-null and `index == 0`, so dereferencing the first event
+        // header is in-bounds per the CLAP input-events contract.
         let context = unsafe { (*events).ctx };
         context.cast::<clap_event_param_value>().cast()
     }

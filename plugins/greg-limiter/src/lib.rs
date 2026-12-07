@@ -170,7 +170,7 @@ impl Default for GregLimiterParams {
             )
             .with_unit(" ms"),
             oversampling: EnumParam::new("Oversampling", Oversampling::X4),
-            stereo_link: BoolParam::new("Stereo Link", true),
+            stereo_link: BoolParam::new("Stereo Link", false),
             external_sidechain: BoolParam::new("External Sidechain", false),
             sidechain_filter_enabled: BoolParam::new("Sidechain Filter Enabled", false),
             sidechain_listen: BoolParam::new("Sidechain Listen", false),
@@ -372,7 +372,7 @@ impl GregLimiter {
 }
 
 impl Plugin for GregLimiter {
-    const NAME: &'static str = "Greg Limiter";
+    const NAME: &'static str = "Greg Brickwall Lim";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -496,7 +496,7 @@ impl Plugin for GregLimiter {
             ]
         );
         create_greg_editor_with_params(
-            "Greg Limiter",
+            "Greg Brickwall Lim",
             self.telemetry.clone(),
             move |_cx| {},
             move |cx| {

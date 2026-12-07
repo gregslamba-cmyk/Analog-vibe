@@ -301,34 +301,51 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let entry = entry_ptr.cast::<clap_plugin_entry>();
     let plugin_path = path.as_ptr();
-    if !unsafe { (*entry).init.expect("CLAP entry init callback missing")(plugin_path) } {
+    // SAFETY: `entry` è non-null (verificato sopra); `init` è un callback obbligatorio
+    // per il contratto CLAP entry-point. Se assente il plugin è malformato.
+    let init_fn = unsafe { (*entry).init };
+    if init_fn.is_none() {
+        return Err("CLAP entry init callback missing".into());
+    }
+    if !unsafe { init_fn.unwrap()(plugin_path) } {
         return Err("CLAP entry init returned false".into());
     }
     let _entry_guard = EntryGuard(entry);
 
+    // SAFETY: `entry.get_factory` è un callback obbligatorio per il contratto CLAP entry-point.
     let get_factory = unsafe {
         (*entry)
             .get_factory
-            .expect("CLAP entry get_factory callback missing")
     };
-    let factory = unsafe { get_factory(CLAP_PLUGIN_FACTORY_ID.as_ptr()) };
+    if get_factory.is_none() {
+        return Err("CLAP entry get_factory callback missing".into());
+    }
+    let factory = unsafe { get_factory.unwrap()(CLAP_PLUGIN_FACTORY_ID.as_ptr()) };
     if factory.is_null() {
         return Err("CLAP plugin factory is unavailable".into());
     }
     let factory = factory.cast::<clap_plugin_factory>();
+    // SAFETY: `factory.get_plugin_count` è un callback obbligatorio per il contratto CLAP factory.
     let factory_count = unsafe {
         (*factory)
             .get_plugin_count
-            .expect("CLAP factory count callback missing")(factory)
     };
+    if factory_count.is_none() {
+        return Err("CLAP factory count callback missing".into());
+    }
+    let factory_count = unsafe { factory_count.unwrap()(factory) };
     if factory_count == 0 {
         return Err("CLAP module exports no plugins".into());
     }
+    // SAFETY: `factory.get_plugin_descriptor` è un callback obbligatorio per il contratto CLAP factory.
     let descriptor = unsafe {
         (*factory)
             .get_plugin_descriptor
-            .expect("CLAP descriptor callback missing")(factory, 0)
     };
+    if descriptor.is_none() {
+        return Err("CLAP plugin descriptor callback missing".into());
+    }
+    let descriptor = unsafe { descriptor.unwrap()(factory, 0) };
     if descriptor.is_null() {
         return Err("CLAP plugin descriptor is null".into());
     }
@@ -2049,8 +2066,20 @@ fn set_parameter(
     parameter_name: &str,
     value: f64,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let count = unsafe { params.count.expect("parameter count callback missing")(plugin) };
-    let get_info = params.get_info.expect("parameter info callback missing");
+    // SAFETY: `params.count` è un callback obbligatorio per l'estensione CLAP params.
+    let count_fn = params.count;
+    if count_fn.is_none() {
+        return Err("CLAP params count callback missing".into());
+    }
+    let count = unsafe { count_fn.unwrap()(plugin) };
+    
+    // SAFETY: `params.get_info` è un callback obbligatorio per l'estensione CLAP params.
+    let get_info_fn = params.get_info;
+    if get_info_fn.is_none() {
+        return Err("CLAP params get_info callback missing".into());
+    }
+    let get_info = get_info_fn.unwrap();
+    
     let mut parameter_id = None;
     for index in 0..count {
         let mut info = empty_param_info();

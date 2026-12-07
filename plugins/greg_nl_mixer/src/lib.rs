@@ -15,6 +15,7 @@ use core_dsp::core_dsp_modules::{
     resampler_bitdepth::{Oversampler, OversamplingFactor},
     routing_matrix::{RoutingMatrix, RoutingMode},
     analog_summing::{AdjacentCrosstalkMatrix, VirtualEarthSummer},
+    console_output_color::{ConsoleOutputColor, ConsoleOutputColorParams, ColorMode},
     component_models::{create_transformer, TransformerModel},
     transformer_hysteresis::TransformerHysteresis,
 };
@@ -143,6 +144,7 @@ struct MasterBus {
     active: bool, crosstalk: Option<AdjacentCrosstalkMatrix>,
     summer: Option<VirtualEarthSummer>, comp_env: f64,
     psu_sag: f64, output_transformer: Option<TransformerHysteresis>,
+    output_color: ConsoleOutputColor, output_color_params: ConsoleOutputColorParams,
 }
 
 struct GregNlMixer {
@@ -179,7 +181,7 @@ impl Default for GregNlMixer {
     }
 }
 impl Plugin for GregNlMixer {
-    const NAME: &'static str = "Greg NL Console";
+    const NAME: &'static str = "Greg Console 32";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -208,12 +210,23 @@ impl Plugin for GregNlMixer {
         let sr = (buffer_config.sample_rate as f64).max(48_000.0);
         let _mix = self.params.mix.value() as f64;
         for ch in &mut self.channels { ch.prepare(sr); ch.fader_db = 0.0; ch.pan = 0.0; ch.muted = false; ch.solo = false; }
+
+        // Per-bank coloration for bus 0 (master bus) using first bank profile.
+        let sr = (buffer_config.sample_rate as f64).max(48_000.0);
+        let mut master_color = ConsoleOutputColor::default();
+        let master_params = ConsoleOutputColorParams { mode: ColorMode::ClassATransformer8078, ..Default::default() };
+        master_color.set_params(master_params);
+        let _ = master_color.configure(sr);
+        let master_params_copy = master_color.params();
+
         self.buses[0] = MasterBus {
             active: true,
             crosstalk: Some(AdjacentCrosstalkMatrix::new(self.params.crosstalk_db.value() as f64, sr)),
             summer: Some(VirtualEarthSummer::new(MAX_CHANNELS, sr)),
             comp_env: 0.0, psu_sag: self.params.psu_sag_amount.value() as f64,
             output_transformer: Some(create_transformer(TransformerModel::GregDiscreteTfmMuLow, sr)),
+            output_color: master_color,
+            output_color_params: master_params_copy,
         };
         for i in 1..MAX_BUSES { self.buses[i] = MasterBus::default(); }
         self.metering.begin_block();
@@ -230,6 +243,7 @@ impl Plugin for GregNlMixer {
         for ch in &mut self.channels { ch.reset(); }
         if let Some(ref mut ct) = self.buses[0].crosstalk { ct.reset(); }
         if let Some(ref mut su) = self.buses[0].summer { su.reset(); }
+        self.buses[0].output_color.reset();
         self.buses[0].comp_env = 0.0;
         for i in 1..MAX_BUSES { self.buses[i] = MasterBus::default(); }
         self.metering.begin_block();
@@ -248,7 +262,7 @@ impl Plugin for GregNlMixer {
         })),
     ]);
     create_greg_editor_with_params(
-        "Greg NL Console",
+        "Greg Console 32",
         self.telemetry.clone(),
         move |_| {},
         move |cx| {
@@ -354,6 +368,13 @@ impl Plugin for GregNlMixer {
                     summer.process_sum(&[(left_in.as_slice(), right_in.as_slice())], &mut out_l, &mut out_r, 1);
                     left_out = out_l[0];
                     right_out = out_r[0];
+                }
+                // Apply ConsoleOutputColor post-summation coloration.
+                if self.buses[0].output_color_params.mode != ColorMode::Linear {
+                    let mut color_buf = [left_out, right_out];
+                    let _ = self.buses[0].output_color.process_stereo(&mut color_buf, 1);
+                    left_out = color_buf[0];
+                    right_out = color_buf[1];
                 }
                 // Apply master bus drive saturation through oversampler + latency-compensated dry path.
                 let dry_l = self.dry_delays[0].process(xl);

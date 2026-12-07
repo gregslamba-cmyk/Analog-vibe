@@ -362,7 +362,7 @@ impl GregBusComp {
 }
 
 impl Plugin for GregBusComp {
-    const NAME: &'static str = "Greg Bus Comp";
+    const NAME: &'static str = "Greg 4000G Bus";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -507,59 +507,66 @@ impl Plugin for GregBusComp {
 
     fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
         let params_main = self.params.clone();
-        let param_defs: &'static [greg_gui_core::ParamDef] =
-            greg_gui_core::greg_static_params!(vec![
-                greg_gui_core::ParamDef::knob("Input", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.input, KnobSize::Large);
-                })),
-                greg_gui_core::ParamDef::knob("Threshold", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold, KnobSize::Large);
-                })),
-                greg_gui_core::ParamDef::enum_switch("Ratio", Box::new(|cx| {
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.ratio);
-                })),
-                greg_gui_core::ParamDef::knob("Attack", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.attack, KnobSize::Medium);
-                })),
-                greg_gui_core::ParamDef::knob("Release", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.release, KnobSize::Medium);
-                })),
-                greg_gui_core::ParamDef::knob("Makeup", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.makeup, KnobSize::Medium);
-                })),
-                greg_gui_core::ParamDef::knob("VCA Drive", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.vca_drive, KnobSize::Large);
-                })),
-                greg_gui_core::ParamDef::enum_switch("Oversampling", Box::new(|cx| {
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling);
-                })),
-                greg_gui_core::ParamDef::toggle("Stereo Link", Box::new(|cx| {
-                    ToggleSwitch::new(cx, EditorData::params, |p| &p.stereo_link);
-                })),
-                greg_gui_core::ParamDef::toggle("Bypass", Box::new(|cx| {
-                    ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
-                })),
-            ]
-        );
+        let tel = self.telemetry.clone();
         create_greg_editor_with_params(
-            "Greg Bus Comp",
+            "Greg 4000G Bus",
             self.telemetry.clone(),
-            move |_| {
-                // EditorData is built via the dedicated `model_builder` argument,
-                // which is invoked before the parameter grid is created.
+            move |cx| {
+                // MAIN — hardware 4000G Bus layout: 1U compact frame with
+                // Threshold / Ratio / Attack / Release / Makeup row + central AnalogVuMeter.
+                let tel_main = tel.clone();
+                VStack::new(cx, move |cx| {
+                    HStack::new(cx, move |cx| {
+                        // Threshold grande
+                        VStack::new(cx, move |cx| {
+                            Label::new(cx, "THRESHOLD").font_size(10.0).color(Color::rgb(210, 215, 225));
+                            RotaryKnob::new(cx, EditorData::params, |p| &p.threshold, KnobSize::Large);
+                        }).width(Pixels(115.0)).child_space(Pixels(3.0));
+                        // Ratio
+                        VStack::new(cx, move |cx| {
+                            Label::new(cx, "RATIO").font_size(10.0).color(Color::rgb(210, 215, 225));
+                            EnumSwitch::new(cx, EditorData::params, |p| &p.ratio);
+                        }).width(Pixels(115.0)).child_space(Pixels(3.0));
+                        // Attack
+                        VStack::new(cx, move |cx| {
+                            Label::new(cx, "ATTACK").font_size(10.0).color(Color::rgb(210, 215, 225));
+                            RotaryKnob::new(cx, EditorData::params, |p| &p.attack, KnobSize::Medium);
+                        }).width(Pixels(115.0)).child_space(Pixels(3.0));
+                        // Release
+                        VStack::new(cx, move |cx| {
+                            Label::new(cx, "RELEASE").font_size(10.0).color(Color::rgb(210, 215, 225));
+                            RotaryKnob::new(cx, EditorData::params, |p| &p.release, KnobSize::Medium);
+                        }).width(Pixels(115.0)).child_space(Pixels(3.0));
+                        // Makeup
+                        VStack::new(cx, move |cx| {
+                            Label::new(cx, "MAKEUP").font_size(10.0).color(Color::rgb(210, 215, 225));
+                            RotaryKnob::new(cx, EditorData::params, |p| &p.makeup, KnobSize::Large);
+                        }).width(Pixels(115.0)).child_space(Pixels(3.0));
+                        // AnalogVuMeter centrale
+                        AnalogVuMeter { telemetry: tel_main.clone(), is_output: false }.build(cx, |_| {}).width(Pixels(100.0)).height(Stretch(1.0));
+                    }).height(Pixels(220.0)).child_space(Pixels(8.0)).width(Stretch(1.0)).background_color(Color::rgb(32, 35, 42)).child_space(Pixels(6.0));
+                }).width(Stretch(1.0)).height(Stretch(1.0)).child_space(Pixels(6.0));
             },
             move |cx| {
-                ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left);
-                ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_right);
-                ToggleSwitch::new(cx, EditorData::params, |p| &p.external_sidechain);
-                ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter_enabled);
-                ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_listen);
-                EnumSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Large);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small);
+                VStack::new(cx, |cx| {
+                    Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_right).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.external_sidechain).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter_enabled).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_listen).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.vca_drive, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.dynamics.channel_mode).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.dynamics.channel_setup).width(Pixels(115.0)).height(Pixels(24.0));
+                }).child_space(Pixels(10.0));
             },
-            Some(param_defs),
+            None,
             move |cx| EditorData { params: params_main.clone() }.build(cx),
         )
     }

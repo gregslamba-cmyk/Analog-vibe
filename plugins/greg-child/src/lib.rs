@@ -194,7 +194,7 @@ impl Default for GregChildParams {
             )
             .with_unit(" dB"),
             time_constant: EnumParam::new("Time Constant", TimeConstantSelection::I),
-            stereo_link: BoolParam::new("Stereo Link", true),
+            stereo_link: BoolParam::new("Stereo Link", false),
             oversampling: EnumParam::new("Oversampling", Oversampling::X1),
             tube_drive: FloatParam::new(
                 "Output Drive",
@@ -289,7 +289,7 @@ impl Default for GregChild {
 
 
 impl Plugin for GregChild {
-    const NAME: &'static str = "Greg Child";
+    const NAME: &'static str = "Greg 670 Tube";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;

@@ -50,6 +50,8 @@ members = [
     "plugins/greg_space",
     "plugins/greg-tape-engine",
     "plugins/greg_tape",
+    "plugins/greg-pre-610-engine",
+    "plugins/greg_pre_610",
 ]
 
 [workspace.package]

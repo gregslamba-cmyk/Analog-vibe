@@ -1755,6 +1755,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "greg-pre-610-engine"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+ "plugin-support",
+]
+
+[[package]]
 name = "greg-space"
 version = "0.1.0"
 dependencies = [
@@ -1884,6 +1892,18 @@ dependencies = [
  "clap-sys-wrapper",
  "core-dsp",
  "thiserror",
+]
+
+[[package]]
+name = "greg_pre_610"
+version = "0.1.0"
+dependencies = [
+ "core-dsp",
+ "greg-pre-610-engine",
+ "greg_gui_core",
+ "nih_plug",
+ "nih_plug_vizia",
+ "plugin-support",
 ]
 
 [[package]]

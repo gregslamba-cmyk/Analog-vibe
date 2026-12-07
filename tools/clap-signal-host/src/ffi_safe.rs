@@ -273,11 +273,17 @@ pub fn safe_plugin_audio_ports_get(
     if ports.is_null() || plugin.is_null() || info.is_null() {
         return false;
     }
+    // SAFETY: `ports`, `plugin` e `info` sono stati verificati non-null; la getzione
+    // callback da `ports.get` è valida per l'ABI CLAP.
     let get_fn = unsafe { (*ports).get };
     if get_fn.is_none() {
         return false;
     }
-    unsafe { get_fn.unwrap()(plugin, index, is_input, info) }
+    // Sostituzione del `.unwrap()` con un match esplicito su Option.
+    match get_fn {
+        Some(fn_ptr) => unsafe { fn_ptr(plugin, index, is_input, info) },
+        None => false,
+    }
 }
 
 /// Ottiene l'estensione params.

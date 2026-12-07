@@ -444,7 +444,7 @@ impl GregVcaBusComp {
 }
 
 impl Plugin for GregVcaBusComp {
-    const NAME: &'static str = "Greg VCA Bus Comp";
+    const NAME: &'static str = "Greg 2500 Bus";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -632,7 +632,7 @@ impl Plugin for GregVcaBusComp {
             ]
         );
         create_greg_editor_with_params(
-            "Greg VCA Bus Comp",
+            "Greg 2500 Bus",
             self.telemetry.clone(),
             move |cx| {
                 RotaryKnob::new(cx, EditorData::params, |p| &p.input, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));

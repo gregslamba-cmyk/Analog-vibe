@@ -172,7 +172,7 @@ struct GregFet76Params {
     #[id = "mix"]
     mix: FloatParam,
     #[id = "stereo_link"]
-    stereo_link: FloatParam,
+    stereo_link: BoolParam,
     #[id = "auto_makeup"]
     auto_makeup: BoolParam,
     #[id = "transformer_iron"]
@@ -246,12 +246,7 @@ impl Default for GregFet76Params {
                 FloatRange::Linear { min: 0.0, max: 100.0 },
             )
             .with_unit("%"),
-            stereo_link: FloatParam::new(
-                "Stereo Link",
-                50.0,
-                FloatRange::Linear { min: 0.0, max: 100.0 },
-            )
-            .with_unit("%"),
+            stereo_link: BoolParam::new("Stereo Link", false),
             auto_makeup: BoolParam::new("Auto Make-Up", false),
             transformer_iron: FloatParam::new(
                 "Transformer Iron",
@@ -381,7 +376,7 @@ impl GregFet76 {
     }
 }
 impl Plugin for GregFet76 {
-    const NAME: &'static str = "Greg 76";
+    const NAME: &'static str = "Greg 1176 FET";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -489,45 +484,46 @@ impl Plugin for GregFet76 {
 
     fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
         let params_main = self.params.clone();
-        let _params_adv = self.params.clone();
-        let param_defs: &'static [greg_gui_core::ParamDef] =
-            greg_gui_core::greg_static_params!(vec![
-                greg_gui_core::ParamDef::knob("Input", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.input, KnobSize::Large);
-                })),
-                greg_gui_core::ParamDef::knob("Output", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.output, KnobSize::Large);
-                })),
-                greg_gui_core::ParamDef::enum_switch("Ratio", Box::new(|cx| {
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.ratio);
-                })),
-                greg_gui_core::ParamDef::knob("Threshold", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold, KnobSize::Large);
-                })),
-                greg_gui_core::ParamDef::knob("Attack", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.attack, KnobSize::Medium);
-                })),
-                greg_gui_core::ParamDef::knob("Release", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.release, KnobSize::Medium);
-                })),
-                greg_gui_core::ParamDef::knob("Mix", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.mix, KnobSize::Medium);
-                })),
-                greg_gui_core::ParamDef::toggle("Stereo Link", Box::new(|cx| {
-                    ToggleSwitch::new(cx, EditorData::params, |p| &p.stereo_link);
-                })),
-                greg_gui_core::ParamDef::toggle("Auto Make-Up", Box::new(|cx| {
-                    ToggleSwitch::new(cx, EditorData::params, |p| &p.auto_makeup);
-                })),
-                greg_gui_core::ParamDef::enum_switch("Revision", Box::new(|cx| {
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.revision);
-                })),
-            ]
-        );
+        let tel = self.telemetry.clone();
         create_greg_editor_with_params(
-            "Greg 76",
+            "Greg 1176 FET",
             self.telemetry.clone(),
-            move |_cx| {},
+            move |cx| {
+                // MAIN — hardware 1176 layout: 2U panel, Input/Output grandi a sx,
+                // Attack/Release al centro, Ratio + AnalogVuMeter a destra.
+                let tel_main = tel.clone();
+                VStack::new(cx, move |cx| {
+                    HStack::new(cx, move |cx| {
+                        // SINISTRA: Input / Output grandi
+                        VStack::new(cx, move |cx| {
+                            Label::new(cx, "INPUT").font_size(10.0).color(Color::rgb(210, 215, 225));
+                            RotaryKnob::new(cx, EditorData::params, |p| &p.input, KnobSize::Large);
+                        }).width(Pixels(120.0)).child_space(Pixels(4.0));
+                        VStack::new(cx, move |cx| {
+                            Label::new(cx, "OUTPUT").font_size(10.0).color(Color::rgb(210, 215, 225));
+                            RotaryKnob::new(cx, EditorData::params, |p| &p.output, KnobSize::Large);
+                        }).width(Pixels(120.0)).child_space(Pixels(4.0));
+                        // CENTRO: Attack / Release
+                        VStack::new(cx, move |cx| {
+                            Label::new(cx, "ATTACK").font_size(10.0).color(Color::rgb(210, 215, 225));
+                            RotaryKnob::new(cx, EditorData::params, |p| &p.attack, KnobSize::Medium);
+                        }).width(Pixels(120.0)).child_space(Pixels(4.0));
+                        VStack::new(cx, move |cx| {
+                            Label::new(cx, "RELEASE").font_size(10.0).color(Color::rgb(210, 215, 225));
+                            RotaryKnob::new(cx, EditorData::params, |p| &p.release, KnobSize::Medium);
+                        }).width(Pixels(120.0)).child_space(Pixels(4.0));
+                        // DESTRA: Ratio + AnalogVuMeter + selettore Meter
+                        VStack::new(cx, move |cx| {
+                            Label::new(cx, "RATIO").font_size(10.0).color(Color::rgb(210, 215, 225));
+                            EnumSwitch::new(cx, EditorData::params, |p| &p.ratio);
+                            Button::new(cx, |_cx| {}, |cx| Label::new(cx, "VU")).right(Pixels(4.0));
+                            Button::new(cx, |_cx| {}, |cx| Label::new(cx, "PPM")).right(Pixels(4.0));
+                            Button::new(cx, |_cx| {}, |cx| Label::new(cx, "Out")).right(Pixels(4.0));
+                        }).width(Pixels(120.0)).child_space(Pixels(4.0));
+                        AnalogVuMeter { telemetry: tel_main.clone(), is_output: false }.build(cx, |_| {}).width(Pixels(46.0)).height(Pixels(220.0));
+                    }).height(Pixels(260.0)).child_space(Pixels(12.0)).width(Stretch(1.0)).background_color(Color::rgb(32, 35, 42)).child_space(Pixels(8.0));
+                }).width(Stretch(1.0)).height(Stretch(1.0)).child_space(Pixels(6.0));
+            },
             move |cx| {
                 VStack::new(cx, |cx| {
                     Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
@@ -541,14 +537,18 @@ impl Plugin for GregFet76 {
                     RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.mix, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.stereo_link).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.auto_makeup).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.revision).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, EditorData::params, |p| &p.transformer_iron, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.channel_setup).width(Pixels(115.0)).height(Pixels(24.0));
-                })
-                .child_space(Pixels(10.0));
+                }).child_space(Pixels(10.0));
             },
-            Some(param_defs),
+            None,
             move |cx| EditorData { params: params_main.clone() }.build(cx),
         )
     }
@@ -611,7 +611,7 @@ fn process(
             .first_mut()
             .map(|sidechain| sidechain.as_slice_immutable());
 
-        let stereo_link = (self.params.stereo_link.value().clamp(0.0, 100.0) / 100.0) as f64;
+        let stereo_link = self.params.stereo_link.value();
         let mix = (self.params.mix.value().clamp(0.0, 100.0) / 100.0) as f64;
         let revision = self.params.revision.value();
         let (eng_rev, all_buttons) = revision.to_engine_revision();
@@ -680,11 +680,11 @@ fn process(
                     keys[channel] = key;
                 }
 
-                // Phase 2: stereo link blending (somma energetica RMS, f64)
-                if stereo_link > 0.0 && ch_count >= 2 {
-                    let rms_key = ((keys[0] * keys[0] + keys[1] * keys[1]) * 0.5).sqrt();
+                // Phase 2: stereo link detector (max(|L|, |R|)) when linked
+                if stereo_link && ch_count >= 2 {
+                    let shared_key = keys[0].abs().max(keys[1].abs());
                     for key in keys.iter_mut().take(ch_count) {
-                        *key = *key * (1.0 - stereo_link) + rms_key * stereo_link;
+                        *key = shared_key;
                     }
                 }
 

@@ -183,6 +183,8 @@ struct GregA2aParams {
     sidechain_gain: FloatParam,
     #[id = "analog_drift"]
     analog_drift: FloatParam,
+    #[id = "stereo_link"]
+    stereo_link: BoolParam,
     #[nested]
     dynamics: DynamicsExtendedParams,
 }
@@ -261,6 +263,7 @@ impl Default for GregA2aParams {
                 0.2,
                 FloatRange::Linear { min: 0.0, max: 1.0 },
             ),
+            stereo_link: BoolParam::new("Stereo Link", false),
             dynamics: DynamicsExtendedParams::default(),
         }
     }
@@ -341,7 +344,7 @@ impl GregA2a {
 }
 
 impl Plugin for GregA2a {
-    const NAME: &'static str = "Greg A2A";
+    const NAME: &'static str = "Greg 2A Opto";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -512,54 +515,57 @@ impl Plugin for GregA2a {
 
     fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
         let params_main = self.params.clone();
-        let param_defs: &'static [greg_gui_core::ParamDef] =
-            greg_gui_core::greg_static_params!(vec![
-                greg_gui_core::ParamDef::knob("Gain", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.gain, KnobSize::Large);
-                })),
-                greg_gui_core::ParamDef::knob("Peak Reduction", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.peak_reduction, KnobSize::Large);
-                })),
-                greg_gui_core::ParamDef::enum_switch("Mode", Box::new(|cx| {
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.mode);
-                })),
-                greg_gui_core::ParamDef::enum_switch("T4 Cell", Box::new(|cx| {
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.t4_cell);
-                })),
-                greg_gui_core::ParamDef::knob("Tube Drive", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.tube_drive, KnobSize::Medium);
-                })),
-                greg_gui_core::ParamDef::toggle("SC HPF", Box::new(|cx| {
-                    ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter_enabled);
-                })),
-                greg_gui_core::ParamDef::enum_switch("Oversampling", Box::new(|cx| {
-                    EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling);
-                })),
-            ]
-        );
+        let tel = self.telemetry.clone();
         create_greg_editor_with_params(
-            "Greg A2A",
+            "Greg 2A Opto",
             self.telemetry.clone(),
-            move |_cx| {},
+            move |cx| {
+                // MAIN — hardware LA-2A Opto layout: large Gain / Peak Reduction knobs,
+                // Compress/Limit lever, central AnalogVuMeter, TubeGlowWindow valve.
+                let tel_main = tel.clone();
+                VStack::new(cx, move |cx| {
+                    HStack::new(cx, move |cx| {
+                        // SINISTRA: Gain grande
+                        VStack::new(cx, move |cx| {
+                            Label::new(cx, "GAIN").font_size(10.0).color(Color::rgb(210, 215, 225));
+                            RotaryKnob::new(cx, EditorData::params, |p| &p.gain, KnobSize::Large);
+                        }).width(Pixels(120.0)).child_space(Pixels(4.0));
+                        // CENTRO: Peak Reduction + Modalità
+                        VStack::new(cx, move |cx| {
+                            Label::new(cx, "PEAK REDUCTION").font_size(10.0).color(Color::rgb(210, 215, 225));
+                            RotaryKnob::new(cx, EditorData::params, |p| &p.peak_reduction, KnobSize::Large);
+                            EnumSwitch::new(cx, EditorData::params, |p| &p.mode);
+                        }).width(Pixels(120.0)).child_space(Pixels(4.0));
+                        // DESTRA: Meter + Valvola
+                        VStack::new(cx, move |cx| {
+                            Label::new(cx, "METER").font_size(10.0).color(Color::rgb(210, 215, 225));
+                            ChannelMeterView { telemetry: tel_main.clone(), is_output: false }.build(cx, |_| {}).width(Pixels(60.0)).height(Stretch(1.0));
+                            TubeGlowWindow { telemetry: tel_main.clone() }.build(cx, |_| {}).width(Pixels(80.0)).height(Pixels(60.0));
+                        }).width(Pixels(120.0)).child_space(Pixels(4.0));
+                    }).height(Pixels(260.0)).child_space(Pixels(12.0)).width(Stretch(1.0)).background_color(Color::rgb(32, 35, 42)).child_space(Pixels(8.0));
+                }).width(Stretch(1.0)).height(Stretch(1.0)).child_space(Pixels(6.0));
+            },
             move |cx| {
                 VStack::new(cx, |cx| {
                     Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.tube_drive, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.t4_cell).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter_enabled).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_listen).width(Pixels(115.0)).height(Pixels(24.0));
-                    ToggleSwitch::new(cx, EditorData::params, |p| &p.external_sidechain).width(Pixels(115.0)).height(Pixels(24.0));
                     RotaryKnob::new(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_right).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.dynamics.channel_mode).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.dynamics.channel_setup).width(Pixels(115.0)).height(Pixels(24.0));
-                })
-                .child_space(Pixels(10.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.dynamics.sc_source).width(Pixels(115.0)).height(Pixels(24.0));
+                }).child_space(Pixels(10.0));
             },
-            Some(param_defs),
+            None,
             move |cx| EditorData { params: params_main.clone() }.build(cx),
         )
     }

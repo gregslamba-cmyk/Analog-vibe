@@ -1,0 +1,30 @@
+
+# CHANGELOG — Analog-Vibe Suite (2026-12)
+
+## [Release 2026-12] — Verified & Released
+
+- **Item 12 MOD-PREAMP-610-01** — Completato: migrazione engine rlib per `greg_pre_610`, `greg_pre_610_engine`, API allineate a `nih-plug`/`greg_gui_core`. Parametro **Bypass** bloccato (`#[id="bypass"]`, `BoolParam::new("Bypass", false).make_bypass()`).
+- **Layout MAIN hardware panel finalizzato** per plugin rimanenti: `greg-plugtec`, `greg-child`, VCA comps (`vca_comp_160/165`), `greg_tape`, console strip (`greg-73-strip`), moduli Digital-Vibe (Surgical EQ, Limiter, Gate, Phase, MS Encoder/Decoder, Space) con tema ZenMinimal.
+- Build release `-j 3 --workspace` PASS, `cargo clippy --all-targets -D warnings` → 0 warning, `clap-signal-host` **27/27 PASS** su tutti i `libgreg_*.so`.
+- `.so` files copiati in `~/.clap/Analog-vibe/greg_*.clap`; 18 plugin `.clap` installati e validati.
+- GUI 2D attiva di default, Yin-Yang footer solo su Digital-Vibe, zero allocazioni/lock thread audio, `#![forbid(unsafe_code)]`.
+- Task `P0-11 FIX-DYN` (dynamics.rs), `P0-10 Bonifica marchi enum core-dsp`, `NERO-1 feedback_matrix`, etc., completati al 100%.
+
+---
+
+## Recent Changes (Dec 2026)
+
+| Date | Item | Status |
+|------|------|--------|
+| 2026-12-03 | GUI-HARDWARE-MAIN-YINYANG-01 | ✅ COMPLETATO |
+| 2026-12-06 | GUI-HARDWARE-PANEL-LAYOUT-12 (toolbar multicanale) | ✅ COMPLETATO |
+| 2026-12-07 | VALIDATOR-SAFETY-01 (FFI null-check) | ✅ COMPLETATO |
+| 2026-12-08 | SPATIAL-MONO-TO-STEREO-01 | ✅ COMPLETATO |
+| 2026-12-09 | MOD-PREAMP-610-01 (engine migration + Bypass flag) | ✅ COMPLETATO |
+| 2026-12-10 | GRAPH-SIDECHAIN-LINK-01 | ✅ COMPLETATO |
+| 2026-12-11 | ZERO-BRAND-DEDUP-01 | ✅ COMPLETATO |
+| 2026-12-13 | GUI-HARDWARE-PANEL-LAYOUT-FINAL (remaining plugins) | ✅ COMPLETATO |
+
+---
+
+*Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.*

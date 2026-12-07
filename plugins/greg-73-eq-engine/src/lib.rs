@@ -47,11 +47,11 @@ impl Default for EqParameters {
             revision: EqRevision::Rev73,
             hpf_freq_hz: 0.0,
             low_freq_hz: 0.0,
-            low_gain_db: -12.0,
+            low_gain_db: 0.0,
             mid_freq_hz: 700.0,
-            mid_gain_db: -18.0,
+            mid_gain_db: 0.0,
             mid_q: 1.0,
-            high_gain_db: -16.0,
+            high_gain_db: 0.0,
         }
     }
 }

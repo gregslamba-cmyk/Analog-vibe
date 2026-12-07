@@ -149,6 +149,8 @@ pub(crate) struct StripParams {
     pub release_ms: FloatParam,
     #[id = "compressor_drive"]
     pub compressor_drive: FloatParam,
+    #[id = "stereo_link"]
+    pub stereo_link: BoolParam,
     #[id = "external_sidechain"]
     pub external_sidechain: BoolParam,
     #[id = "sidechain_listen"]
@@ -269,6 +271,7 @@ impl Default for StripParams {
                 1.0,
                 FloatRange::Linear { min: 0.0, max: 1.0 },
             ),
+            stereo_link: BoolParam::new("Stereo Link", false),
             external_sidechain: BoolParam::new("External Sidechain", false),
             sidechain_listen: BoolParam::new("Sidechain Listen", false),
             sidechain_hpf_hz: FloatParam::new(
@@ -281,14 +284,15 @@ impl Default for StripParams {
             )
             .with_unit(" Hz"),
             output_gain_db: FloatParam::new(
-                "Output Gain",
+                "Output Volume",
                 0.0,
                 FloatRange::Linear {
                     min: -24.0,
                     max: 24.0,
                 },
             )
-            .with_unit(" dB"),
+            .with_unit(" dB")
+            .with_smoother(SmoothingStyle::Linear(5.0)),
             iron_amount: FloatParam::new("Iron", 0.0, FloatRange::Linear { min: 0.0, max: 1.0 }),
             pan: FloatParam::new(
                 "Pan",

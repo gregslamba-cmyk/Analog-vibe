@@ -104,7 +104,7 @@ impl Default for GregMsDecoder {
 }
 
 impl Plugin for GregMsDecoder {
-    const NAME: &'static str = "Greg M/S Decoder";
+    const NAME: &'static str = "Greg M/S Dec";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -181,7 +181,7 @@ impl Plugin for GregMsDecoder {
             ]
         );
         create_greg_editor_with_params(
-            "Greg M/S Decoder",
+            "Greg M/S Dec",
             self.telemetry.clone(),
             move |_| {
                 // EditorData is built via the dedicated `model_builder` argument.

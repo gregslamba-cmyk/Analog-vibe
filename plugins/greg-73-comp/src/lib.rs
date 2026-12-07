@@ -81,6 +81,8 @@ struct GregNeveCompParams {
     oversampling: EnumParam<Oversampling>,
     #[id = "invert_left"]
     invert_left: BoolParam,
+    #[id = "stereo_link"]
+    stereo_link: BoolParam,
     #[nested]
     channel_setup: CommonChannelParams,
 }
@@ -96,6 +98,7 @@ impl Default for GregNeveCompParams {
             vca_drive: FloatParam::new("VCA Drive", 1.0, FloatRange::Linear { min: 0.0, max: 1.0 }),
             oversampling: EnumParam::new("Oversampling", Oversampling::X1),
             invert_left: BoolParam::new("Invert Left Polarity", true),
+            stereo_link: BoolParam::new("Stereo Link", false),
             channel_setup: CommonChannelParams::default(),
         }
     }
@@ -155,7 +158,7 @@ impl GregNeveComp {
 }
 
 impl Plugin for GregNeveComp {
-    const NAME: &'static str = "Greg 73 Comp";
+    const NAME: &'static str = "Greg 1073 Comp";
     const VENDOR: &'static str = VENDOR;
     const URL: &'static str = URL;
     const EMAIL: &'static str = EMAIL;
@@ -232,7 +235,7 @@ impl Plugin for GregNeveComp {
             ]
         );
         create_greg_editor_with_params(
-            "Greg 73 Comp",
+            "Greg 1073 Comp",
             self.telemetry.clone(),
             move |_| {},
             move |cx| {

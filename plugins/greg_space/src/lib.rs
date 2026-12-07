@@ -30,6 +30,8 @@ use greg_gui_core::prelude::*;
 use nih_plug::prelude::*;
 use plugin_support::CommonChannelParams;
 
+const MAX_AUDIO_CHANNELS: usize = plugin_support::MAX_AUDIO_CHANNELS;
+
 const MAX_DELAY_SEC: f64 = 5.0;
 const MAX_DRY_DELAY: usize = 256;
 
@@ -171,6 +173,8 @@ struct GregSpace {
     bypass_crossfades: [BypassCrossfade<f32>; plugin_support::MAX_AUDIO_CHANNELS],
     dry_delays: [LatencyDelay<f32, MAX_DRY_DELAY>; plugin_support::MAX_AUDIO_CHANNELS],
     sample_rate: f32,
+    main_input_channels: usize,
+    main_output_channels: usize,
     last_algorithm: ReverbAlgorithm,
     last_dry_wet: f32,
     freeze_tail: bool,
@@ -195,6 +199,8 @@ impl Default for GregSpace {
             bypass_crossfades: array::from_fn(|_| BypassCrossfade::default()),
             dry_delays: array::from_fn(|_| LatencyDelay::default()),
             sample_rate: 0.0,
+            main_input_channels: 1,
+            main_output_channels: 2,
             last_algorithm: ReverbAlgorithm::Room,
             last_dry_wet: 0.0,
             freeze_tail: false,
@@ -231,7 +237,7 @@ impl GregSpace {
 }
 
 impl Plugin for GregSpace {
-    const NAME: &'static str = "Greg Space";
+    const NAME: &'static str = "Greg 3D Space";
     const VENDOR: &'static str = VENDOR;
     const URL: &'static str = URL;
     const EMAIL: &'static str = EMAIL;
@@ -265,6 +271,14 @@ impl Plugin for GregSpace {
             return false;
         }
         self.sample_rate = buffer_config.sample_rate;
+        self.main_input_channels = audio_io_layout
+            .main_input_channels
+            .map(|channels| channels.get() as usize)
+            .unwrap_or(1);
+        self.main_output_channels = audio_io_layout
+            .main_output_channels
+            .map(|channels| channels.get() as usize)
+            .unwrap_or(2);
 
         let sr = buffer_config.sample_rate as f64;
         let decay = self.params.decay_time.value() as f64;
@@ -353,7 +367,7 @@ impl Plugin for GregSpace {
         ];
         let param_defs: &'static [greg_gui_core::ParamDef] = greg_static_params!(param_defs);
         create_greg_editor_with_params(
-            "Greg Space",
+            "Greg 3D Space",
             self.telemetry.clone(),
             move |_| {},
             move |cx| {
@@ -428,29 +442,55 @@ impl Plugin for GregSpace {
         let invert_left = self.params.invert_left.value();
         self.freeze_tail = self.params.freeze_tail.value();
 
-
+        // Numero di canali uscita attivi: solo i canali entro i limiti MAX_AUDIO_CHANNELS.
+        let out_channels = buffer.channels();
+        // Su layout `1 -> N` (Mono->Stereo/5.1/7.1) il primo canale è il segnale mono sorgente.
+        let mono_mode = self.main_input_channels == 1 && self.main_output_channels >= 2;
 
         self.metering.begin_block();
         let protection_result = self.panic_protection.run(|| {
-            for mut channel_samples in buffer.iter_samples() {
-                for (channel, sample) in channel_samples.iter_mut().enumerate() {
+            for (ch, mut channel_samples) in buffer.iter_samples().enumerate() {
+                if ch >= MAX_AUDIO_CHANNELS {
+                    continue;
+                }
+                // Isolamento `.1 LFE`: il canale LFE (indice 3 in 5.1/7.1) resta muto.
+                let is_lfe = (ch == 3) && (out_channels == 6 || out_channels == 8);
+                for sample in channel_samples.iter_mut() {
                     let input = if sample.is_finite() { *sample } else { 0.0 };
-                    let input = if invert_left && channel == 0 { -input } else { input };
-                    let dry = self.dry_delays[channel].process(input);
-                    // Compute early reflections from AcousticRoom and feed into FDN
-                    let early_sum = self.rooms[channel].early_reflections(input as f64);
+                    if is_lfe {
+                        *sample = 0.0;
+                        self.metering.record_sample(input, 0.0, 0.0);
+                        self.telemetry.push_in_peak(ch, input);
+                        self.telemetry.push_out_peak(ch, 0.0);
+                        continue;
+                    }
+                    let input = if invert_left && ch == 0 { -input } else { input };
+
+                    // Su mono->stereo/surround il segnale sorgente è letto dal canale 0.
+                    let src_input = if mono_mode && ch != 0 { 0.0 } else { input };
+
+                    let dry = self.dry_delays[ch].process(src_input);
+                    let early_sum = self.rooms[ch].early_reflections(src_input as f64);
                     let early_late_mix = self.params.early_late_mix.value() as f64;
-                    let fdn_in = (input as f64) + early_sum * early_late_mix;
-                    let (wet_l, wet_r) = self.fdns[channel].process_sample(fdn_in);
-                    let wet = ((wet_l + wet_r) * 0.5) as f32;
+                    let fdn_in = (src_input as f64) + early_sum * early_late_mix;
+                    let (wet_l, wet_r) = self.fdns[ch].process_sample(fdn_in);
+
+                    // Costruisce output decorrelato: per canali stereo alterniamo L/R dalla FDN.
+                    let wet = if mono_mode && out_channels >= 2 {
+                        let wet_ch = if ch % 2 == 0 { wet_l } else { wet_r };
+                        wet_ch as f32
+                    } else {
+                        ((wet_l + wet_r) * 0.5) as f32
+                    };
+
                     let mut mix = (1.0 - dry_wet) * dry + dry_wet * wet;
                     if self.freeze_tail {
                         mix = dry;
                     }
-                    *sample = self.bypass_crossfades[channel].process(dry, mix);
+                    *sample = self.bypass_crossfades[ch].process(dry, mix);
                     self.metering.record_sample(input, *sample, 0.0);
-                    self.telemetry.push_in_peak(channel, input);
-                    self.telemetry.push_out_peak(channel, *sample);
+                    self.telemetry.push_in_peak(ch, input);
+                    self.telemetry.push_out_peak(ch, *sample);
                 }
             }
         });
@@ -474,6 +514,66 @@ impl Plugin for GregSpace {
         }
 
         ProcessStatus::Normal
+    }
+}
+
+#[cfg(test)]
+mod spatial_tests {
+    use core_dsp::core_dsp_modules::spatial_3d::{Spatial3d, Spatial3dConfig, SpeakerPosition};
+    use plugin_support::{SPATIAL_IO_LAYOUTS, SURROUND_IO_LAYOUTS};
+
+    /// Verifica che su ingresso mono `1 -> 2` le uscite L e R siano realmente decorrelate.
+    #[test]
+    fn mono_to_stereo_outputs_are_decorrelated() {
+        // Layout 1 -> 2 espone 1 canale di input e 2 di output.
+        SPATIAL_IO_LAYOUTS
+            .iter()
+            .find(|l| {
+                l.main_input_channels.map(|c| c.get()) == Some(1)
+                    && l.main_output_channels.map(|c| c.get()) == Some(2)
+            })
+            .expect("SPATIAL_IO_LAYOUTS deve contenere il layout Mono-to-Stereo 1->2");
+
+        // Motore spaziale configurato per stereo binaurale con sorgente a destra.
+        let mut spatial = Spatial3d::default();
+        let positions = [
+            SpeakerPosition::from_degrees(-30.0, 0.0),
+            SpeakerPosition::from_degrees(30.0, 0.0),
+        ];
+        let cfg = Spatial3dConfig::with_gain(48_000.0, true, 1.0);
+        assert!(spatial.initialize(48_000.0, cfg, &positions));
+
+        let mono_input = 0.5_f64;
+        let (left, right) = spatial.process_sample(mono_input, 30.0_f64.to_radians(), 0.0);
+
+        assert!(left.is_finite(), "uscita L non finita");
+        assert!(right.is_finite(), "uscita R non finita");
+        assert!(
+            (left - right).abs() > 1e-6,
+            "L e R devono essere decorrelati su ingresso mono 1->2 (L={}, R={})",
+            left,
+            right
+        );
+    }
+
+    #[test]
+    fn default_layouts_start_with_stereo_2_to_2() {
+        assert_eq!(
+            SURROUND_IO_LAYOUTS[0].main_input_channels.map(|c| c.get()),
+            Some(2)
+        );
+        assert_eq!(
+            SURROUND_IO_LAYOUTS[0].main_output_channels.map(|c| c.get()),
+            Some(2)
+        );
+        assert_eq!(
+            SPATIAL_IO_LAYOUTS[0].main_input_channels.map(|c| c.get()),
+            Some(2)
+        );
+        assert_eq!(
+            SPATIAL_IO_LAYOUTS[0].main_output_channels.map(|c| c.get()),
+            Some(2)
+        );
     }
 }
 

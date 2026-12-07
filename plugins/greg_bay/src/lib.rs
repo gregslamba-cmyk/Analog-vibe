@@ -249,7 +249,7 @@ impl Default for GregBay {
 }
 
 impl Plugin for GregBay {
-    const NAME: &'static str = "Greg Bay";
+    const NAME: &'static str = "Greg Patch Bay";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -373,7 +373,7 @@ impl Plugin for GregBay {
         RoutingTopology::CustomPatch => PatchPreset::Custom,
     };
     create_greg_editor_with_params(
-        "Greg Bay",
+        "Greg Patch Bay",
         self.telemetry.clone(),
         move |cx| {
             // PatchCanvasView dentro catch_unwind.

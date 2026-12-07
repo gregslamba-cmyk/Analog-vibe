@@ -267,7 +267,7 @@ impl Default for GregPultecParams {
                 },
             )
             .with_unit(" dB"),
-            link: BoolParam::new("Stereo Link", true),
+            link: BoolParam::new("Stereo Link", false),
             analog_drift: FloatParam::new(
                 "Analog Drift",
                 0.0,
@@ -368,7 +368,7 @@ impl Default for GregPultec {
 }
 
 impl Plugin for GregPultec {
-    const NAME: &'static str = "Greg Pultec";
+    const NAME: &'static str = "Greg EQP-1A";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -516,7 +516,7 @@ impl Plugin for GregPultec {
             ]
         );
         create_greg_editor_with_params(
-            "Greg Pultec",
+            "Greg EQP-1A",
             self.telemetry.clone(),
             move |_| {
                 // EditorData is built via the dedicated `model_builder` argument.
@@ -892,7 +892,7 @@ fn silence_buffer(buffer: &mut Buffer) {
 core_dsp::export_greg_plugin!(
     GregPultec,
     "com.greg.audio.greg-pultec",
-    "Pultec-style passive valve equalizer with low-end trick and transformer saturation",
+    "EQP-1A style passive valve program equalizer with low-end trick and transformer saturation",
     equalizer
 );
 

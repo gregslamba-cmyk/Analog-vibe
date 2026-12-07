@@ -93,7 +93,7 @@ impl Default for GregNlCh {
 }
 
 impl Plugin for GregNlCh {
-    const NAME: &'static str = "Greg NL Ch";
+    const NAME: &'static str = "Greg Console Ch";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -155,7 +155,7 @@ impl Plugin for GregNlCh {
         })),
     ]);
     create_greg_editor_with_params(
-        "Greg NL Ch",
+        "Greg Console Ch",
         self.telemetry.clone(),
         move |_| {},
         move |cx| {

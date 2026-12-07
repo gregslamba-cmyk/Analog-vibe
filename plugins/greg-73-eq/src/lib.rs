@@ -161,7 +161,7 @@ impl Default for GregNeveEq {
 }
 
 impl Plugin for GregNeveEq {
-    const NAME: &'static str = "Greg 73 EQ";
+    const NAME: &'static str = "Greg 1073 EQ";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -214,7 +214,7 @@ impl Plugin for GregNeveEq {
     fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
         let params_main = self.params.clone();
         create_greg_editor_with_params(
-            "Greg 73 EQ",
+            "Greg 1073 EQ",
             self.telemetry.clone(),
             move |cx| {
                 VStack::new(cx, |cx| {

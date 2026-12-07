@@ -71,7 +71,7 @@ pub(crate) fn create_editor(
             }),
         ),
         ParamDef::knob(
-            "Output Gain",
+            "Output Volume",
             Box::new(|cx| {
                 RotaryKnob::new(
                     cx,
@@ -90,7 +90,7 @@ pub(crate) fn create_editor(
     ]);
 
     create_greg_editor_with_params(
-        "Greg 73 Strip",
+        "Greg 1073 Strip",
         telemetry,
         move |cx| {
             VStack::new(cx, |cx| {

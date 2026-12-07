@@ -63,7 +63,7 @@ impl Default for Greg73Strip {
 }
 
 impl Plugin for Greg73Strip {
-    const NAME: &'static str = "Greg 73 Strip";
+    const NAME: &'static str = "Greg 1073 Strip";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;

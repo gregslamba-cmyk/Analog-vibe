@@ -117,7 +117,7 @@ impl Default for GregClassAPreamp {
 }
 
 impl Plugin for GregClassAPreamp {
-    const NAME: &'static str = "Greg Class-A Preamp";
+    const NAME: &'static str = "Greg Pre 512";
     const VENDOR: &'static str = "Alberto Gregorio Ferraris";
     const URL: &'static str = "https://github.com/gregslamba-cmyk/Analog-vibe";
     const EMAIL: &'static str = "gregorio.ferraris@proton.me";

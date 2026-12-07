@@ -75,7 +75,7 @@ impl Default for GregPhase {
 }
 
 impl Plugin for GregPhase {
-    const NAME: &'static str = "Greg Phase";
+    const NAME: &'static str = "Greg Phase Align";
     const VENDOR: &'static str = core_dsp::core_dsp_modules::plugin_export::VENDOR;
     const URL: &'static str = core_dsp::core_dsp_modules::plugin_export::URL;
     const EMAIL: &'static str = core_dsp::core_dsp_modules::plugin_export::EMAIL;
@@ -143,7 +143,7 @@ impl Plugin for GregPhase {
             ]
         );
         create_greg_editor_with_params(
-            "Greg Phase",
+            "Greg Phase Align",
             self.telemetry.clone(),
             move |_| {
                 // EditorData is built via the dedicated `model_builder` argument.
