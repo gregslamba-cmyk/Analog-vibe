@@ -619,6 +619,72 @@ impl SynthEngine {
   4. **Detector Multicanale Adattivo (`N` canali):**
      - Rilevamento automatico dei canali attivi (`buffer.channels()`, sovrascrivibile tramite `Channel Setup`).
      - Supporto a 4 logiche di link del detector: **Unlinked (Multi-Mono)**, **All-Linked (Stereo/Bus Link)**, **Surround 5.1/7.1 Stem Link** (esclude il canale LFE `.1` dal trigger comune per evitare pumping da sub) e **Mid/Side (`M/S`)**.
+### Sidechain Aux + Stereo/Surround Link — Flusso Dati (ASCII)
+
+```markdown
+### Sidechain Aux + Stereo/Surround Link — Flusso Dati (ASCII)
+
+```
+                    ┌──────────────────────────────────────────────────────┐
+                    │                MULTI-CHANNEL GRAPH                   │
+                    │  (MultiChannelGraph<P>  •  P: MonoChannelProcessor)  │
+                    └──────────────────────────┬───────────────────────────┘
+                                               │
+              ┌────────────────────────────────┼────────────────────────────────┐
+              ▼                                ▼                                ▼
+    ┌─────────────────────┐          ┌─────────────────────┐          ┌─────────────────────┐
+    │   Pre-Routing       │          │  Detector Link      │          │  Post-Routing &     │
+    │   (RoutingMatrix)   │          │  (compute_linked_   │          │  PDC                │
+    │                     │          │   _gain_reduction)  │          │                     │
+    │ • Pass-through      │          │                     │          │ • M/S → L/R decode  │
+    │   0..N channels     │          │ • Stereo Link       │          │   (if M/S mode)     │
+    │ • Mid/Side encode   │          │   max(|L|,|R|)      │          │ • Latency           │
+    │   L/R → M/S         │          │ • Surround Link     │          │   compensation      │
+    │                     │          │   max over adjacent │          │ • BypassCrossfade   │
+    └──────────┬──────────┘          │   pairs (L/R,       │          │   5 ms default      │
+               │                     │   Ls/Rs, Lrs/Rrs)   │          └──────────┬──────────┘
+               │                     │   LFE index 3       │                     │
+               │                     └──────────┬──────────┘                     │
+               │                                │                                │
+               ▼                                ▼                                ▼
+    ┌─────────────────────────────────────────────────────────────────────────────────┐
+    │                     PER-CHANNEL MONO ENGINES [P; 8]                             │
+    │  ┌─────┐  ┌─────┐  ┌─────┐  ┌─────┐  ┌─────┐  ┌─────┐  ┌─────┐  ┌─────┐  ┌─────┐       │
+    │  │Ch 0 │  │Ch 1 │  │Ch 2 │  │Ch 3 │  │Ch 4 │  │Ch 5 │  │Ch 6 │  │Ch 7 │       │
+    │  │ L   │  │ R   │  │ C   │  │ LFE │  │ Ls  │  │ Rs  │  │ Lrs │  │ Rrs │       │
+    │  └─────┘  └─────┘  └─────┘  └─────┘  └─────┘  └─────┘  └─────┘  └─────┘       │
+    │   │       │       │       │       │       │       │       │       │            │
+    │   ▼       ▼       ▼       ▼       ▼       ▼       ▼       ▼       ▼            │
+    │ GR  ───► GR  ──► GR  ──► ───►    GR  ──► GR  ──► GR  ──► GR                   │
+    │ (shared gain reduction from detector link)                                     │
+    └─────────────────────────────────────────────────────────────────────────────────┘
+                    ▲
+                    │
+          ┌─────────┴─────────┐
+          │  Sidechain Aux    │
+          │  (External Key)   │
+          │                   │
+          │  MONO aux:        │  All channels share single mono key
+          │  ch0 → key[0]     │
+          │                   │
+          │  STEREO aux:      │  ch0 → key[0], ch1 → key[1],
+          │  ch0→key[0], ch1→key[1], │  others → key[0/1] mirror
+          │  ch2+→key[0/1]    │
+          │                   │
+          │  0 aux:           │  No sidechain → GR = 0
+          └───────────────────┘
+```
+
+**Key Implementation Details** (`core_dsp_modules/dsp_graph.rs`):
+
+| Function | Purpose |
+|----------|---------|
+| `build_surround_adjacent_pairs(count)` | Returns 4 adjacent channel pairs for Stereo/LCR/Quad/5.1/7.1; `usize::MAX` for unused slots |
+| `lfe_index_for_channel_count(count)` | Returns `Some(3)` for 5.1 (6ch) and 7.1 (8ch); `None` otherwise |
+| `compute_linked_gain_reduction(keys, mode, pairs, lfe_idx)` | Computes `max(|key_a|, |key_b|)` over adjacent pairs, skipping LFE; returns shared GR |
+| `apply_linked_gain_reduction(channels, gr, lfe_idx)` | Applies `1.0 - gr` gain to all channels except LFE |
+| `SidechainAuxDetector` | HPF + peak state per channel pair (future: per-pair HPF) |
+| `SurroundAdjacentPairs` | Typed wrapper: `pairs: [(usize,usize);4]`, `lfe_isolated: bool` |
 
 ---
 
@@ -905,3 +971,11 @@ All buffer processing remains pure `f64` in the audio thread. Only the final `Vi
 - **Perimetro di applicazione:** I plugin dedicati a singola macchina restano compatti e monolitici nel loro `MonoEngine` (`rlib`), mentre **`greg_nl_ch`**, **`greg_nl_mixer`**, i canali della **DAW** e la suite **`Creative-Vibe`** adottano il modello **"plugin del plugin"** (telaio modulare dove l'utente può scegliere, mescolare e scambiare il carattere dei singoli stadi DSP).
 - **Contratto DSP (`ChannelStageModule` & `ChannelStripProfile`):** Ogni stadio (`Preamp`, `EQ`, `Dinamica`, `Saturazione/OutputColor`) implementa un'interfaccia `f64` real-time safe (`#![forbid(unsafe_code)]`, zero allocazioni sul thread audio, `0.0 -> 0.0`), configurabile tramite profili dichiarativi **`.gstrip.toml` / `.json`** salvabili, versionabili e condivisibili anche da terzi senza ricompilare i binari.
 
+
+---
+
+## Motore Vettoriale Sinusoidale + Transienti + Residuo (`vector_sms` in `core-dsp`)
+- **`VectorSmsEngine` (`core_dsp_modules::vector_sms`):** Motore `f64` real-time safe (`#![forbid(unsafe_code)]`, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`) basato su scomposizione vettoriale continua (*Sinusoidal + Transient + Residual Modeling*):
+  1. **Tracciamento Traiettorie Armoniche (`PartialTrack`):** Estrazione ed evoluzione continua nel tempo di `[frequenza(t), ampiezza(t), fase(t)]` per ogni parziale armonica con interpolazione cubica di fase per time-stretch (`0.25x .. 4.0x`) e pitch-shift (`-24 .. +24 semitoni`) senza effetto acquatico (*phasiness*).
+  2. **Preservazione Formanti & Transienti:** Disaccoppiamento dell'inviluppo formantico dalla trasposizione + separazione dei vettori impulsivi (*Transient*) e del residuo stocastico (*Noise*) affinché gli attacchi restino nitidi al millisecondo senza *pre-echo*.
+  3. **Destinazioni:** Utilizzato sia dal plugin dedicato **`Greg Vector Pitch` (`greg_vector_pitch`, `Digital-Vibe`)** sia dal time-stretch non distruttivo delle regioni audio in **`AI-Native-DAW` (`transport_timeline`)**.
