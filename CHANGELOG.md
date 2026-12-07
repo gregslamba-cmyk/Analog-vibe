@@ -15,6 +15,8 @@
 
 - **[COMPRESSOR-MATH-AND-HF-RESCUE-01] — Completato:** taratura Threshold/Attack/Release e ripristino alte frequenze su tutti i compressori (`2500`, `4000G`, `1176`, `160/165`): `attack` già in ms su `greg_vca_bus_comp` (rimosso `* 1000.0`); `detector_offset_db` 22.0 / 18.0 (0 VU = -18 dBFS) sui bus engine; `threshold_db` default -26.0 e recupero uscita `* 1.15` sul FET engine; inviluppo attack/release reale da `attack_ms`/`release_ms` sul 160/165 engine; detector dB corretto (mean-square via `10*log10`); rilevamento picco istantaneo `level = key.abs()` sul bus engine; Miller roll-off dei `SolidStateStage` portato a >= 28 kHz (clampato sotto Nyquist) in `core-dsp`. Aggiunti 9 test di regressione (GR >= 18 dB su burst -12 dBFS; finestra transiente >= +6 dB sui primi 2 ms; risposta 16 kHz entro ±0.5 dB). `cargo test --offline -j 3` sui 5 crate PASS; `cargo clippy --offline -j 3 --workspace --all-targets -- -D warnings` → 0 warning.
 
+- **[GUI-PHOTOREAL-TEXTURE-01] — Completato:** prima GUI fotorealistica completa sul plugin pilota `Greg 1176 FET` (`crates/greg_gui_core` + `plugins/greg_fet_comp`). Nuovo modulo `texture_skin.rs` con `TextureStore` (asset PNG embeddati via `include_bytes!`, decodifica `image::load_from_memory`, `ImageId` in `OnceLock` per contesto `femtovg` senza ricarico per-frame, fallback sicuro), widget `TexturedKnob` (rotazione 135°..405° indice Ore 12 + readout dB/ms), `TexturedVuMeter` (ago balistico da telemetria), `TexturedPushBank`/`draw_push_bank` (bancate Ratio/Meter `btn_on`/`btn_off`), `TexturedToggle` (levetta `toggle.png` + gioiello `jewel.png`), `PanelBg` (sfondo `panel.png`). Asset in `assets/greg_fet_comp/` (10 PNG, zero asset esterni). Editor riscritto: sfondo rack grafite, 4 manopole texturate, bancate Ratio/Revision cliccabili, levetta Bypass, spia gioiello, VU texturizzato. `cargo check --offline -j 3 -p greg_gui_core -p greg_fet_comp` EXIT=0; `cargo clippy --offline -j 3 -p greg_gui_core -p greg_fet_comp --all-targets -- -D warnings` → **0 warning**.
+
 ---
 
 ## Recent Changes (Dec 2026)
@@ -37,6 +39,7 @@
 | 2026-12-17 | AUTO-ANALISI-FASE1 — TapePhysics: aggiunti set_head_bump_gain, set_hf_rolloff, set_crosstalk, process_sample_stereo; TapeEngine: set_params_dynamic per runtime zero-alloc | ✅ COMPLETATO |
 | 2026-12-17 | AUTO-ANALISI-FASE2 — YinYangView ridisegnato come sigillo minimale Sumi-e (16-18px, senza cerchietti interni, curva a S); spostato dal footer al bottom-right del pannello MAIN | ✅ COMPLETATO |
 | 2026-12-17 | AUTO-ANALISI-FASE2 — Topbar background Washi (rgb(244,241,234)) per plugin Digital-Vibe | ✅ COMPLETATO |
+| 2026-12-07 | GUI-PHOTOREAL-TEXTURE-01 — Photorealistic textured GUI on Greg 1176 FET (femtovg image assets) | ✅ COMPLETATO |
 
 ---
 

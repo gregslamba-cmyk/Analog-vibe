@@ -489,29 +489,36 @@ impl Plugin for GregFet76 {
             "Greg 1176 FET",
             self.telemetry.clone(),
             move |cx| {
-                // MAIN — hardware 1176 layout: 2U panel, Input/Output grandi a sx,
-                // Attack/Release al centro, Ratio + AnalogVuMeter a destra.
+                // MAIN — pannello rack fotorealistico 1176 FET con texture PNG embeddate.
                 let tel_main = tel.clone();
-                VStack::new(cx, move |cx| {
-                    HStack::new(cx, move |cx| {
-                        // INPUT / OUTPUT grandi (etichetta integrata nella manopola — nessuna etichetta duplicata).
-                        RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.input, KnobSize::Large, KnobStyle::BakeliteSkirted)
-                            .width(Pixels(80.0)).height(Pixels(104.0));
-                        RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.output, KnobSize::Large, KnobStyle::BakeliteSkirted)
-                            .width(Pixels(80.0)).height(Pixels(104.0));
-                        Label::new(cx, "").width(Stretch(1.0));
-                        // ATTACK / RELEASE
-                        RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.attack, KnobSize::Medium, KnobStyle::BakeliteSkirted)
-                            .width(Pixels(64.0)).height(Pixels(88.0));
-                        RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.release, KnobSize::Medium, KnobStyle::BakeliteSkirted)
-                            .width(Pixels(64.0)).height(Pixels(88.0));
-                        // RATIO + ALL-BUTTONS (Revision enum include All-Buttons In).
-                        EnumSwitch::new(cx, EditorData::params, |p| &p.ratio).width(Pixels(110.0)).height(Pixels(30.0));
-                        EnumSwitch::new(cx, EditorData::params, |p| &p.revision).width(Pixels(110.0)).height(Pixels(30.0));
-                        // AnalogVuMeter grande (IN/OUT meter nascosti: c'è già il VU hardware dedicato).
-                        AnalogVuMeter { telemetry: tel_main.clone(), is_output: false }.build(cx, |_| {}).width(Pixels(96.0)).height(Pixels(220.0));
-                    }).height(Pixels(260.0)).child_space(Pixels(12.0)).width(Stretch(1.0)).background_color(Color::rgb(30, 27, 26)).child_space(Pixels(8.0));
-                }).width(Stretch(1.0)).height(Stretch(1.0)).child_space(Pixels(6.0));
+                ZStack::new(cx, move |cx| {
+                    // Sfondo pannello rack (panel.png) a tutta finestra.
+                    PanelBg::new().build(cx, |_| {}).width(Stretch(1.0)).height(Stretch(1.0));
+                    // Controlli hardware sovrapposti.
+                    VStack::new(cx, move |cx| {
+                        HStack::new(cx, move |cx| {
+                            // INPUT / OUTPUT grandi (manopole texturate).
+                            TexturedKnob::new(cx, EditorData::params, |p| &p.input, TextureKey::KnobInput, "INPUT")
+                                .width(Pixels(112.0)).height(Pixels(140.0));
+                            TexturedKnob::new(cx, EditorData::params, |p| &p.output, TextureKey::KnobOutput, "OUTPUT")
+                                .width(Pixels(112.0)).height(Pixels(140.0));
+                            Label::new(cx, "").width(Stretch(1.0));
+                            // ATTACK / RELEASE
+                            TexturedKnob::new(cx, EditorData::params, |p| &p.attack, TextureKey::KnobAttack, "ATTACK")
+                                .width(Pixels(96.0)).height(Pixels(124.0));
+                            TexturedKnob::new(cx, EditorData::params, |p| &p.release, TextureKey::KnobRelease, "RELEASE")
+                                .width(Pixels(96.0)).height(Pixels(124.0));
+                            // RATIO banca pulsanti (EnumSwitch cliccabile, stile 1176).
+                            EnumSwitch::new(cx, EditorData::params, |p| &p.ratio).width(Pixels(120.0)).height(Pixels(44.0));
+                            // REVISION / ALL-BUTTONS (EnumSwitch cliccabile).
+                            EnumSwitch::new(cx, EditorData::params, |p| &p.revision).width(Pixels(120.0)).height(Pixels(44.0));
+                            // VU METER texturizzato (peak IN).
+                            TexturedVuMeter::new(tel_main.clone(), false)
+                                .build(cx, |_| {})
+                                .width(Pixels(110.0)).height(Pixels(200.0));
+                        }).height(Pixels(260.0)).child_space(Pixels(12.0)).width(Stretch(1.0)).background_color(Color::rgb(30, 27, 26)).child_space(Pixels(8.0));
+                    }).width(Stretch(1.0)).height(Stretch(1.0)).child_space(Pixels(6.0));
+                }).width(Stretch(1.0)).height(Stretch(1.0));
             },
             move |cx| {
                 VStack::new(cx, |cx| {

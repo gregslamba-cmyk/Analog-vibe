@@ -1845,8 +1845,13 @@ dependencies = [
 name = "greg_gui_core"
 version = "0.1.0"
 dependencies = [
+ "bytemuck",
+ "generational-arena",
+ "image",
+ "imgref",
  "nih_plug",
  "nih_plug_vizia",
+ "rgb",
  "serde",
  "serde_json",
 ]
