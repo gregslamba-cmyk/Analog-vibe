@@ -10,3 +10,8 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Milestone v2.1 — Runtime Agenti Docker Pool & Sandbox Hardening:** Configurazione container Docker leggeri per gli agenti (`web-research`, `rust-review`, `dsp-architect`) con limiti di risorse (`mem_limit`/`cpus`) sulla VM (~10 GB RAM / 6 core); container `agent-sandbox` read-only, network none, cap_drop ALL, no-new-privileges, tmpfs per operazioni ad alto rischio. Collegato a `infra/agents/`.
 ## CL1B Tube Optical Compressor (greg_cl1b) — Design and implementation pending.
 - **Physical Instrument Modeling & Acoustic Space Coupling (`core-dsp`):** Motore fisico di sintesi e risonanza strumentale (guide d'onda digitali per corde pizzicate/strofinate, colonne d'aria/ance, membrane e barre percosse + corpo risonante modal/radiativo 3D) accoppiato direttamente con `acoustic_space` per la radiazione direzionale in stanza.
+
+## Phase 2 — Nuovi Moduli Analog-Vibe (Post-Beta v1.0)
+- **Greg Stress-8 (`greg_distress`)**: Compressore VCA multi-curva con 8 ratio (`1:1` .. `Nuke`), circuiti di saturazione armonica selezionabili (`Clean`, `Dist 2` 2ª armonica valvolare, `Dist 3` 3ª armonica nastro), detector HPF e modalità opto/veloce.
+- **Greg Vari-Tube (`greg_vari_mu`)**: Compressore mastering valvolare a guadagno variabile con trasformatori bilanciati, attenuazione dolce progressiva e modalità stereo/M-S linkata.
+- **Greg Massive EQ (`greg_massive_eq`)**: Equalizzatore passivo valvolare a 4 bande con induttori, filtri shelf/bell interattivi e stadio di uscita valvolare Classe A.
