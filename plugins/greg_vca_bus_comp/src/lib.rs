@@ -488,7 +488,8 @@ impl Plugin for GregVcaBusComp {
         }
 
         let sr = self.sample_rate as f64;
-        let attack_ms = self.params.attack.value() as f64 * 1000.0; // s -> ms
+        // Attack è già espresso in ms (param range 0.03..30.0 ms): nessun * 1000.0.
+        let attack_ms = self.params.attack.value() as f64;
         let release_ms = self.params.release.value() as f64 * 1000.0; // s -> ms
         let ratio = f32::from(self.params.ratio.value()) as f64;
         let threshold_db = self.params.threshold.value() as f64;
@@ -496,7 +497,8 @@ impl Plugin for GregVcaBusComp {
         let knee_db = 6.0; // default soft knee width
         let auto_release = false; // no auto release param in wrapper
         let sidechain_hpf_hz = self.sidechain_settings().frequency as f64;
-        let detector_offset_db = 0.0;
+        // +4 dBu = -18 dBFS (0 VU reference): Threshold -20..+10 dBu copre ~30 dB di GR reale.
+        let detector_offset_db = 22.0;
         let reduction_scale = 1.0;
 
         // Configura ciascun motore mono per i canali attivi
@@ -707,7 +709,8 @@ impl Plugin for GregVcaBusComp {
 // vengono applicati in tempo reale senza click).
 let sc_hpf_hz_proc = self.sidechain_settings().frequency as f64;
 for engine in self.engines.iter_mut().take(plugin_support::MAX_AUDIO_CHANNELS) {
-        let attack_ms = self.params.attack.value() as f64 * 1000.0; // s -> ms
+        // Attack già in ms (range 0.03..30.0 ms): nessun * 1000.0.
+        let attack_ms = self.params.attack.value() as f64;
         let release_ms = self.params.release.value() as f64 * 1000.0;
         let ratio = f32::from(self.params.ratio.value()) as f64;
         let threshold_db = self.params.threshold.value() as f64;
@@ -719,7 +722,8 @@ for engine in self.engines.iter_mut().take(plugin_support::MAX_AUDIO_CHANNELS) {
         let makeup_db = self.params.makeup_gain.value() as f64;
         let reduction_scale = 1.0;
         let sidechain_hpf_hz = sc_hpf_hz_proc;
-        let detector_offset_db = 0.0;
+        // +4 dBu = -18 dBFS (0 VU reference).
+        let detector_offset_db = 22.0;
         engine.set_params(BusCompEngineParams {
             threshold_db,
             ratio,

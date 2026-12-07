@@ -718,7 +718,7 @@ task +ADV-PANEL-STANDARD-01 — Standardizzare cassetto +ADV su tutti i plugin [
   File target: crates/greg_gui_core/src/lib.rs, plugins/greg-plugtec/src/lib.rs, plugins/greg_tape/src/lib.rs, plugins/greg-surgical-eq/src/lib.rs, plugins/greg-class-a-preamp/src/lib.rs, plugins/greg_bay/src/lib.rs, plugins/greg_multiband_rack/src/lib.rs, plugins/greg-a2a/src/lib.rs, plugins/greg-a3a/src/lib.rs, plugins/greg-bus-comp/src/lib.rs, plugins/greg_fet_comp/src/lib.rs, plugins/greg-73-eq/src/lib.rs, plugins/greg-73-gain/src/lib.rs, plugins/greg_vca_bus_comp/src/lib.rs, STATE.md, TODO.md, CHANGELOG.md
   Verifica: cargo check --offline -j 3 --workspace PASS; cargo clippy --offline -j 3 -p greg_gui_core --all-targets -- -D warnings → 0 warning.
 
-[COMPRESSOR-MATH-AND-HF-RESCUE-01] [PENDING — MASSIMA PRIORITÀ / DEFINITIVO] — Taratura Matematica Threshold/Attack/Release + Ripristino Alte Frequenze su TUTTI i Compressori (`2500`, `4000G`, `1176`, `160`, `165`, `1073 Comp`, `2A`, `3A`, `670`)
+[COMPRESSOR-MATH-AND-HF-RESCUE-01] [✅ COMPLETATO] — Taratura Matematica Threshold/Attack/Release + Ripristino Alte Frequenze su TUTTI i Compressori (`2500`, `4000G`, `1176`, `160`, `165`, `1073 Comp`, `2A`, `3A`, `670`)
 Obiettivo: Chiudere definitivamente ogni problema su Threshold, finestra progressiva Attack (transiente -> corpo) e taglio delle alte frequenze (`#![forbid(unsafe_code)]`, `f64`, zero alloc in `process()`, silenzio `0.0 -> 0.0`, `-j 3`):
 
 1. **Calibrazione Unità `attack_ms`, `release_ms` e `detector_offset_db` (`Threshold` reale a 0 VU = -18 dBFS):**

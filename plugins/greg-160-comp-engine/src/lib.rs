@@ -311,8 +311,12 @@ impl Vca160Engine {
         self.env_fast = alpha * peak_component + (1.0 - alpha) * self.env_fast;
         let rms_component = key_abs * key_abs;
         self.env_slow = alpha * rms_component + (1.0 - alpha) * self.env_slow;
-        // Mix: 65% fast (peak) + 35% slow (RMS) per caratteristica tonale DBX
-        let mut level_db = 35.0 * (self.env_slow.max(1.0e-24).log10()) + 65.0 * self.env_fast.max(1.0e-24).log10();
+        // Mix: 65% picco (ampiezza) + 35% RMS (potenza) per caratteristica tonale DBX.
+        // env_slow traccia il mean-square: 10*log10(mean-square) = 20*log10(RMS), quindi
+        // entrambe le componenti sono in dBFS reali sul detector (0 VU = -18 dBFS).
+        let peak_db = 20.0 * self.env_fast.max(1.0e-24).log10();
+        let rms_db = 10.0 * self.env_slow.max(1.0e-24).log10();
+        let mut level_db = 0.65 * peak_db + 0.35 * rms_db;
         if level_db.is_nan() || level_db.is_infinite() {
             level_db = 0.0;
         }
@@ -346,14 +350,20 @@ impl Vca160Engine {
             }
         };
 
-        // --- Aggiornamento guadagno riduzione (semplice decay/attack su target) ---
+        // --- Inviluppo logaritmico reale della gain reduction: attacco e rilascio
+        // calcolati da attack_ms / release_ms (niente tempi hardcoded a 0 ms / 0.001).
+        // alpha = exp(-1 / (tau * sample_rate)) è il coefficiente di ritenzione IIR a
+        // singolo polo: valore vicino a 1.0 = lento, vicino a 0.0 = istantaneo. ---
+        let a_atk = (-1.0 / ((self.attack_ms.max(0.05) * 1e-3) * self.sample_rate)).exp();
+        let a_rel = (-1.0 / ((self.release_ms.max(5.0) * 1e-3) * self.sample_rate)).exp();
         if target_reduction > self.gain_reduction_db {
-            self.gain_reduction_db = target_reduction
+            self.gain_reduction_db =
+                target_reduction + a_atk * (self.gain_reduction_db - target_reduction);
         } else {
-            let new_val = target_reduction + 0.001 * (self.gain_reduction_db - target_reduction);
-            self.gain_reduction_db = new_val.clamp(0.0, 60.0);
+            self.gain_reduction_db =
+                target_reduction + a_rel * (self.gain_reduction_db - target_reduction);
         }
-        self.gain_reduction_db = self.gain_reduction_db.max(0.0);
+        self.gain_reduction_db = self.gain_reduction_db.clamp(0.0, 60.0);
 
         // --- Applica gain reduction e output gain ---
         let gr_linear = if self.gain_reduction_db > 0.0 {
@@ -648,5 +658,113 @@ mod tests {
         }
         assert!(zero_reached, "stress: output non tornato a 0.0 dopo il segnale");
         assert!(max_abs.is_finite(), "stress: picco non finito");
+    }
+
+    /// (a) GR >= 18 dB su burst a -12 dBFS, soglia minima (-60 dB) e ratio Infinity (100:1).
+    #[test]
+    fn gr_at_least_18db_on_minus_12_dbfs_burst() {
+        let sr = 48_000.0;
+        let mut engine = Vca160Engine::new(sr);
+        engine.configure(sr).unwrap();
+        engine.set_threshold_db(-60.0);
+        engine.set_ratio(100.0); // Infinity
+        engine.set_knee_width(0.01);
+        engine.set_attack_ms(0.02);
+        engine.set_release_ms(200.0);
+        engine.set_output_gain_db(0.0);
+        engine.set_peakstop(false, -6.0);
+        engine.set_sidechain_hpf_hz(30.0);
+        let amp = 0.251_188_64_f64; // -12 dBFS
+        for _ in 0..5000 {
+            engine.process(amp);
+        }
+        assert!(
+            engine.gain_reduction_db() >= 18.0,
+            "GR burst -12 dBFS: {:.2} dB (atteso >= 18 dB)",
+            engine.gain_reduction_db()
+        );
+    }
+
+    /// (b) Finestra transiente: primi 2 ms. Attack 30 ms vs 0.02 ms, delta >= 6 dB sul picco.
+    #[test]
+    fn transient_window_attack_slow_vs_fast_first_2ms() {
+        let sr = 48_000.0;
+        let n = (sr * 0.002) as usize;
+
+        let make = |attack_ms: f64| -> Vca160Engine {
+            let mut e = Vca160Engine::new(sr);
+            e.configure(sr).unwrap();
+            e.set_threshold_db(-40.0);
+            e.set_ratio(100.0);
+            e.set_knee_width(0.01);
+            e.set_attack_ms(attack_ms);
+            e.set_release_ms(1000.0);
+            e.set_output_gain_db(0.0);
+            e.set_peakstop(false, -6.0);
+            e.set_sidechain_hpf_hz(30.0);
+            e
+        };
+
+        let mut peak_slow = 0.0_f64;
+        let mut e_slow = make(30.0);
+        for _ in 0..n {
+            peak_slow = peak_slow.max(e_slow.process(1.0).abs());
+        }
+
+        let mut peak_fast = 0.0_f64;
+        let mut e_fast = make(0.02);
+        for _ in 0..n {
+            peak_fast = peak_fast.max(e_fast.process(1.0).abs());
+        }
+
+        let delta_db = 20.0 * (peak_slow / peak_fast.max(1e-12)).log10();
+        assert!(
+            delta_db >= 6.0,
+            "transiente primi 2 ms: slow={peak_slow:.4} fast={peak_fast:.4} delta={delta_db:.2} dB (atteso >= 6 dB)"
+        );
+    }
+
+    /// (c) Risposta a 16 kHz piatta entro ±0.5 dB rispetto a 1 kHz (sotto soglia: GR = 0).
+    #[test]
+    fn response_16khz_flat_within_0_5_db() {
+        let sr = 48_000.0;
+        let n = 48_000;
+        let amp = 0.05;
+
+        let engine = |threshold_db: f64| -> Vca160Engine {
+            let mut e = Vca160Engine::new(sr);
+            e.configure(sr).unwrap();
+            e.set_threshold_db(threshold_db);
+            e.set_ratio(8.0);
+            e.set_knee_width(1.5);
+            e.set_attack_ms(5.0);
+            e.set_release_ms(100.0);
+            e.set_output_gain_db(0.0);
+            e.set_peakstop(false, -6.0);
+            e.set_sidechain_hpf_hz(30.0);
+            e
+        };
+
+        let fundamental = |e: &mut Vca160Engine, freq: f64| -> f64 {
+            let (mut re, mut im) = (0.0_f64, 0.0_f64);
+            for i in 0..n {
+                let x = amp * (std::f64::consts::TAU * freq * i as f64 / sr).sin();
+                let y = e.process(x);
+                let a = std::f64::consts::TAU * freq * i as f64 / sr;
+                re += y * a.cos();
+                im -= y * a.sin();
+            }
+            2.0 * (re * re + im * im).sqrt() / n as f64
+        };
+
+        let mut e1k = engine(-20.0);
+        let mut e16k = engine(-20.0);
+        let g1k = fundamental(&mut e1k, 1_000.0) / amp;
+        let g16k = fundamental(&mut e16k, 16_000.0) / amp;
+        let delta_db = 20.0 * (g16k / g1k.max(1e-12)).log10();
+        assert!(
+            delta_db.abs() <= 0.5,
+            "risposta 16 kHz vs 1 kHz: {delta_db:.3} dB (atteso entro ±0.5 dB)"
+        );
     }
 }

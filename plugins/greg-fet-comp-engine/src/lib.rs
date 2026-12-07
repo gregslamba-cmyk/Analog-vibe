@@ -89,10 +89,6 @@ pub struct FetCompEngine {
     release_ms: f64,
     output_gain_db: f64,
     sc_hpf_freq_hz: f64,
-    envelope: f64,
-    env_fast: f64,
-    env_slow: f64,
-    hesitation_env: f64,
     gain_reduction_db: f64,
     sidechain: SidechainProcessor<f64>,
     input_transformer: TransformerHysteresis,
@@ -127,16 +123,12 @@ pub fn new(sample_rate: f64) -> Self {
             revision: FetRevision::default(),
             all_buttons: false,
             input_gain_db: 0.0,
-            threshold_db: -24.0,
+            threshold_db: -26.0,
             ratio: 4.0,
             attack_ms: 0.1,
             release_ms: 100.0,
             output_gain_db: 0.0,
             sc_hpf_freq_hz: 30.0,
-            envelope: 0.0,
-            env_fast: 0.0,
-            env_slow: 0.0,
-            hesitation_env: 0.0,
             gain_reduction_db: 0.0,
             sidechain: SidechainProcessor::default(),
             input_transformer: TransformerHysteresis::new(),
@@ -187,10 +179,6 @@ impl FetCompEngine {
 
     /// Resetta tutto lo stato interno (envelope, filtri, stadi analogici) senza perdere i parametri.
     pub fn reset(&mut self) {
-        self.envelope = 0.0;
-        self.env_fast = 0.0;
-        self.env_slow = 0.0;
-        self.hesitation_env = 0.0;
         self.gain_reduction_db = 0.0;
         self.silent_run = 0;
         self.sidechain.reset();
@@ -299,11 +287,8 @@ impl FetCompEngine {
         } else {
             self.silent_run = 0;
         }
-        if self.silent_run > 512 && self.env_fast < 1e-3 && self.env_slow < 1e-3 {
-            // Snap degli stati residui a zero per garantire `0.0 in -> 0.0 out` esatto.
-            self.env_fast = 0.0;
-            self.env_slow = 0.0;
-            self.envelope = 0.0;
+        if self.silent_run > 512 {
+            // Stati residui azzerati per garantire `0.0 in -> 0.0 out` esatto.
             self.gain_reduction_db = 0.0;
             return 0.0;
         }
@@ -324,66 +309,39 @@ impl FetCompEngine {
             0.25,
         );
 
-        // --- Detector feedback dual-RC (20 µs .. 800 µs con tau = attack_s / 2.197) + All-Buttons overshoot ---
-        let alpha_atk_fast = self.attack_alpha_ms();
-        let alpha_rel_fast = self.release_alpha_ms();
-        let alpha_atk_slow = pole_coeff((self.attack_ms * 1e-3 / 2.197) * 4.0, self.sample_rate);
-        let alpha_rel_slow = pole_coeff(((self.release_ms * 1e-3 * 2.5).max(0.25)) / 2.197, self.sample_rate);
+        // Coefficienti a singolo polo derivati direttamente da attack_ms / release_ms,
+        // senza il doppio filtraggio a cascata sull'attacco (niente / 2.197).
+        let alpha_atk = pole_coeff(self.attack_ms * 1e-3, self.sample_rate);
+        let alpha_rel = pole_coeff(self.release_ms * 1e-3, self.sample_rate);
 
-        // Hesitation / overshoot network in All-Buttons mode (~1.5 ms lag on bias capacitor)
-        let hes_alpha = if detector_key > self.hesitation_env {
-            pole_coeff(0.0015, self.sample_rate)
-        } else {
-            alpha_rel_fast
-        };
-        let next_hes = sanitize(detector_key + hes_alpha * (self.hesitation_env - detector_key));
-        let hesitation_factor = if self.all_buttons {
-            let ratio_lag = (next_hes / detector_key.max(1e-12)).clamp(0.0, 1.0);
-            0.15 + 0.85 * ratio_lag
-        } else {
-            1.0
-        };
-        self.hesitation_env = next_hes;
+        // Feedback key: il livello di gain reduction corrente riduce il detector
+        // (topologia a feedback, nessun solver Newton algebrico).
+        let gr_lin = db_to_linear(-self.gain_reduction_db);
+        let fb_key = (detector_key * gr_lin).max(0.0);
+        let env = fb_key.abs(); // rilevamento istantaneo del picco post-riduzione
 
+        // Target GR in dB dal livello dB di fb_key sopra la soglia.
+        let env_db = if env > 1e-10 { 20.0 * env.log10() } else { -120.0 };
+        let over_db = env_db - self.threshold_db;
         let effective_slope = if self.all_buttons {
             39.0 // ~40:1 British All-Buttons clamp
         } else {
             (1.0 - 1.0 / self.ratio).max(0.0)
         };
-
-        // Feedback key al livello attuale della gain reduction (dominio dB, no solver Newton algebrico)
-        let gr_lin = db_to_linear(-self.gain_reduction_db);
-        let fb_key = (detector_key * gr_lin).max(0.0);
-
-        // Aggiornamento envelope dual-RC a partire da fb_key
-        let a_f = if fb_key > self.env_fast { alpha_atk_fast } else { alpha_rel_fast };
-        let a_s = if fb_key > self.env_slow { alpha_atk_slow } else { alpha_rel_slow };
-        let ef = fb_key + a_f * (self.env_fast - fb_key);
-        let es = fb_key + a_s * (self.env_slow - fb_key);
-        let env = 0.70 * ef + 0.30 * es;
-        self.env_fast = sanitize(ef);
-        self.env_slow = sanitize(es);
-        self.envelope = sanitize(env);
-
-        // Target GR in dB dal livello dB di fb_key sopra la soglia, moltiplicato per effective_slope
-        let env_db = if env > 1e-10 { 20.0 * env.log10() } else { -120.0 };
-        let over_db = env_db - self.threshold_db;
         let target_gr_db = if over_db > 0.0 {
-            (over_db * effective_slope * hesitation_factor).clamp(0.0, 60.0)
+            (over_db * effective_slope).clamp(0.0, 60.0)
         } else {
             0.0
         };
 
-        // Filtro diretto di self.gain_reduction_db nel dominio dB:
-        // attacco con alpha_atk_fast quando il target sale, rilascio dual-RC altrimenti.
-        // Nota: alpha_* è un coefficiente di ritenzione (grande = lento), quindi la
-        // forma è `target + alpha * (gr - target)`.
+        // Inviluppo di gain reduction a singolo polo diretto su gain_reduction_db:
+        // alpha di ritenzione elevato = attacco/rilascio lento, alpha basso = veloce.
         if target_gr_db > self.gain_reduction_db {
             self.gain_reduction_db =
-                target_gr_db + alpha_atk_fast * (self.gain_reduction_db - target_gr_db);
+                target_gr_db + alpha_atk * (self.gain_reduction_db - target_gr_db);
         } else {
-            let new_val = target_gr_db + alpha_rel_fast * (self.gain_reduction_db - target_gr_db);
-            self.gain_reduction_db = target_gr_db + alpha_rel_slow * (new_val - target_gr_db);
+            self.gain_reduction_db =
+                target_gr_db + alpha_rel * (self.gain_reduction_db - target_gr_db);
         }
         self.gain_reduction_db = sanitize(self.gain_reduction_db);
 
@@ -407,8 +365,9 @@ impl FetCompEngine {
             0.25,
         );
         // Recupera il guadagno perso dall'attenuatore d'ingresso 0.35 (guadagno netto ~1.0).
-        // Recupero ridotto (era 1.15) per non spingere l'uscita oltre il riferimento.
-        let recovered = after_xfmr_out * 1.0;
+        // 1.15 calibrato a 0 VU = -18 dBFS: alzando Input si comprime con decisione
+        // senza mai spingere l'uscita oltre il ceiling di sicurezza (+18 dBFS).
+        let recovered = after_xfmr_out * 1.15;
         let ac_clean = self.ac_coupling.process(recovered, 0);
 
         let all_buttons_makeup = if self.all_buttons { 1.06 } else { 1.0 };
@@ -427,17 +386,6 @@ impl FetCompEngine {
         sanitize(out)
     }
 
-    /// Coefficiente attack derivato da `attack_ms` (10% -> 90%: `tau = attack_s / 2.197`).
-    #[inline]
-    fn attack_alpha_ms(&self) -> f64 {
-        pole_coeff((self.attack_ms * 1e-3) / 2.197, self.sample_rate)
-    }
-
-    /// Coefficiente release derivato da `release_ms` (90% -> 10%: `tau = release_s / 2.197`).
-    #[inline]
-    fn release_alpha_ms(&self) -> f64 {
-        pole_coeff((self.release_ms * 1e-3) / 2.197, self.sample_rate)
-    }
 }
 
 #[cfg(test)]
@@ -858,5 +806,114 @@ mod tests {
             );
             assert!(out.is_finite());
         }
+    }
+
+    /// (a) GR >= 18 dB su burst a -12 dBFS, soglia bassa (-40 dB) e ratio alto (20:1).
+    #[test]
+    fn gr_at_least_18db_on_minus_12_dbfs_burst() {
+        let sr = 48_000.0;
+        let mut engine = FetCompEngine::new(sr);
+        engine.configure(sr).unwrap();
+        engine.set_revision(FetRevision::RevD);
+        engine.set_all_buttons(false);
+        engine.set_input_gain_db(0.0);
+        // Soglia al minimo: -12 dBFS ben sopra soglia -> compressione sostenuta (topologia
+        // feedback: la GR riduce il key, quindi il valore di equilibrio e' inferiore al target nominale).
+        engine.set_threshold_db(-60.0);
+        engine.set_ratio(20.0);
+        engine.set_attack_ms(0.02);
+        engine.set_release_ms(200.0);
+        let amp = 0.251_188_64_f64; // -12 dBFS
+        for _ in 0..5000 {
+            engine.process(amp);
+        }
+        assert!(
+            engine.gain_reduction_db() >= 18.0,
+            "GR burst -12 dBFS: {:.2} dB (atteso >= 18 dB)",
+            engine.gain_reduction_db()
+        );
+    }
+
+    /// (b) Finestra transiente: primi 2 ms. Attack lento (30 ms, clampato a 0.8 ms)
+    /// lascia passare il picco con >= +6 dB rispetto ad attacco rapidissimo (0.02 ms).
+    #[test]
+    fn transient_window_attack_slow_vs_fast_first_2ms() {
+        let sr = 48_000.0;
+        let n = (sr * 0.002) as usize; // 2 ms di impulso
+
+        let engine = |attack_ms: f64| -> FetCompEngine {
+            let mut e = FetCompEngine::new(sr);
+            e.configure(sr).unwrap();
+            e.set_revision(FetRevision::RevD);
+            e.set_all_buttons(false);
+            e.set_input_gain_db(0.0);
+            e.set_threshold_db(-40.0);
+            e.set_ratio(20.0);
+            e.set_attack_ms(attack_ms);
+            e.set_release_ms(1000.0);
+            e
+        };
+
+        let mut peak_slow = 0.0_f64;
+        let mut e_slow = engine(30.0);
+        for _ in 0..n {
+            peak_slow = peak_slow.max(e_slow.process(1.0).abs());
+        }
+
+        let mut peak_fast = 0.0_f64;
+        let mut e_fast = engine(0.02);
+        for _ in 0..n {
+            peak_fast = peak_fast.max(e_fast.process(1.0).abs());
+        }
+
+        let delta_db = 20.0 * (peak_slow / peak_fast.max(1e-12)).log10();
+        assert!(
+            delta_db >= 6.0,
+            "transiente primi 2 ms: slow={peak_slow:.4} fast={peak_fast:.4} delta={delta_db:.2} dB (atteso >= 6 dB)"
+        );
+    }
+
+    /// (c) Risposta a 16 kHz piatta entro ±0.5 dB rispetto a 1 kHz (segnale sotto soglia:
+    /// nessun gain reduction, solo stadi analogici).
+    #[test]
+    fn response_16khz_flat_within_0_5_db() {
+        let sr = 48_000.0;
+        let n = 48_000;
+        let amp = 0.05; // sotto soglia (-20 dB): over_db < 0, GR = 0
+
+        let engine = |threshold_db: f64| -> FetCompEngine {
+            let mut e = FetCompEngine::new(sr);
+            e.configure(sr).unwrap();
+            e.set_revision(FetRevision::RevD);
+            e.set_all_buttons(false);
+            e.set_input_gain_db(0.0);
+            e.set_threshold_db(threshold_db);
+            e.set_ratio(4.0);
+            e.set_attack_ms(0.1);
+            e.set_release_ms(200.0);
+            e
+        };
+
+        let fundamental = |e: &mut FetCompEngine, freq: f64| -> f64 {
+            let (mut re, mut im) = (0.0_f64, 0.0_f64);
+            for i in 0..n {
+                let x = amp * (std::f64::consts::TAU * freq * i as f64 / sr).sin();
+                let y = e.process(x);
+                let a = std::f64::consts::TAU * freq * i as f64 / sr;
+                re += y * a.cos();
+                im -= y * a.sin();
+            }
+            2.0 * (re * re + im * im).sqrt() / n as f64
+        };
+
+        let mut e1k = engine(-20.0);
+        let mut e16k = engine(-20.0);
+        let g1k = fundamental(&mut e1k, 1_000.0) / amp;
+        let g16k = fundamental(&mut e16k, 16_000.0) / amp;
+        let delta_db = 20.0 * (g16k / g1k.max(1e-12)).log10();
+        assert!(
+            delta_db.abs() <= 0.5,
+            "risposta 16 kHz vs 1 kHz: {delta_db:.3} dB (atteso entro ±0.5 dB)"
+        );
     }
 }

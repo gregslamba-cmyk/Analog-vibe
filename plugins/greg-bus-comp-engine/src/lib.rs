@@ -250,10 +250,11 @@ impl BusCompEngine {
             return 0.0;
         }
 
-        // --- Sidechain: rileva l'envelope sul segnale filtrato ---
+        // --- Sidechain: rilevamento istantaneo del picco sul key PRIMA dell'inviluppo
+        // (niente pre-smoothing RMS lento che mangerebbe i transienti prima dell'attacco). ---
         let key = self.sidechain.process_key(driven, external_key, use_external);
-        let level = key.abs().max(1.0e-12);
-        let level_db = 20.0 * level.log10() + self.params.detector_offset_db;
+        let level = key.abs();
+        let level_db = 20.0 * level.max(1.0e-12).log10() + self.params.detector_offset_db;
 
         // --- Calcolo gain reduction target (soft knee) ---
         let over_db = level_db - self.params.threshold_db;
@@ -415,6 +416,125 @@ mod tests {
             "Auto Release GR ({}) deve decadere almeno quanto Fixed ({})",
             gr_auto_after,
             gr_fixed_after
+        );
+    }
+
+    /// (a) GR >= 18 dB su burst a -12 dBFS, soglia minima (-60 dB) e ratio 100:1.
+    #[test]
+    fn gr_at_least_18db_on_minus_12_dbfs_burst() {
+        let mut engine = BusCompEngine::new(48_000.0);
+        engine.set_params(BusCompEngineParams {
+            threshold_db: -60.0,
+            ratio: 100.0,
+            attack_ms: 0.01,
+            release_ms: 200.0,
+            auto_release: false,
+            makeup_db: 0.0,
+            knee_db: 0.01,
+            detector_offset_db: 0.0,
+            reduction_scale: 1.0,
+            sidechain_hpf_hz: 0.0,
+        });
+        engine.configure_sidechain(false, FilterType::HighPass, 30.0, 0.707, 0.0).unwrap();
+        let amp = 0.251_188_64_f64; // -12 dBFS
+        for _ in 0..5000 {
+            engine.process(amp, None, false);
+        }
+        assert!(
+            engine.gain_reduction_db() >= 18.0,
+            "GR burst -12 dBFS: {:.2} dB (atteso >= 18 dB)",
+            engine.gain_reduction_db()
+        );
+    }
+
+    /// (b) Finestra transiente: primi 2 ms. Attack 30 ms vs 0.1 ms, delta >= 6 dB sul picco.
+    #[test]
+    fn transient_window_attack_30ms_vs_01ms_first_2ms() {
+        let sr = 48_000.0;
+        let n = (sr * 0.002) as usize;
+
+        let make = |attack_ms: f64| -> BusCompEngine {
+            let mut e = BusCompEngine::new(sr);
+            e.set_params(BusCompEngineParams {
+                threshold_db: -40.0,
+                ratio: 100.0,
+                attack_ms,
+                release_ms: 1000.0,
+                auto_release: false,
+                makeup_db: 0.0,
+                knee_db: 0.0,
+                detector_offset_db: 0.0,
+                reduction_scale: 1.0,
+                sidechain_hpf_hz: 0.0,
+            });
+            e.configure_sidechain(false, FilterType::HighPass, 30.0, 0.707, 0.0).unwrap();
+            e
+        };
+
+        let mut peak_slow = 0.0_f64;
+        let mut e_slow = make(30.0);
+        for _ in 0..n {
+            peak_slow = peak_slow.max(e_slow.process(1.0, None, false).abs());
+        }
+
+        let mut peak_fast = 0.0_f64;
+        let mut e_fast = make(0.1);
+        for _ in 0..n {
+            peak_fast = peak_fast.max(e_fast.process(1.0, None, false).abs());
+        }
+
+        let delta_db = 20.0 * (peak_slow / peak_fast.max(1e-12)).log10();
+        assert!(
+            delta_db >= 6.0,
+            "transiente primi 2 ms: slow={peak_slow:.4} fast={peak_fast:.4} delta={delta_db:.2} dB (atteso >= 6 dB)"
+        );
+    }
+
+    /// (c) Risposta a 16 kHz piatta entro ±0.5 dB rispetto a 1 kHz (sotto soglia: GR = 0).
+    #[test]
+    fn response_16khz_flat_within_0_5_db() {
+        let sr = 48_000.0;
+        let n = 48_000;
+        let amp = 0.05;
+
+        let engine = |threshold_db: f64| -> BusCompEngine {
+            let mut e = BusCompEngine::new(sr);
+            e.set_params(BusCompEngineParams {
+                threshold_db,
+                ratio: 4.0,
+                attack_ms: 1.0,
+                release_ms: 100.0,
+                auto_release: false,
+                makeup_db: 0.0,
+                knee_db: 0.0,
+                detector_offset_db: 0.0,
+                reduction_scale: 1.0,
+                sidechain_hpf_hz: 0.0,
+            });
+            e.configure_sidechain(false, FilterType::HighPass, 30.0, 0.707, 0.0).unwrap();
+            e
+        };
+
+        let fundamental = |e: &mut BusCompEngine, freq: f64| -> f64 {
+            let (mut re, mut im) = (0.0_f64, 0.0_f64);
+            for i in 0..n {
+                let x = amp * (std::f64::consts::TAU * freq * i as f64 / sr).sin();
+                let y = e.process(x, None, false);
+                let a = std::f64::consts::TAU * freq * i as f64 / sr;
+                re += y * a.cos();
+                im -= y * a.sin();
+            }
+            2.0 * (re * re + im * im).sqrt() / n as f64
+        };
+
+        let mut e1k = engine(-20.0);
+        let mut e16k = engine(-20.0);
+        let g1k = fundamental(&mut e1k, 1_000.0) / amp;
+        let g16k = fundamental(&mut e16k, 16_000.0) / amp;
+        let delta_db = 20.0 * (g16k / g1k.max(1e-12)).log10();
+        assert!(
+            delta_db.abs() <= 0.5,
+            "risposta 16 kHz vs 1 kHz: {delta_db:.3} dB (atteso entro ±0.5 dB)"
         );
     }
 }

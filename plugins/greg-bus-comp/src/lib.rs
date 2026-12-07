@@ -411,7 +411,8 @@ impl Plugin for GregBusComp {
         let knee_db = 6.0; // default soft knee width
         let auto_release = false; // no auto release param in wrapper
         let sidechain_hpf_hz = self.sidechain_settings().frequency as f64;
-        let detector_offset_db = 0.0;
+        // 0 VU = -18 dBFS reference.
+        let detector_offset_db = 18.0;
         let reduction_scale = 1.0;
 
         // Configura ciascun motore mono per i canali attivi
@@ -631,7 +632,8 @@ impl Plugin for GregBusComp {
             let makeup_db = self.params.makeup.value() as f64;
             let reduction_scale = 1.0;
             let sidechain_hpf_hz = sc_hpf_hz_proc;
-            let detector_offset_db = 0.0;
+            // 0 VU = -18 dBFS reference.
+            let detector_offset_db = 18.0;
             engine.set_params(BusCompEngineParams {
                 threshold_db,
                 ratio,
