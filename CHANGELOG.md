@@ -24,6 +24,8 @@
 | 2026-12-10 | GRAPH-SIDECHAIN-LINK-01 | ✅ COMPLETATO |
 | 2026-12-11 | ZERO-BRAND-DEDUP-01 | ✅ COMPLETATO |
 | 2026-12-13 | GUI-HARDWARE-PANEL-LAYOUT-FINAL (remaining plugins) | ✅ COMPLETATO |
+| 2026-12-13 | COMPRESSOR-PARAMS-WIRING-01 (Threshold/Ratio/Attack/Release/Knee/Peak Reduction wiring + single-pole attack + HF damping on FET engine) | ✅ COMPLETATO |
+| 2026-12-13 | GUI-PHOTOREAL-POLISH-15 (2.5D knob draw, dark hardware topbar, TubeGlowWindow, Washi theme) | ✅ COMPLETATO |
 
 ---
 
