@@ -717,3 +717,23 @@ Obiettivo: Implementare i primi 3 nuovi moduli seguendo l'architettura MonoEngin
 task +ADV-PANEL-STANDARD-01 — Standardizzare cassetto +ADV su tutti i plugin [✅ COMPLETATO — Cline]
   File target: crates/greg_gui_core/src/lib.rs, plugins/greg-plugtec/src/lib.rs, plugins/greg_tape/src/lib.rs, plugins/greg-surgical-eq/src/lib.rs, plugins/greg-class-a-preamp/src/lib.rs, plugins/greg_bay/src/lib.rs, plugins/greg_multiband_rack/src/lib.rs, plugins/greg-a2a/src/lib.rs, plugins/greg-a3a/src/lib.rs, plugins/greg-bus-comp/src/lib.rs, plugins/greg_fet_comp/src/lib.rs, plugins/greg-73-eq/src/lib.rs, plugins/greg-73-gain/src/lib.rs, plugins/greg_vca_bus_comp/src/lib.rs, STATE.md, TODO.md, CHANGELOG.md
   Verifica: cargo check --offline -j 3 --workspace PASS; cargo clippy --offline -j 3 -p greg_gui_core --all-targets -- -D warnings → 0 warning.
+
+[COMPRESSOR-MATH-AND-HF-RESCUE-01] [PENDING — MASSIMA PRIORITÀ / DEFINITIVO] — Taratura Matematica Threshold/Attack/Release + Ripristino Alte Frequenze su TUTTI i Compressori (`2500`, `4000G`, `1176`, `160`, `165`, `1073 Comp`, `2A`, `3A`, `670`)
+Obiettivo: Chiudere definitivamente ogni problema su Threshold, finestra progressiva Attack (transiente -> corpo) e taglio delle alte frequenze (`#![forbid(unsafe_code)]`, `f64`, zero alloc in `process()`, silenzio `0.0 -> 0.0`, `-j 3`):
+
+1. **Calibrazione Unità `attack_ms`, `release_ms` e `detector_offset_db` (`Threshold` reale a 0 VU = -18 dBFS):**
+   - `plugins/greg_vca_bus_comp/src/lib.rs` (`2500`): `self.params.attack.value()` è GIÀ in `ms` (`0.03..30.0 ms`): rimuovere `* 1000.0` (altrimenti diventa 10 secondi!). Impostare `detector_offset_db: 22.0` (`+4 dBu = -18 dBFS`), così `Threshold` `-20..+10 dBu` comprime fino a `30 dB` reali!
+   - `plugins/greg-bus-comp/src/lib.rs` (`4000G`): `attack` è in secondi (`0.0001..0.1 s` -> `attack_ms = attack * 1000.0`), `release` è in secondi (`release_ms = release * 1000.0`). Impostare `detector_offset_db: 18.0` (`0 VU = -18 dBFS`) e `threshold` `-40..0 dB`.
+   - `plugins/greg-fet-comp-engine/src/lib.rs` (`1176`): `threshold_db: -26.0`, recupero uscita calibrato (`recovered = after_xfmr_out * 1.15`) affinché alzando `Input` comprima con decisione senza mai superare `+18 dBFS` (niente auto-mute Reaper).
+
+2. **Finestra Progressiva dell'Attacco (`transiente -> corpo`) su TUTTI gli Engine:**
+   - `plugins/greg-160-comp-engine/src/lib.rs` (`160/165`): sostituire `self.gain_reduction_db = target_reduction` (attacco hardcoded `0 ms`!) e `0.001` (rilascio hardcoded!) con inviluppo logaritmico reale:
+     `a_atk = (-1.0 / ((self.attack_ms.max(0.05) * 1e-3) * self.sample_rate)).exp()`
+     `a_rel = (-1.0 / ((self.release_ms.max(5.0) * 1e-3) * self.sample_rate)).exp()`
+   - `plugins/greg-fet-comp-engine/src/lib.rs` (`1176`): eliminare il triplo filtraggio a cascata sull'attacco (`env = fb_key.abs()`, `alpha_atk = pole_coeff(self.attack_ms * 1e-3, self.sample_rate)` diretto su `gain_reduction_db` senza `/ 2.197`).
+   - `plugins/greg-bus-comp-engine/src/lib.rs` (`2500/4000G`): rilevare `level = key.abs()` istantaneo prima dell'inviluppo `self.envelope.next(scaled_reduction)` (evitando pre-smoothing RMS lento che mangia i transienti prima dell'attacco).
+
+3. **Ripristino Alte Frequenze (Eliminazione Taglio HF su Tutti gli Engine):**
+   - Cercare in `core-dsp/src/core_dsp_modules/` (`nonlinear_stages.rs`, `transformers.rs`, `discrete_models.rs`) e in `plugins/*-comp-engine/src/lib.rs` ogni filtro passa-basso fisso (`MillerRollOff`, `OnePoleLowPass`, `hf_rolloff`, `lpf`) inserito sul percorso audio principale dei compressori: alzare la frequenza di taglio minima a **`>= 28_000.0 Hz`** (o bypassare il roll-off parassita) affinché la risposta in frequenza fino a `20 kHz` resti completamente aperta, ariosa e brillante (delta a `16 kHz` entro `±0.3 dB` quando non in saturazione estrema).
+
+Criteri di verifica: Test unitari su `2500`, `4000G`, `1176`, `160/165` che misurano: (a) almeno `18 dB` di GR su burst a `-12 dBFS` con Threshold al minimo e Ratio alta; (b) picco transiente dei primi `2 ms` più alto almeno di `6 dB` con `Attack = 30 ms` rispetto a `Attack = 0.1 ms`; (c) risposta a `16 kHz` piatta entro `±0.5 dB` rispetto a `1 kHz`.
