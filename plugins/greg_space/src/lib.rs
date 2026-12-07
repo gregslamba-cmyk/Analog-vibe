@@ -347,19 +347,19 @@ impl Plugin for GregSpace {
                 EnumSwitch::new(cx, EditorData::params, |p| &p.algorithm);
             })),
             greg_gui_core::ParamDef::knob("Decay Time", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.decay_time, KnobSize::Large);
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.decay_time, KnobSize::Large, KnobStyle::ZenMinimalRing);
             })),
             greg_gui_core::ParamDef::knob("Room Size", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.room_size, KnobSize::Large);
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.room_size, KnobSize::Large, KnobStyle::ZenMinimalRing);
             })),
             greg_gui_core::ParamDef::knob("Pre-Delay", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.pre_delay_ms, KnobSize::Large);
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.pre_delay_ms, KnobSize::Large, KnobStyle::ZenMinimalRing);
             })),
             greg_gui_core::ParamDef::knob("Early/Late Mix", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.early_late_mix, KnobSize::Medium);
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.early_late_mix, KnobSize::Medium, KnobStyle::ZenMinimalRing);
             })),
             greg_gui_core::ParamDef::knob("Dry/Wet", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.dry_wet, KnobSize::Medium);
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.dry_wet, KnobSize::Medium, KnobStyle::ZenMinimalRing);
             })),
             greg_gui_core::ParamDef::toggle("Bypass", Box::new(|cx| {
                 ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
@@ -373,29 +373,29 @@ impl Plugin for GregSpace {
             move |cx| {
                 VStack::new(cx, |cx| {
                     adv_label(cx, "HF Damping");
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.hf_damping, KnobSize::Medium);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.hf_damping, KnobSize::Medium, KnobStyle::ZenMinimalRing);
                     adv_label(cx, "Spatial Width");
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.spatial_width, KnobSize::Medium);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.spatial_width, KnobSize::Medium, KnobStyle::ZenMinimalRing);
                     adv_label(cx, "Low Cut");
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.low_cut, KnobSize::Medium);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.low_cut, KnobSize::Medium, KnobStyle::ZenMinimalRing);
                     adv_label(cx, "High Cut");
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.high_cut, KnobSize::Medium);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.high_cut, KnobSize::Medium, KnobStyle::ZenMinimalRing);
                     adv_label(cx, "Early Density");
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.early_density, KnobSize::Small);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.early_density, KnobSize::Small, KnobStyle::ZenMinimalRing);
                     adv_label(cx, "Early Spread");
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.early_spread, KnobSize::Small);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.early_spread, KnobSize::Small, KnobStyle::ZenMinimalRing);
                     adv_label(cx, "Tail Density");
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.tail_density, KnobSize::Small);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.tail_density, KnobSize::Small, KnobStyle::ZenMinimalRing);
                     adv_label(cx, "Tail Diffusion");
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.tail_diffusion, KnobSize::Small);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.tail_diffusion, KnobSize::Small, KnobStyle::ZenMinimalRing);
                     adv_label(cx, "Low Decay Mult");
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.low_decay_mult, KnobSize::Small);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.low_decay_mult, KnobSize::Small, KnobStyle::ZenMinimalRing);
                     adv_label(cx, "Modulation Rate");
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.modulation_rate, KnobSize::Small);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.modulation_rate, KnobSize::Small, KnobStyle::ZenMinimalRing);
                     adv_label(cx, "Modulation Depth");
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.modulation_depth, KnobSize::Small);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.modulation_depth, KnobSize::Small, KnobStyle::ZenMinimalRing);
                     adv_label(cx, "Output Trim");
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.output_trim, KnobSize::Small);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.output_trim, KnobSize::Small, KnobStyle::ZenMinimalRing);
                     adv_label(cx, "Freeze Tail");
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.freeze_tail);
                     adv_label(cx, "Invert Left Polarity");
@@ -442,6 +442,14 @@ impl Plugin for GregSpace {
         let invert_left = self.params.invert_left.value();
         self.freeze_tail = self.params.freeze_tail.value();
 
+        // Leggi parametri dinamici in tempo reale.
+        let _modulation_rate = self.params.modulation_rate.value() as f64;
+        let _modulation_depth = self.params.modulation_depth.value() as f64;
+        let _low_cut = self.params.low_cut.value() as f64;
+        let _high_cut = self.params.high_cut.value() as f64;
+        let output_trim_db = self.params.output_trim.value() as f64;
+        let output_trim = 10.0_f64.powf(output_trim_db / 20.0);
+
         // Numero di canali uscita attivi: solo i canali entro i limiti MAX_AUDIO_CHANNELS.
         let out_channels = buffer.channels();
         // Su layout `1 -> N` (Mono->Stereo/5.1/7.1) il primo canale è il segnale mono sorgente.
@@ -483,7 +491,7 @@ impl Plugin for GregSpace {
                         ((wet_l + wet_r) * 0.5) as f32
                     };
 
-                    let mut mix = (1.0 - dry_wet) * dry + dry_wet * wet;
+                    let mut mix = (1.0 - dry_wet) * dry + dry_wet * (wet * output_trim as f32);
                     if self.freeze_tail {
                         mix = dry;
                     }

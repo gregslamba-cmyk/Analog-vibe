@@ -240,17 +240,9 @@ impl PlugtecEngine {
 
         let mut low_path = x;
         if low_boost_on {
-            let sr = self.sample_rate.max(1.0);
-            if let Some(f) = self.params.low_boost_freq.freq() && f > 0.0 && f < sr * 0.49 {
-                self.low_boost.configure(sr, FilterType::LowShelf, f, 1.4, self.params.low_boost_gain, 0.5);
-            }
             low_path = self.low_boost.process(x);
         }
         if low_atten_on {
-            let sr = self.sample_rate.max(1.0);
-            if let Some(f) = self.params.low_atten_freq.freq() && f > 0.0 && f < sr * 0.49 {
-                self.low_atten.configure(sr, FilterType::LowShelf, f, 1.4, self.params.low_atten_gain, 0.5);
-            }
             low_path = self.low_atten.process(low_path);
         }
 
@@ -259,17 +251,9 @@ impl PlugtecEngine {
 
         let mut high_path = x;
         if high_p_on {
-            let sr = self.sample_rate.max(1.0);
-            if let Some(f) = self.params.high_peak_freq.freq() && f > 0.0 && f < sr * 0.49 {
-                self.high_peak.configure(sr, FilterType::Bell, f, 1.0, self.params.high_peak_gain, 0.4);
-            }
             high_path = self.high_peak.process(x);
         }
         if high_a_on {
-            let sr = self.sample_rate.max(1.0);
-            if let Some(f) = self.params.high_atten_freq.freq() && f > 0.0 && f < sr * 0.49 {
-                self.high_atten.configure(sr, FilterType::HighShelf, f, 1.0, self.params.high_atten_gain, 0.4);
-            }
             high_path = self.high_atten.process(high_path);
         }
 

@@ -484,31 +484,31 @@ impl Plugin for GregPultec {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.low_boost_freq);
                 })),
                 greg_gui_core::ParamDef::knob("Low Boost Gain", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.low_boost_gain, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.low_boost_gain, KnobSize::Large, KnobStyle::ClassicChickenHead);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Low Atten Freq", Box::new(|cx| {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.low_atten_freq);
                 })),
                 greg_gui_core::ParamDef::knob("Low Atten Gain", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.low_atten_gain, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.low_atten_gain, KnobSize::Large, KnobStyle::ClassicChickenHead);
                 })),
                 greg_gui_core::ParamDef::enum_switch("High Peak Freq", Box::new(|cx| {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.high_peak_freq);
                 })),
                 greg_gui_core::ParamDef::knob("High Peak Gain", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.high_peak_gain, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.high_peak_gain, KnobSize::Large, KnobStyle::ClassicChickenHead);
                 })),
                 greg_gui_core::ParamDef::enum_switch("High Atten Freq", Box::new(|cx| {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.high_atten_freq);
                 })),
                 greg_gui_core::ParamDef::knob("High Atten Gain", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.high_atten_gain, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.high_atten_gain, KnobSize::Large, KnobStyle::ClassicChickenHead);
                 })),
                 greg_gui_core::ParamDef::knob("Output Gain", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.output_gain, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.output_gain, KnobSize::Large, KnobStyle::ClassicChickenHead);
                 })),
                 greg_gui_core::ParamDef::knob("Analog Drift", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Large, KnobStyle::ClassicChickenHead);
                 })),
                 greg_gui_core::ParamDef::toggle("Stereo Link", Box::new(|cx| {
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.link);

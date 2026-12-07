@@ -431,20 +431,18 @@ impl Plugin for GregBusComp {
             };
             // Imposta parametri e configura sidechain HPF
             engine.set_params(params);
-            if let Err(e) = engine.configure(sr) {
-                eprintln!("BusCompEngine configure failed: {:?}", e);
+            if let Err(_e) = engine.configure(sr) {
                 engines_initialized = false;
                 break;
             }
             // Configura sidechain HPF (sempre abilitato in questo wrapper)
-            if let Err(e) = engine.configure_sidechain(
+            if let Err(_e) = engine.configure_sidechain(
                 true,
                 FilterType::HighPass,
                 sidechain_hpf_hz.min(sr * 0.49),
                 0.707,
                 0.0,
             ) {
-                eprintln!("BusCompEngine sidechain configure failed: {:?}", e);
                 engines_initialized = false;
                 break;
             }
@@ -520,7 +518,7 @@ impl Plugin for GregBusComp {
                         // Threshold grande
                         VStack::new(cx, move |cx| {
                             Label::new(cx, "THRESHOLD").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new(cx, EditorData::params, |p| &p.threshold, KnobSize::Large);
+                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.threshold, KnobSize::Large, KnobStyle::ModernRingArc);
                         }).width(Pixels(115.0)).child_space(Pixels(3.0));
                         // Ratio
                         VStack::new(cx, move |cx| {
@@ -530,17 +528,17 @@ impl Plugin for GregBusComp {
                         // Attack
                         VStack::new(cx, move |cx| {
                             Label::new(cx, "ATTACK").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new(cx, EditorData::params, |p| &p.attack, KnobSize::Medium);
+                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.attack, KnobSize::Medium, KnobStyle::ModernRingArc);
                         }).width(Pixels(115.0)).child_space(Pixels(3.0));
                         // Release
                         VStack::new(cx, move |cx| {
                             Label::new(cx, "RELEASE").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new(cx, EditorData::params, |p| &p.release, KnobSize::Medium);
+                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.release, KnobSize::Medium, KnobStyle::ModernRingArc);
                         }).width(Pixels(115.0)).child_space(Pixels(3.0));
                         // Makeup
                         VStack::new(cx, move |cx| {
                             Label::new(cx, "MAKEUP").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new(cx, EditorData::params, |p| &p.makeup, KnobSize::Large);
+                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.makeup, KnobSize::Large, KnobStyle::ModernRingArc);
                         }).width(Pixels(115.0)).child_space(Pixels(3.0));
                         // AnalogVuMeter centrale
                         AnalogVuMeter { telemetry: tel_main.clone(), is_output: false }.build(cx, |_| {}).width(Pixels(100.0)).height(Stretch(1.0));
@@ -557,10 +555,10 @@ impl Plugin for GregBusComp {
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter_enabled).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_listen).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.vca_drive, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Large, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.vca_drive, KnobSize::Medium, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.dynamics.channel_mode).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.dynamics.channel_setup).width(Pixels(115.0)).height(Pixels(24.0));
@@ -626,6 +624,32 @@ impl Plugin for GregBusComp {
         let invert_r = self.params.invert_right.value();
 
         let factor = OversamplingFactor::from(oversampling);
+// Aggiorna i parametri del motore per ogni canale prima del processing.
+        let sc_hpf_hz_proc = self.sidechain_settings().frequency as f64;
+        for engine in self.engines.iter_mut().take(plugin_support::MAX_AUDIO_CHANNELS) {
+            let attack_ms = self.params.attack.value() as f64 * 1000.0;
+            let release_ms = self.params.release.value() as f64 * 1000.0;
+            let ratio = f32::from(self.params.ratio.value()) as f64;
+            let threshold_db = self.params.threshold.value() as f64;
+            let knee_db = 6.0;
+            let makeup_db = self.params.makeup.value() as f64;
+            let reduction_scale = 1.0;
+            let sidechain_hpf_hz = sc_hpf_hz_proc;
+            let detector_offset_db = 0.0;
+            engine.set_params(BusCompEngineParams {
+                threshold_db,
+                ratio,
+                attack_ms,
+                release_ms,
+                auto_release: false,
+                makeup_db,
+                knee_db,
+                detector_offset_db,
+                reduction_scale,
+                sidechain_hpf_hz,
+            });
+        }
+
         let use_external = external;
         let external_sidechain = aux
             .inputs

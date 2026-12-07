@@ -252,10 +252,10 @@ impl Plugin for GregNlMixer {
     let params_main = self.params.clone();
     let param_defs: &'static [ParamDef] = greg_gui_core::greg_static_params!(vec![
         ParamDef::knob("Master Drive", Box::new(|cx| {
-            RotaryKnob::new(cx, EditorData::params, |p| &p.master_drive_db, KnobSize::Large);
+            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.master_drive_db, KnobSize::Large, KnobStyle::FlutedConsole);
         })),
         ParamDef::knob("Mix", Box::new(|cx| {
-            RotaryKnob::new(cx, EditorData::params, |p| &p.mix, KnobSize::Large);
+            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.mix, KnobSize::Large, KnobStyle::FlutedConsole);
         })),
         ParamDef::toggle("Bypass", Box::new(|cx| {
             ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
@@ -271,12 +271,12 @@ impl Plugin for GregNlMixer {
                     .font_size(10.0)
                     .color(Color::rgb(210, 215, 225))
                     .hoverable(false);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.psu_sag_amount, KnobSize::Medium);
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.psu_sag_amount, KnobSize::Medium, KnobStyle::FlutedConsole);
                 Label::new(cx, "Crosstalk")
                     .font_size(10.0)
                     .color(Color::rgb(210, 215, 225))
                     .hoverable(false);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.crosstalk_db, KnobSize::Medium);
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.crosstalk_db, KnobSize::Medium, KnobStyle::FlutedConsole);
                 Label::new(cx, "Oversampling")
                     .font_size(10.0)
                     .color(Color::rgb(210, 215, 225))
@@ -314,7 +314,9 @@ impl Plugin for GregNlMixer {
         let invert_left = self.params.invert_left.value();
         let mix = self.params.mix.value() as f64;
         let master_drive = 10.0_f64.powf((self.params.master_drive_db.value() / 20.0).into()).max(0.001);
-        let _crosstalk_db = self.params.crosstalk_db.value() as f64;
+        let psu_sag_amount = self.params.psu_sag_amount.value() as f64;
+        let crosstalk_db = self.params.crosstalk_db.value() as f64;
+        let crosstalk_coupling = 10.0_f64.powf(crosstalk_db / 20.0).clamp(0.0, 0.1);
         let ch_fader_db: [f64; MAX_CHANNELS] = std::array::from_fn(|i| self.channels[i].fader_db);
         let _ch_pan: [f64; MAX_CHANNELS] = std::array::from_fn(|i| self.channels[i].pan);
         let ch_enabled: [bool; MAX_CHANNELS] = std::array::from_fn(|i| self.channels[i].enabled);
@@ -376,6 +378,17 @@ impl Plugin for GregNlMixer {
                     left_out = color_buf[0];
                     right_out = color_buf[1];
                 }
+                // Apply PSU sag: heavier signal causes slight gain reduction on master bus.
+                let total_level = (left_out.abs() + right_out.abs()) * 0.5;
+                let sag_gain = 1.0 - psu_sag_amount * total_level * 0.3;
+                let sag_gain = sag_gain.clamp(0.5, 1.0);
+                left_out *= sag_gain;
+                right_out *= sag_gain;
+                // Apply inter-channel crosstalk (adjacent channel bleeding).
+                let crosstalk_l = left_out + right_out * crosstalk_coupling;
+                let crosstalk_r = right_out + left_out * crosstalk_coupling;
+                left_out = crosstalk_l;
+                right_out = crosstalk_r;
                 // Apply master bus drive saturation through oversampler + latency-compensated dry path.
                 let dry_l = self.dry_delays[0].process(xl);
                 let dry_r = self.dry_delays[1].process(ri as f32);

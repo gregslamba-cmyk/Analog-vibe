@@ -469,12 +469,12 @@ impl Plugin for GregA3a {
                         // Gain (grande, a sinistra)
                         VStack::new(cx, move |cx| {
                             Label::new(cx, "GAIN").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new(cx, EditorData::params, |p| &p.gain, KnobSize::Large);
+                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.gain, KnobSize::Large, KnobStyle::BakeliteSkirted);
                         }).width(Pixels(120.0)).child_space(Pixels(4.0));
                         // Peak Reduction (grande)
                         VStack::new(cx, move |cx| {
                             Label::new(cx, "PEAK REDUCTION").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new(cx, EditorData::params, |p| &p.peak_reduction, KnobSize::Large);
+                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.peak_reduction, KnobSize::Large, KnobStyle::BakeliteSkirted);
                         }).width(Pixels(120.0)).child_space(Pixels(4.0));
                         // Mode lever (Compress/Limit)
                         VStack::new(cx, move |cx| {
@@ -492,7 +492,7 @@ impl Plugin for GregA3a {
             move |cx| {
                 VStack::new(cx, |cx| {
                     Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.output_drive, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.output_drive, KnobSize::Medium, KnobStyle::BakeliteSkirted).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left).width(Pixels(115.0)).height(Pixels(24.0));
@@ -501,9 +501,9 @@ impl Plugin for GregA3a {
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter_enabled).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_listen).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Large, KnobStyle::BakeliteSkirted).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small, KnobStyle::BakeliteSkirted).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small, KnobStyle::BakeliteSkirted).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.dynamics.channel_mode).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.dynamics.channel_setup).width(Pixels(115.0)).height(Pixels(24.0));
                 }).child_space(Pixels(10.0));

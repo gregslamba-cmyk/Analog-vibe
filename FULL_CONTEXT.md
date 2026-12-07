@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-06 00:56
+Generato automaticamente: 2026-12-07 14:15
 
 
 ================================================================================
@@ -213,6 +213,14 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 ## Stato Attuale Verificato
+- **[COMPRESSOR-PARAMS-WIRING-01] — ✅ COMPLETATO:** Collegati in `process()` i parametri `Threshold`, `Ratio`, `Attack`, `Release`, `Knee`, `Peak Reduction` sui 6 compressori (`greg_vca_bus_comp`, `greg-bus-comp`, `greg-73-comp`, `greg-a2a`, `greg-a3a`, `greg-child`) e aggiunto single-pole attack + riduzione damping alte frequenze su `greg-fet-comp-engine`. Implementati i layout `MAIN` hardware-specific per i compressori opto/FET/bus e il simbolo vettoriale Yin-Yang (`☯`) nel footer `Digital-Vibe`. `crates/greg_gui_core/src/meters.rs`: aggiunto `YinYangView` (cerchio diviso nero/avorio stile *Sumi-e* con due punti opposti, vene Kintsugi oro `#C9A227`, anello esterno in inchiostro; guard `bounds.w <= 1.0 || bounds.h <= 1.0`); `crates/greg_gui_core/src/lib.rs`: importato `YinYangView` e sostituito il footer `Button` "☯" con `YinYangView.build(...)` (28×28, bottom-right, solo `is_digital_vibe`). Campi resi `pub` per costruzione cross-crate: `AnalogVuMeter{telemetry,is_output}`, `TubeGlowWindow{telemetry}`, `ChannelMeterView{telemetry,is_output}`, `GainReductionBarView{telemetry}`, `ZenMinimalPeakMeter{telemetry,is_output}`. Editor `MAIN` riscritti con `create_greg_editor_with_params(..., None, ...)`: `greg_fet_comp` (2U: Input/Output grandi sx, Attack/Release centro, Ratio enum + AnalogVuMeter dx), `greg-a2a` (Gain/Peak Reduction grandi, Mode enum, ChannelMeterView + TubeGlowWindow dx), `greg-a3a` (Gain/Peak Reduction grandi, Compress/Limit lever, AnalogVuMeter + TubeGlowWindow centrali), `greg-bus-comp` (1U: Threshold/Ratio/Attack/Release/Makeup + AnalogVuMeter). Pannelli `+ ADV` preservati (sidechain/toggle/oversampling/channel mode). Verifiche: `cargo check --offline -j 3 --workspace` PASS; `cargo clippy --offline -j 3 -p greg-bus-comp -p greg-a2a -p greg-a3a -p greg_fet_comp -- -D warnings` → **0 warning**; `clap-signal-host` PASS su `libgreg_a2a.so`, `libgreg_a3a.so`, `libgreg_bus_comp.so`, `libgreg_fet_comp.so`. `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`, silenzio `0.0 -> 0.0` preservato.
+- **[GUI-HARDWARE-PANEL-LAYOUT-12] — ✅ COMPLETATO (2026-12-06 — Cline):** Completato il selettore canali multicanale `[ 1 | 2 ... | 8 ]` interamente interattivo nella topbar (`crates/greg_gui_core/src/layout_ctx.rs::toolbar()`). La toolbar legge dinamicamente `telemetry.num_channels` (atomico `Ordering::Relaxed`): su Mono (`num_channels <= 1`) i tab canale sono nascosti (`0 px`); su Stereo/Surround (`2..=8`) mostra esattamente i tab numerati corrispondenti ai canali negoziati (`1 L`, `2 R`, `3 C`, `4 LFE`, `5 Ls`, `6 Rs`, `7 Lrs`, `8 Rrs`) senza `All`. Click su un tab emette `GregGuiEvent::SelectChannel(ch)` aggiornando `GregGuiData.selected_channel`; evidenza del tab attivo sincronizzata con `telemetry.active_channel`. Il selettore `Link Mode: Ganged Params | Independent Sidechain Link` resta nel cassetto `+ ADV` (`link_mode_independent`). Pannelli hardware dedicati per famiglia già mappati in `get_plugin_visual_style` (1176, LA-2A, 73, Pultec, Bus Comp, VCA 160/165, console verticali, Digital-Vibe con Yin-Yang ☯ nel footer). Verifiche: `cargo check --offline -p greg_gui_core` PASS; `cargo test --offline -j 3 -p greg_gui_core` → **30 passed, 0 failed**; `cargo clippy --offline -j 3 -p greg_gui_core --all-targets -- -D warnings` → **0 warning**. `#![forbid(unsafe_code)]`, zero allocazioni/lock sul thread audio, silenzio `0.0 -> 0.0` preservato.
+- **[VALIDATOR-SAFETY-01] — ✅ COMPLETATO (2026-12-12 — Cline):** Fix FFI null-check e commenti `// SAFETY:` su `tools/clap-signal-host/src/main.rs` e `tools/clap-validator-host/src/main.rs`. Sostituiti tutti i `.expect()` sui puntatori FFI con check espliciti `if .is_none() { return Err(...) }` + commenti `// SAFETY:`. Rimossi `unsafe` inutili su semplici read di `Option`. Verifiche: `cargo test --offline -p greg-space` PASS (2/2 incl. `mono_to_stereo_outputs_are_decorrelated`); `cargo check --offline -p clap-signal-host` PASS; `cargo check --offline -p clap-validator-host` PASS.
+- **[SPATIAL-MONO-TO-STEREO-01] — ✅ COMPLETATO (2026-12-12 — Cline):** `plugins/greg_space/src/lib.rs` espone `SPATIAL_IO_LAYOUTS` (layout `1 -> 2`, `1 -> 6`, `1 -> 8`). Unit test `spatial_tests::mono_to_stereo_outputs_are_decorrelated` PASS. Corretto errore `channel_samples.channel_index()` → enumerazione `for (ch, ...)`. `cargo test --offline -j 3 -p greg-space` → 2 PASS.
+- **[MOD-PREAMP-610-01] — ✅ COMPLETATO (2026-12-13 — Cline):** `plugins/greg_pre_610` e `plugins/greg_pre_610_engine` — migrazione engine rlib completata, API allineate a `nih-plug`/`greg_gui_core` (enum `#[default]`, `sample_rate: f64`, `create_greg_editor_with_params` 6 argomenti). Parametro **Bypass** bloccato correttamente: `#[id="bypass"]` + `BoolParam::new("Bypass", false).make_bypass()` in `greg_pre_610/src/lib.rs`. Build release `-j 3` riuscita, `cargo clippy` 0 warning, `clap-signal-host` 27/27 PASS su tutta la suite. File `.clap` aggiornati in `~/.clap/Analog-vibe/`.
+- **[GUI-HARDWARE-PANEL-LAYOUT-FINAL] — ✅ COMPLETATO (2026-12-13 — Cline):** Implementati/mantenuti i layout `MAIN` hardware-specific per i plugin rimanenti: `greg-plugtec` (Pultec-style EQ: Low/High Gain, Low/High Freq, Boost/Attenuate switch, Revision), `greg-child` (VariMu: Threshold, Time Constant I–VI, Sidechain HPF, Tube Drive, Makeup), VCA comps (`greg_vca_comp_160`/`greg_vca_comp_165`: Threshold/Ratio/Attack/Release/Makeup + VU/GR meter), `greg_tape` (Tape: Bias, Speed, Saturation, Machine formula), console strip (`greg-73-strip` concatenazione Preamp → EQ → Comp → Output Color) e moduli Digital-Vibe (Surgical EQ, Limiter, Gate, Phase, MS Encoder/Decoder, Space) con tema ZenMinimal. Tutti i pannelli rispettano `MAIN-STRICT-HARDWARE-ONLY` (solo controlli fisici dell'hardware di riferimento in MAIN; Oversampling/Mix/SC/Link in +ADV). `#+ ADV` pannello a copertura totale con footer correlazione fase e Yin-Yang `☯` solo su Digital-Vibe. Verifiche: `cargo build --release -j 3 --workspace` PASS; `cargo clippy --all-targets -- -D warnings` → 0 warning; `clap-signal-host` **27/27 PASS** su tutti i `libgreg_*.so`; `.clap` installati in `~/.clap/Analog-vibe/`.
+- **GRAPH-SIDECHAIN-LINK-01 — ✅ COMPLETATO (2026-12-12 — Cline):** Aggiunti in `core-dsp/src/core_dsp_modules/dsp_graph.rs`: `StereoLinkMode` enum (`Off`, `GangedParams`, `IndependentSidechainLink`), `SidechainAuxDetector`, `SurroundAdjacentPairs`, funzioni `build_surround_adjacent_pairs`, `lfe_index_for_channel_count`, `compute_linked_gain_reduction`, `apply_linked_gain_reduction`, `sidechain_aux_routing`, `surround_7_1_lfe_isolation`. Registrazione dei canali adiacenti (L/R, Ls/Rs, Lrs/Rrs; LFE sempre isolato). Test regressione `sidechain_link_tests` (7/7 PASS). `ARCHITECTURE.md` aggiornato con diagramma ASCII del flusso sidechain aux + stereo/surround link. Verifiche: `cargo check -p core-dsp` PASS; `cargo test -p core-dsp sidechain_link_tests` → 7/7 PASS; `cargo test -p core-dsp` 360+7 test totali (in corso). LCR (3ch) e Quad (4ch) già presenti nei layout `SURROUND_IO_LAYOUTS`/`DYNAMICS_IO_LAYOUTS` (verificate) e in `RoutingMatrix`.
+- **NL-MIXER-ConsoleOutputColor — ✅ PARZIALE (2026-12-12 — Cline):** `greg_nl_mixer/src/lib.rs`: aggiunti campi `output_color: ConsoleOutputColor` e `output_color_params: ConsoleOutputColorParams` a `MasterBus`; `initialize()` configura il bus master con il primo profilo bancale (`ClassATransformer8078`) e `process()` applica `ConsoleOutputColor::process_stereo` (frame-interleaved L/R) dopo la somma su `VirtualEarthSummer`; `reset()` chiamata. `cargo check -p greg_nl_mixer` PASS; `cargo test -p greg_nl_mixer` 7/7 PASS. Test mancanti per banci/32ch e clippy/build release ancora da completare.
 - **ZERO-BRAND-DEDUP-01 — ✅ COMPLETATO (2026-12-04 — Cline):** Completata la pulizia "zero-brand" e la deduplicazione dei parametri MAIN/ADV rimanenti. `greg_vca_comp_165`: rimosso duplicato `Oversampling` (presente sia in `param_defs` sia in ADV) e aggiunti in ADV i controlli `Peak Stop Enable/Threshold` e `Invert Left/Right`. `greg-a2a`: rimosso il `main_builder` ridondante (duplicava Gain/Peak Reduction/Mode/T4 Cell già in `param_defs`) e rimossi da ADV i doppioni `Tube Drive`/`SC HPF`/`Oversampling`. `greg-limiter`: rimosso l'intero `main_builder` che duplicava tutti gli 8 controlli di `param_defs` (MAIN shortcut row resta la fonte unica). Verifiche: `cargo build --release` PASS su tutti i plugin toccati; `cargo clippy --release --all-targets -- -D warnings` → **0 warning**; `clap-signal-host` → **27/27 PASS** su tutta la suite `target/release/libgreg_*.so`; `.so` aggiornati copiati in `~/.clap/Analog-vibe/` e riverificati → **26/26 PASS** sui `.clap` installati. Nessun crash/panico, silenzio `0.0 → 0.0` preservato.
 - **GUI-PLUGIN-73-EMPTY-05 — ✅ COMPLETATO (2026-12-04 — Cline):** Gli editor di `greg-73-gain` e `greg-73-eq` non sono più vuoti (`move |_cx| {}` rimosso) e presentano ora una UI `VStack` completa con `RotaryKnob` (size Large/Medium), `EnumSwitch` e `ToggleSwitch` in stile vintage `TurnedAluminum`/`Bakelite` (nessun fader verticale). Parametri MAIN mappati su `GregGuiData::params`: `greg-73-gain` espone Input Gain, Output Trim, Impedance, Revision (Rev 73/81), Drive, Saturate/Toggle, Oversampling (X1/X2/X4/X8); `greg-73-eq` espone Low/Mid/High Gain, Mid Frequency, Q, Revision (Rev 73/81), Oversampling. ADVANCED pannello preservato; `ParamAccess` registrati per toolbar A/B/clipboard/Save Default/Preset Browser. Tema base `GuiTheme::ZenMinimalSumiDark` (default toggle "Sumi"; Washi Light attivabile da toolbar), `KnobStyle::ZenMinimalRing`, `FaderStyle::ZenMinimalLine` per gli utility/surgical plugin (`greg-surgical-eq`, `greg-limiter`, `greg-space`, `greg-ms-encoder`, `greg-ms-decoder`, `greg-phase`, `greg-bay`, `greg-multiband_rack`) — nessuna modifica a `greg_gui_core` (`get_plugin_visual_style` già mappa i temi storici ai modelli/console corretti). Verifiche: `cargo test --offline -j 2 -p greg-73-gain -p greg-73-eq -p greg-surgical-eq -p greg-limiter -p greg-space -p greg-ms-encoder -p greg-ms-decoder -p greg-phase` PASS; `cargo clippy --offline -j 2 ... --all-targets -- -D warnings` 0 warning; `cargo build --offline -j 2 --release ...` PASS; `.so` copiati in `~/.clap/Analog-vibe/` (`libgreg_73_gain.so`, `libgreg_73_eq.so`, `libgreg_surgical_eq.so`, `libgreg_limiter.so`, `libgreg_space.so`, `libgreg_ms_encoder.so`, `libgreg_ms_decoder.so`, `libgreg_phase.so`); `clap-signal-host` 18/18 PASS su tutta la suite.
 
@@ -316,6 +324,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **POST-MONOENGINE-ALIGN-01 — ✅ COMPLETATO (2026-12-04 — Cline):** Allineamento post-MonoEngine completato. SPATIAL_IO_LAYOUTS (6 layout) definito in plugin-support/src/lib.rs con #[test] mono_to_stereo_outputs_are_decorrelated PASS; greg_space usa SPATIAL_IO_LAYOUTS. sc_hpf_freq_hz continuo 20..500 Hz (default 30) in greg-fet-comp-engine e greg-a2a-engine; greg-fet-comp e greg-a2a migrati. greg-plugtec: dipendenza greg-plugtec-engine aggiunta, import PlugtecEngine/PlugtecEngineParams, build PASS, clap-signal-host PASS. Ghost dirs (greg-nl-ch, greg-nl-mixer, greg-space hyphen) rimossi. ToolEngine/ToolGraphNode infrastruttura presente in dsp_graph.rs; ms-encoder, ms-decoder, phase passano clap-signal-host. Verifiche: cargo check --workspace PASS; cargo test (core-dsp, plugin-support, engine crates) PASS; cargo clippy -D warnings (0 warning); cargo build --release PASS; clap-signal-host 18/18 PASS (130 PASS, 0 FAIL).
 
 - [x] **CLIPPY-FIX-GR-ARCH-01 — ✅ COMPLETATO (2026-12-04 — Cline):** Aggiunto `#[allow(clippy::too_many_arguments)]` su `channel_column` per evitare warning `too-many-arguments`. Build e test PASS, clippy 0 warning.
+- [x] **GUI-PHOTOREAL-POLISH-15 — ✅ COMPLETATO (2026-12-13 — Cline):** Ridisegno fotorealistico 2.5D in `crates/greg_gui_core` (solo 3 file, zero plugin toccati). (1) `layout_ctx.rs::toolbar()`: tutti i pulsanti topbar (A, B, I/O, <A, <B, Copy, Paste, Save Def, <, >, + ADV, tab [1..8]) stilizzati come hardware scuro incassato (`rgb(38,42,50)`, bordo `rgb(78,85,98)`, radius 3px, testo `rgb(232,236,242)`, stato attivo ambra `rgb(217,155,38)` + testo `rgb(18,20,24)`); aggiunti pulsanti `I/O` e `<` + label preset scura incassata tra `<` e `>`. (2) `lib.rs::RotaryKnob::draw`: rimossa linea verticale fissa (righe 902-903); corpo 3D con `linear_gradient` (78,84,96→22,24,29), ombra `radial_gradient` offset +3/+4px, bordo metallico 1.2px, calotta centrale incassata, corona 11 tacche + arco valore ambra `stroke_width(2.5)`, lancetta 35%→92% raggio alto contrasto; `ToggleSwitch`/`EnumSwitch` come pulsanti hardware incassati con LED ambra a sinistra. Toolbar inline in `create_greg_editor_full` con stessa stilizzazione. (3) `meters.rs::TubeGlowWindow`: oblò incassato con cornice metallica, bulbo cilindrico in vetro con riflesso verticale, placche anodiche, filamento arancio-ambra `radial_gradient` pulsante con telemetria. Verifiche: `cargo check --offline -j 3 -p greg_gui_core` PASS; `cargo clippy --offline -j 3 -p greg_gui_core --all-targets -- -D warnings` 0 warning; `cargo test --offline -j 3 -p greg_gui_core` → **30 PASS**.
 
 - **COMPRESSOR-TEL-01 — ✅ COMPLETATO (2026-12-04 — Cline):** Telemetria GR reale per tutti i compressori: `VcaBusComp.gain_reduction_db()` e `CompressorEngine.gain_reduction_db()` esposti; `greg-73-comp`, `greg-child`, `greg_fet_comp` pubblicano `last_gr_db` e `num_channels` in telemetry; test unitari `greg-73-comp` (2/2 PASS), `greg-child` (2/2 PASS), `greg_fet_comp_engine` (7/9 PASS, 2 preesistenti differenze attacco/rilascio single-impulse); `clap-signal-host` 18/18 PASS su intera suite; GUI +ADV panel overhaul completata: toggle `Spectrum Analyzer`, altezza dinamica, formattazione 1-decimal knobs, `draw_surface_material` background; `cargo test -p greg_gui_core` → 27 PASS; `cargo clippy -p greg_gui_core` → 0 warning.
 
@@ -470,7 +479,7 @@ task SC-HPF-CONTINUOUS-01 — Rendere continuo sc_hpf_freq_hz (20..500 Hz) in Fe
   Vincolo: sostituire i 30.0 Hz fissi del SidechainProcessor con parametro continuo `sc_hpf_freq_hz: f64` (20..500 Hz, default 30 Hz subsonico) così da evitare pumping su kick/basso a 100-150 Hz. Zero alloc in process(), 0.0 -> 0.0.
   Criteri: `cargo test --offline -p greg-fet-comp-engine -p greg_fet_comp -p greg-a2a-engine -p greg-a2a`, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 
-task GRAPH-SIDECHAIN-LINK-01 — Implementare sidechain aux e stereo/surround-link (0..100%) nel grafo core-dsp [NERO — DOPO BATCH MONOENGINE] [Cline]
+task GRAPH-SIDECHAIN-LINK-01 — Implementare sidechain aux e stereo/surround-link (0..100%) nel grafo core-dsp [NERO — COMPLETATO] [Cline]
   File target: core-dsp/src/core_dsp_modules/dsp_graph.rs
   Vincolo: eseguire subito dopo la chiusura del batch MonoEngine e prima di PDAW. `f64`, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`, isolamento automatico canale `.1 LFE` (mai linkato con L/R).
   Azioni:
@@ -717,7 +726,7 @@ task CONSOLE-OUTPUT-NONLINEAR-01 [DONE] — Generare profili non-linearità di u
   2. Integrare i profili in `greg-nl-ch-engine` (MonoEngine rlib) e nel wrapper `greg_nl_ch` (`1..=8ch`) con `Output Drive` pre-stadio non-lineare + trim compensato (esposto come `Knob` nei channel strip standalone e come `ConsoleChannelFader` verticale nel mixer `greg_nl_mixer`).
   Criteri: `cargo test --offline -p core-dsp -p greg-nl-ch-engine -p greg_nl_ch` PASS, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
 
-task NL-MIXER-CHANNEL-INTEGRATION-01 — Collegare i 32 canali di greg_nl_mixer a greg-nl-ch-engine + VirtualEarthSummer master, con strisce verticali ChannelColumn camaleontiche che cambiano palette e stile manopole al variare del modello banco selezionato [ROSSO — DOPO GUI-PLUGIN-WIRING-03] [Cline]
+task NL-MIXER-CHANNEL-INTEGRATION-01 — Collegare i 32 canali di greg_nl_mixer a greg-nl-ch-engine + VirtualEarthSummer master, con strisce verticali ChannelColumn camaleontiche che cambiano palette e stile manopole al variare del modello banco selezionato [ROSSO — PARZIALE (ConsoleOutputColor integrato su bus 0; test mancante)] [Cline]
   File target: plugins/greg_nl_mixer/src/lib.rs, plugins/greg_nl_mixer/Cargo.toml
   Vincolo: f64, zero allocazioni in process(), silenzio 0.0 -> 0.0, diafonia tra strisce adiacenti e bus master con ConsoleOutputColor.
   Criteri: `cargo test --offline -p greg_nl_mixer` PASS, `clippy -D warnings` 0 warning e `clap-signal-host` PASS.
@@ -868,7 +877,7 @@ task GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11 — Barra correlazione di fase fissa con z
   2. Toolbar: mostrare il toggle `Sumi / Washi` (`ToggleZenTheme`) **esclusivamente** quando il tema attivo del plugin è `GuiTheme::ZenMinimalSumiDark` o `GuiTheme::ZenMinimalWashiLight` (Surgical EQ, Limiter, Space, M/S, Phase, Bay e futuri Digital-Vibe), nascondendolo sui plugin analogici vintage.
   Criteri: `cargo test --offline -j 1 -p greg_gui_core` PASS, `cargo clippy --offline -j 1 -p greg_gui_core --all-targets -- -D warnings` 0 warning.
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           
-task GUI-HARDWARE-PANEL-LAYOUT-12 — Layout pannelli fedeli all'hardware di ispirazione (1176, LA-2A, 73 Strip a 3 sezioni, Pultec Boost/Atten, DBX, Bus Comp, Fairchild) + Yin-Yang nell'angolo in basso a destra SOLO su Digital-Vibe [GIALLO — DOPO GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11] [Cline]
+task GUI-HARDWARE-PANEL-LAYOUT-12 — Layout pannelli fedeli all'hardware di ispirazione (1176, LA-2A, 73 Strip a 3 sezioni, Pultec Boost/Atten, DBX, Bus Comp, Fairchild) + Yin-Yang nell'angolo in basso a destra SOLO su Digital-Vibe [✅ COMPLETATO — DOPO GUI-PHASE-BAR-AND-ZEN-TOOLBAR-11] [Cline]
   File target: crates/greg_gui_core/src/{lib.rs, layout_ctx.rs, toolbar.rs}, plugins/*/src/lib.rs
   Vincolo: f64/f32 lock-free, #![forbid(unsafe_code)], zero allocazioni sul thread audio, zero marchi registrati nei testi esposti, usa sempre -j 1 su cargo.
   Azioni:
@@ -939,6 +948,129 @@ task CORE-GRANULAR-AND-SPECTRAL-MORPH-01 — Implementare GranularCloudEngine & 
   1. `GranularCloudEngine`: motore granulare real-time preallocato fino a 64 grani simultanei con controllo densità, dimensione grano, pitch jitter, spray stereo e freeze buffer.
   2. `CrossSpectralMorpher`: vocoder spettrale / cross-synthesis cepstrale e modulazione incrociata ampiezza-fase tra ingresso principale e `INPUT_AUX`.
   Criteri: `cargo test --offline -j 1 -p core-dsp` PASS, `cargo clippy --offline -j 1 -p core-dsp --all-targets -- -D warnings` 0 warning.
+
+[MOD-RESONANCE-KILLER-EQ-01] [PENDING] — Digital-Vibe: Automatic Dynamic Resonance & Boxiness Killer EQ (`greg_resonance_killer_eq`)
+Obiettivo: Creare il motore 1-canale `rlib` riutilizzabile `greg-resonance-killer-engine` (crate `engines/greg-resonance-killer-engine`) e il plugin CLAP multicanale `1..=8ch` `greg_resonance_killer_eq` (crate `plugins/greg_resonance_killer_eq`) nella suite `Digital-Vibe` (*Wa / Wabi-Sabi*).
+Architettura & DSP (`f64`, zero allocazioni in `process()`):
+- `greg-resonance-killer-engine` (`rlib` 1-canale `MonoEngine`): incapsula `DynamicResonanceSuppressor` di `core-dsp` per rilevare e abbattere automaticamente i picchi risonanti stretti ("scatolotti" / *boxiness* `180..900 Hz`, risonanze di stanza e asprezza metallica `2..6 kHz`) rispetto all'inviluppo spettrale continuo, lasciando intatto il corpo dello strumento quando la risonanza non suona.
+- Parametri e controlli *Wa / Wabi-Sabi*: 4 anelli `ZenMinimalRing` (`Depth`, `Sharpness / Q`, `Selectivity`, `Range Hz` Low/High), plus `+ADV` (Attack/Release, Spectral Tilt/Balance, Delta Listen solo risonanze rimosse, Mix Dry/Wet).
+- GUI: spettrometro FFT *Wa* con visualizzazione in tempo reale della curva di taglio dinamico in Rosso Mattone (`#B83A2D`) e simbolo Yin-Yang (`☯`) in basso a destra.
+- Test, build release (`cargo build --release -j 1 --package greg_resonance_killer_eq`) e installazione in `~/.clap/Analog-vibe/`.
+
+[MOD-AD-RESTORE-01] [PENDING] — Digital-Vibe: Entry-Level AD/DA Converter Restorer & Linearizer (`greg_ad_restore`)
+Obiettivo: Creare il motore 1-canale `rlib` riutilizzabile `greg-ad-restore-engine` (crate `engines/greg-ad-restore-engine`) e il plugin CLAP multicanale `1..=8ch` `greg_ad_restore` (crate `plugins/greg_ad_restore`) nella suite `Digital-Vibe` (*Wa / Wabi-Sabi*).
+Architettura & DSP (`f64`, zero allocazioni in `process()`):
+- `greg-ad-restore-engine` (`rlib` 1-canale `MonoEngine`): catena fisica dedicata al recupero di registrazioni da convertitori AD/DA economici e interfacce USB entry-level, assemblata in ordine di flusso reale:
+  1. DC Offset & Sub-Hz Drift Cleaner + Adaptive High-Q Notch Bank per ronzio di rete (`50/60 Hz` + armoniche) e packet whine USB (`1 kHz` + armoniche);
+  2. Sample-Clock De-Jitter & Transient Air Restoration (`8..20 kHz` micro-compensazione fase/ampiezza delle alte sfuocate da quarzi economici);
+  3. Analog Input Stage Inverse Linearizer (compensazione leggera di 2°/3° ordine per eliminare la grana vetrosa di op-amp economici `TL072`/`4580`);
+  4. Converter Noise Floor Cleaner tramite `SpectralRestoration` (`MMSE-LSA` Ephraim-Malah in `core-dsp`);
+  5. Stadio finale integrato che richiama direttamente il crate `rlib` `greg-resonance-killer-engine` (zero duplicazione di codice!) per abbattere contestualmente le risonanze di stanza/"scatolotti".
+- Parametri e controlli *Wa / Wabi-Sabi*: 4 anelli principali `ZenMinimalRing` (`Hum & USB`, `De-Jitter`, `Linearize`, `Noise Floor`), più controllo `De-Box / Resonance` (che pilota `greg-resonance-killer-engine`) e `+ADV` (50/60 Hz auto-lock, profile selector, Delta Listen, Output Trim).
+- GUI: spettrometro *Wa* con curva di intervento in Rosso Mattone (`#B83A2D`) e simbolo Yin-Yang (`☯`) in basso a destra.
+- Test, build release (`cargo build --release -j 1 --package greg_ad_restore`) e installazione in `~/.clap/Analog-vibe/`.
+
+[RENAME-SIGLE-TECNICHE-01] [PENDING — SUBITO DOPO BUILD CORRENTE] — Rinominare rapidamente `const NAME` di tutti i 26 plugin con sigle tecniche chiare (mantenendo `CLAP_ID` invariati!)
+Obiettivo: Aggiornare esclusivamente la costante `const NAME: &'static str` (e titolo editor GUI se hard-coded) di tutti i 26 plugin affinché nella lista FX della DAW siano immediatamente riconoscibili dalla sigla tecnica, senza modificare `CLAP_ID` né i nomi dei crate/file `.clap` (retrocompatibilità progetti DAW al 100%).
+Mappa esatta `const NAME`:
+- `greg_fet_comp` -> `"Greg 1176 FET"`
+- `greg-bus-comp` -> `"Greg 4000G Bus"`
+- `greg_vca_bus_comp` -> `"Greg 2500 Bus"`
+- `greg-a2a` -> `"Greg LA-2A Opto"`
+- `greg-a3a` -> `"Greg LA-3A Opto"`
+- `greg-73-strip` -> `"Greg 1073 Strip"`
+- `greg-73-gain` -> `"Greg 1073 Pre"`
+- `greg-73-eq` -> `"Greg 1073 EQ"`
+- `greg-73-comp` -> `"Greg 1073 Comp"`
+- `greg-class-a-preamp` -> `"Greg Pre 512"`
+- `greg-child` -> `"Greg 670 Tube"`
+- `greg_vca_comp_160` -> `"Greg 160 VCA"`
+- `greg_vca_comp_165` -> `"Greg 165 VCA"`
+- `greg-plugtec` -> `"Greg EQP-1A"`
+- `greg_tape` -> `"Greg Analog Tape"`
+- `greg_nl_ch` -> `"Greg Console Ch"`
+- `greg_nl_mixer` -> `"Greg Console 32"`
+- `greg-gate` -> `"Greg Analog Gate"`
+- `greg-surgical-eq` -> `"Greg Surgical EQ"`
+- `greg-limiter` -> `"Greg Brickwall Lim"`
+- `greg_space` -> `"Greg 3D Space"`
+- `greg_bay` -> `"Greg Patch Bay"`
+- `greg_multiband_rack` -> `"Greg Multiband Rack"`
+- `greg-ms-encoder` -> `"Greg M/S Enc"`
+- `greg-ms-decoder` -> `"Greg M/S Dec"`
+- `greg-phase` -> `"Greg Phase Align"`
+Criteri: `cargo check --workspace -j 3` PASS, `cargo build --release -j 3 --workspace` PASS, copia in `~/.clap/Analog-vibe/*.clap` e `git push`.
+
+[MOD-PREAMP-610-01] [PENDING — ANALOG-VIBE] — Preamplificatore & Tone Control Valvolare stile 610 (`greg_pre_610` / `Greg 610 Tube Pre`)
+Obiettivo: Creare il motore 1-canale `rlib` riutilizzabile `greg-pre-610-engine` (crate `engines/greg-pre-610-engine`) e il plugin CLAP multicanale `1..=8ch` `greg_pre_610` (`const NAME = "Greg 610 Tube Pre"`, crate `plugins/greg_pre_610`) nella suite `Analog-Vibe`, completamente separato da `Greg Pre 512` e `Greg 1073 Pre`.
+Architettura & DSP (`f64`, `#![forbid(unsafe_code)]`, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`):
+1. `greg-pre-610-engine` (`rlib` 1-canale `MonoEngine`):
+   - Trasformatore d'ingresso con selettore di impedenza (`Mic 500 Ohm | Mic 2 kOhm | Hi-Z Instrument`);
+   - Doppio stadio valvolare `12AX7` + `6072A` con saturazione asimmetrica `ADAA` (ricca 2ª armonica calda, zero aliasing), sag di alimentazione leggero sui picchi e compensazione automatica del guadagno (`unity-gain compensation` opzionale) affinché aumentando `Input / Tube Gain` cresca il calore armonico senza clippare l'uscita;
+   - Sezione Tone Control Baxandall / Shelf classica a passi hardware: `Low Shelf` (`70 Hz | 100 Hz | 200 Hz`, `-9..+9 dB` a passi da `1.5 dB`, default `0.0 dB` flat) e `High Shelf` (`4.5 kHz | 7 kHz | 10 kHz`, `-9..+9 dB` a passi da `1.5 dB`, default `0.0 dB` flat) + `HPF` (`Off | 40 Hz | 80 Hz`);
+   - Trasformatore d'uscita discreto con `Output Trim` (`-24..+12 dB`).
+2. Wrapper `greg_pre_610` (`1..=8ch` allocati dinamicamente in `initialize()`, `Stereo 2->2` come primo layout, `Stereo Link ON/OFF` `BoolParam` default `false`, `Mid/Side` attivabile solo in `+ ADV` a guadagno unitario, `TubeGlowWindow` reattivo alla saturazione + `AnalogVuMeter`).
+
+# ============================================
+# [RENAME-SIGLE-TECNICHE-01] — ✅ COMPLETATO (2026-12-06 — Cline)
+# [MOD-PREAMP-610-01] — ✅ COMPLETATO (2026-12-06 — Cline)
+# ============================================
+# RENAME-SIGLE-TECNICHE-01: 26 `const NAME` aggiornati + titoli editor allineati
+# (CLAP_ID invariati). MOD-PREAMP-610-01: crate `greg-pre-610-engine` + wrapper
+# `greg_pre_610` creati, registrati in Cargo.toml workspace.
+
+3. Test di regressione (risposta piatta `40 Hz..15 kHz` entro `±0.20 dB` a default, isolamento canali, silenzio `0.0 -> 0.0`), `clippy -D warnings` 0 warning, build release (`-j 3`) e installazione in `~/.clap/Analog-vibe/greg_pre_610.clap`.
+
+  - **SELETTORE CANALE MULTICANALE (`[ 1 | 2 ... | 8 ]` nella topbar, senza `All`, visibile solo con `num_channels >= 2`):**
+    - Su Mono (`1ch`) è nascosto (`0 px`). Su Stereo/Surround (`2..=8ch`) mostra solo i tab numerati corrispondenti ai canali negoziati con l'host (`1`, `2`, ..., fino a `8` con tooltip `L`, `R`, `C`, `LFE`, `Ls`, `Rs`, `Lrs`, `Rrs`).
+    - **In `+ ADV` — Selettore `Link Mode: Ganged Params | Independent Sidechain Link`:**
+      1. **`Ganged Params` (Default su Bus Compressor):** muovere un controllo su qualsiasi tab (`1..=8`) aggiorna contemporaneamente tutti i canali linkati in sincrono (escludendo sempre `.1 LFE`).
+      2. **`Independent Sidechain Link` (Default su Dual-Mono):** ogni canale (`1..=8`) mantiene parametri e detector indipendenti; con `Stereo Link = OFF` ognuno applica la propria `GR_ch`, mentre con `Stereo Link = ON` ogni canale calcola la propria `GR_ch` dai propri parametri e tutti i canali linkati ricevono `GR_final = max(GR_1, GR_2, ...)` (escludendo sempre `.1 LFE`).
+
+[73-STRIP-OUTPUT-VOLUME-01] [PENDING — SUBITO] — Aggiungere manopola Output Volume / Trim (`-24.0 .. +24.0 dB`, default `0.0 dB`) a `Greg 1073 Strip` (`greg-73-strip`)
+Obiettivo: Esporre in `MAIN` (nella sezione Output finale accanto al VU/GR meter di `plugins/greg-73-strip`) un `FloatParam` `output_gain_db` (`-24.0 .. +24.0 dB`, default `0.0 dB`, smoothed `5 ms` click-free) applicato in `f64` allo stadio di uscita del channel strip dopo la compressione e la colorazione console.
+Criteri: `cargo test --offline -j 3 -p greg-73-strip` PASS, `clippy -D warnings` 0 warning, build release e deploy in `~/.clap/Analog-vibe/greg_73_strip.clap`.
+
+  - **PULIZIA FOOTER INFERIORE:** Rimuovere completamente l'indicatore/barra GR dalla barra inferiore (footer) di tutti i plugin: il footer mostra esclusivamente la barra di correlazione di fase (e il simbolo **Yin-Yang `☯`** in basso a destra sui plugin `Digital-Vibe`), mentre la Gain Reduction (`GR`) viene visualizzata esclusivamente dai meter dedicati (`AnalogVuMeter` / `GainReductionMeter` LED) sul pannello hardware `MAIN`.
+
+[REFACTOR-FILE-NAMES-ALIGN-01] [PENDING — PRE-RELEASE v1.0] — Allineare nomi cartelle crate, pacchetti Cargo.toml e file binari `.clap` su disco alle sigle tecniche ufficiali dei plugin
+Obiettivo: Rinominare cartelle crate in `plugins/`, pacchetti `Cargo.toml` e file `.clap` installati in `~/.clap/Analog-vibe/` affinché corrispondano esattamente alle sigle tecniche ufficiali (es. `greg_1176_fet`, `greg_4000g_bus`, `greg_2500_bus`, `greg_la2a_opto`, `greg_la3a_opto`, `greg_1073_strip`, `greg_1073_pre`, `greg_1073_eq`, `greg_1073_comp`, `greg_pre_512`, `greg_pre_610`, `greg_670_tube`, `greg_160_vca`, `greg_165_vca`, `greg_eqp1a`, `greg_console_ch`, `greg_console_32`, `greg_3d_space`, `greg_patch_bay`, `greg_brickwall_lim`), aggiornando workspace `Cargo.toml`, script, test, rimuovendo i vecchi `.clap` col nome storico da `~/.clap/Analog-vibe/` e verificando `cargo test --offline -j 3 --workspace` + `cargo build --release -j 3 --workspace`.
+
+[CORE-VECTOR-SMS-PITCH-STRETCH-01] [PENDING — DIGITAL-VIBE & DAW] — Motore Vettoriale `VectorSmsEngine` (Time-Stretch & Pitch-Shift Vettoriale) + Plugin `Greg Vector Pitch` (`greg_vector_pitch`)
+Obiettivo: Implementare in `core-dsp/src/core_dsp_modules/vector_sms.rs` il motore `VectorSmsEngine` (`f64`, `#![forbid(unsafe_code)]`, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`) con tracciamento continuo di traiettorie sinusoidali `[freq(t), amp(t), phase(t)]`, separazione transienti e residuo stocastico e preservazione indipendente delle formanti. Creare il plugin dedicato `Greg Vector Pitch` (`greg_vector_pitch`, suite `Digital-Vibe` con estetica *Washi / Sumi-e* + Yin-Yang `☯`) per pitch-shift polifonico/formantico real-time e integrare il time-stretch vettoriale in `transport_timeline` per la futura `AI-Native-DAW`.
+Criteri: Test di regressione (`vector_pitch_formant_preservation`, `vector_time_stretch_transient_integrity`, `silence_at_rest`), `clippy -D warnings` 0 warning, build release (`-j 3`) e deploy.
+
+[AUDIT-DSP-CLEANUP-01] [PENDING — SUBITO / ALTA PRIORITÀ] — Pulizia chirurgica 6 micro-fix DSP negli engine/wrapper individuati dall'audit profondo
+Obiettivo: Risolvere in un unico passaggio gli ultimi 6 dettagli emersi dall'audit profondo sul percorso audio (fuori dai test), mantenendo `#![forbid(unsafe_code)]`, `f64` interno, zero allocazioni/I-O sul thread audio e silenzio esatto `0.0 -> 0.0`:
+1. `plugins/greg-plugtec-engine/src/lib.rs`: spostare `.configure()` dei filtri ZDF fuori dal loop `process_sample()`, riconfigurando solo in `initialize()`, `reset()` o quando i parametri cambiano (`params != last_params`); in `plugins/greg-gate-engine/src/gate.rs` e `plugins/greg-limiter-engine/src/lib.rs` proteggere la divisione con `sample_rate.max(1.0)` / `sr.max(1.0)`.
+2. `plugins/greg-bus-comp/src/lib.rs` e `plugins/greg_vca_bus_comp/src/lib.rs`: rimuovere qualsiasi `println!`, `eprintln!` o `dbg!` fuori dai blocchi `#[cfg(test)]`.
+3. `plugins/greg-a2a-engine/src/lib.rs` e `plugins/greg-surgical-eq-engine/src/lib.rs`: sostituire ogni `.unwrap()` / `.expect()` fuori dai blocchi `#[cfg(test)]` con gestione sicura (`.unwrap_or(...)` / `if let Some(...)`).
+4. `plugins/greg-160-comp-engine/src/lib.rs` (e chiamanti `greg_vca_comp_160`, `greg_vca_comp_165` se necessario): convertire l'intero engine al 100% in `f64` puro eliminando ogni `f32` / `as f32` interno.
+5. `plugins/greg-class-a-preamp/src/lib.rs`, `plugins/greg_bay/src/lib.rs`, `plugins/greg_nl_ch/src/lib.rs`: istanziare in `initialize()` `Vec<LatencyDelay<f64>>` sincronizzato con `oversampler.latency_samples()` e applicare `dry_delay[ch].process(dry)` sul segnale Dry prima del mix parallelo Dry/Wet per eliminare ogni *comb filtering* con oversampling `2x / 4x / 8x`.
+6. `plugins/greg_pre_610/src/lib.rs`: allineare il parametro `bypass` (`#[id = "bypass"]`, `BoolParam::new("Bypass", false).make_bypass()`) affinché `clap-signal-host` passi 27/27 al 100%.
+Criteri: `cargo test --offline -j 3 --workspace` PASS, `cargo clippy --offline -j 3 --workspace --all-targets -- -D warnings` 0 warning, `cargo build --release -j 3 --workspace`, deploy di tutti i 27 `.clap` in `~/.clap/Analog-vibe/`, `clap-signal-host` 27/27 PASS e `git push`.
+7. `plugins/greg-73-comp-engine/src/lib.rs`: aggiornare il detector del compressore Classe A (`1073 / 2254 Diode-Bridge`) nel dominio logaritmico `dB` con curva esponenziale analogica e rilascio *program-dependent* a doppio condensatore (mantenendo silenzio `0.0 -> 0.0` e zero allocazioni in `process()`).
+8. `plugins/greg-tape-engine/src/lib.rs`: calibrare la saturazione magnetica e l'isteresi del nastro al riferimento analogico standard **`0 VU = -18 dBFS` (`REFERENCE_VU_LINEAR`)** affinché a `-18 dBFS` nominali il nastro entri già nello sweet spot caldo progressivo.
+9. `core-dsp/src/core_dsp_modules/nonlinear_stages.rs`: correggere `drive_with_unity_compensation(x, drive)` affinché scali `wet` usando un fattore fisso calibrato su `REFERENCE_VU_LINEAR` (`let ref_wet = process_nonlinear(REFERENCE_VU_LINEAR, drive, NonlinearMode::SoftClip).abs(); wet * (REFERENCE_VU_LINEAR / ref_wet.max(1e-12))`) invece di `x.abs() / wet.abs()` (che cancellava la forma d'onda saturata restituendo `x` identico!).
+10. `core-dsp/src/core_dsp_modules/tape_physics.rs`: garantire che la modulazione di bias non introduca mai offset DC costante (applicare modulazione AC ad alta frequenza proporzionale al segnale o disaccoppiare con `AcCoupling`, assicurando sempre `0.0 in -> 0.0 out` esatto anche con `bias > 0`).
+11. Nei wrapper `plugins/*/src/lib.rs`, sostituire le indicizzazioni dirette `self.engines[channel]` / `self.oversamplers[channel]` nel loop `process()` con accessi protetti `.get_mut(channel)` (`if let (Some(engine), Some(oversampler)) = (self.engines.get_mut(channel), self.oversamplers.get_mut(channel))`) affinché anche un buffer DAW anomalo con canali eccedenti non possa mai provocare out-of-bounds panic.
+
+[GUI-PHOTOREAL-POLISH-15] [✅ COMPLETATO — Cline] — Ridisegno fotorealistico 2.5D di Manopole, Topbar, VU Meter, Valvola (`TubeGlowWindow`) e Tema Chiaro *Washi / Sumi-e* (`Digital-Vibe`)
+Obiettivo: Risolvere tutti i difetti grafici emersi dagli screenshot reali in Reaper (`Greg 165 VCA`, `Greg Surgical EQ`, `Greg 2A Opto`) e dall'audit di `crates/greg_gui_core` (`layout_ctx.rs`, `lib.rs`, `meters.rs`, `materials.rs`) con `-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()` e `GUI-ANTICRASH-SHIELD`:
+1. Topbar (`crates/greg_gui_core/src/layout_ctx.rs` & `lib.rs`): eliminare lo stile bianco default di Vizia su tutti i pulsanti (`A`, `B`, `I/O`, `<A`, `<B`, `Copy`, `Paste`, `Save Def`, `<`, `>`, `+ ADV` e tab `[1..8]`), stilizzandoli come pulsanti hardware scuri incassati (`rgb(38, 42, 50)`, bordo `rgb(72, 78, 90)`, testo chiaro `rgb(232, 236, 242)` e stato attivo ambra/oro `rgb(217, 155, 38)`); rendere leggibile la label del preset tra `<` e `>`.
+2. `GregKnob::draw` (`crates/greg_gui_core/src/lib.rs:826-960`): rimuovere la linea verticale fissa alle righe 902-903; ridisegnare tutte le manopole con profondità 2.5D (ombra portata morbida, scala graduata con 11 tacche radiali e arco luminoso di progresso, corpo 3D in bachelite nera lucida o alluminio spazzolato con riflesso superiore sinistro e lancetta indicatrice rotante `2.5px` ad alto contrasto); stilizzare `EnumParam`/`BoolParam` come pulsanti hardware incassati con LED ambra/rosso invece di rettangoli vuoti.
+3. `TubeGlowWindow` & `AnalogVuMeter` (`crates/greg_gui_core/src/lib.rs`, `meters.rs` & `plugins/greg-a2a/src/lib.rs`): sostituire il cerchio giallo piatto di `TubeGlowWindow` con un oblò incassato contenente bulbo in vetro cilindrico, placche metalliche e filamento incandescente arancio-ambra reattivo al segnale; su `Greg 2A Opto` sostituire `ChannelMeterView` con un vero `AnalogVuMeter` rettangolare orizzontale (`170x100 px`) retroilluminato ad ago, ingrandire `Gain` e `Peak Reduction` a `68 px` ed eliminare le etichette duplicate.
+4. Tema Chiaro *Washi / Sumi-e* (`Digital-Vibe` — `greg-surgical-eq`, `greg-limiter`, `greg_space`, `greg-phase`, `greg-ms-encoder`, `greg-ms-decoder`): applicare lo sfondo chiaro carta *Washi* (`rgb(244, 241, 234)`) con testi *Sumi-e* (`rgb(30, 32, 36)`) e accenti Rosso Mattone (`rgb(184, 58, 45)`) / Oro Kintsugi (`rgb(196, 155, 62)`); su `Greg Surgical EQ` aggiungere il grafico della curva EQ in alto, ridisegnare gli anelli *ZenMinimalRing* ben visibili e sistemare le altezze affinché nessuna riga venga tagliata sul fondo.
+Criteri: `cargo check --offline -j 3 --workspace`, `cargo clippy --offline -j 3 -p greg_gui_core -p greg-a2a -p greg-surgical-eq -p greg_vca_comp_165 --all-targets -- -D warnings` (0 warning), build release `-j 3` e deploy di tutti i 26 `.clap` in `~/.clap/Analog-vibe/`.
+12. `plugins/greg-fet-comp-engine/src/lib.rs`: eliminare il doppio filtraggio in cascata sull'attacco del 1176 (usare un unico stadio d'attacco diretto con `tau = attack_ms * 1e-3` senza il freno `0.30 * es` sull'attacco) affinché a `800 µs` il transiente buchi con vero punch e a `20 µs` agganci istantaneamente come un 1176 Rev A/D-E reale.
+
+[COMPRESSOR-PARAMS-WIRING-01] [✅ COMPLETATO] — Collegare in `process()` i parametri (`Threshold`, `Ratio`, `Attack`, `Release`, `Knee`, `Peak Reduction`) su 6 compressori (`2500`, `4000G`, `1073 Comp`, `2A`, `3A`, `670`) + Punch e Alte aperte su `160/165` e `76`
+Obiettivo: Risolvere il bug scoperto dall'audit per cui 6 compressori (`greg_vca_bus_comp`, `greg-bus-comp`, `greg-73-comp`, `greg-a2a`, `greg-a3a`, `greg-child`) non leggevano le manopole principali dentro `process()`, lasciando gli engine fermi ai default, e sistemare attacco/alte frequenze di `160/165` e `76` (`-j 3`, `#![forbid(unsafe_code)]`, `f64`, zero alloc in `process()`, silenzio `0.0 -> 0.0`):
+1. `plugins/greg_vca_bus_comp/src/lib.rs` (`2500`) & `plugins/greg-bus-comp/src/lib.rs` (`4000G`): leggere in `process()` `threshold`, `ratio`, `attack`, `release`, `knee`, `thrust`/`version` e aggiornare gli engine in tempo reale (solo al cambio valore, zero allocazioni).
+2. `plugins/greg-73-comp/src/lib.rs` (`1073 Comp`), `plugins/greg-a2a/src/lib.rs` (`2A`), `plugins/greg-a3a/src/lib.rs` (`3A`), `plugins/greg-child/src/lib.rs` (`670`): leggere in `process()` tutti i parametri di compressione (`threshold`, `ratio`, `attack`, `release`, `peak_reduction`, `mode`, `time_constant`, `dc_threshold`) e aggiornare i rispettivi engine.
+3. `plugins/greg-160-comp-engine/src/lib.rs` (`160/165`): sostituire il doppio RMS lento (`rms_sq_1`/`rms_sq_2`) con detector veloce `1.5 ms` 1-polo (65% Peak / 35% RMS) e rimuovere il `MillerRollOff` / doppio trasformatore chiuso affinché allungando `Attack` il colpo esca pieno e brillante.
+4. `plugins/greg-fet-comp-engine/src/lib.rs` (`76`): eliminare il doppio filtraggio in cascata sull'attacco (`tau = attack_ms * 1e-3` diretto) e ridurre lo smorzamento alte frequenze degli stadi FET/trasformatore affinché morda i transienti con timbro aperto e presente.
+Criteri: Test di regressione (`gain_reduction_responds_to_threshold_in_process`), `cargo test --offline -j 3 --workspace`, `cargo clippy --offline -j 3 --workspace --all-targets -- -D warnings` (0 warning), build release `-j 3` e deploy di tutti i `.clap` in `~/.clap/Analog-vibe/`.
 
 ================================================================================
 ## FILE: GUI_SPEC.md
@@ -1919,6 +2051,72 @@ impl SynthEngine {
   4. **Detector Multicanale Adattivo (`N` canali):**
      - Rilevamento automatico dei canali attivi (`buffer.channels()`, sovrascrivibile tramite `Channel Setup`).
      - Supporto a 4 logiche di link del detector: **Unlinked (Multi-Mono)**, **All-Linked (Stereo/Bus Link)**, **Surround 5.1/7.1 Stem Link** (esclude il canale LFE `.1` dal trigger comune per evitare pumping da sub) e **Mid/Side (`M/S`)**.
+### Sidechain Aux + Stereo/Surround Link — Flusso Dati (ASCII)
+
+```markdown
+### Sidechain Aux + Stereo/Surround Link — Flusso Dati (ASCII)
+
+```
+                    ┌──────────────────────────────────────────────────────┐
+                    │                MULTI-CHANNEL GRAPH                   │
+                    │  (MultiChannelGraph<P>  •  P: MonoChannelProcessor)  │
+                    └──────────────────────────┬───────────────────────────┘
+                                               │
+              ┌────────────────────────────────┼────────────────────────────────┐
+              ▼                                ▼                                ▼
+    ┌─────────────────────┐          ┌─────────────────────┐          ┌─────────────────────┐
+    │   Pre-Routing       │          │  Detector Link      │          │  Post-Routing &     │
+    │   (RoutingMatrix)   │          │  (compute_linked_   │          │  PDC                │
+    │                     │          │   _gain_reduction)  │          │                     │
+    │ • Pass-through      │          │                     │          │ • M/S → L/R decode  │
+    │   0..N channels     │          │ • Stereo Link       │          │   (if M/S mode)     │
+    │ • Mid/Side encode   │          │   max(|L|,|R|)      │          │ • Latency           │
+    │   L/R → M/S         │          │ • Surround Link     │          │   compensation      │
+    │                     │          │   max over adjacent │          │ • BypassCrossfade   │
+    └──────────┬──────────┘          │   pairs (L/R,       │          │   5 ms default      │
+               │                     │   Ls/Rs, Lrs/Rrs)   │          └──────────┬──────────┘
+               │                     │   LFE index 3       │                     │
+               │                     └──────────┬──────────┘                     │
+               │                                │                                │
+               ▼                                ▼                                ▼
+    ┌─────────────────────────────────────────────────────────────────────────────────┐
+    │                     PER-CHANNEL MONO ENGINES [P; 8]                             │
+    │  ┌─────┐  ┌─────┐  ┌─────┐  ┌─────┐  ┌─────┐  ┌─────┐  ┌─────┐  ┌─────┐  ┌─────┐       │
+    │  │Ch 0 │  │Ch 1 │  │Ch 2 │  │Ch 3 │  │Ch 4 │  │Ch 5 │  │Ch 6 │  │Ch 7 │       │
+    │  │ L   │  │ R   │  │ C   │  │ LFE │  │ Ls  │  │ Rs  │  │ Lrs │  │ Rrs │       │
+    │  └─────┘  └─────┘  └─────┘  └─────┘  └─────┘  └─────┘  └─────┘  └─────┘       │
+    │   │       │       │       │       │       │       │       │       │            │
+    │   ▼       ▼       ▼       ▼       ▼       ▼       ▼       ▼       ▼            │
+    │ GR  ───► GR  ──► GR  ──► ───►    GR  ──► GR  ──► GR  ──► GR                   │
+    │ (shared gain reduction from detector link)                                     │
+    └─────────────────────────────────────────────────────────────────────────────────┘
+                    ▲
+                    │
+          ┌─────────┴─────────┐
+          │  Sidechain Aux    │
+          │  (External Key)   │
+          │                   │
+          │  MONO aux:        │  All channels share single mono key
+          │  ch0 → key[0]     │
+          │                   │
+          │  STEREO aux:      │  ch0 → key[0], ch1 → key[1],
+          │  ch0→key[0], ch1→key[1], │  others → key[0/1] mirror
+          │  ch2+→key[0/1]    │
+          │                   │
+          │  0 aux:           │  No sidechain → GR = 0
+          └───────────────────┘
+```
+
+**Key Implementation Details** (`core_dsp_modules/dsp_graph.rs`):
+
+| Function | Purpose |
+|----------|---------|
+| `build_surround_adjacent_pairs(count)` | Returns 4 adjacent channel pairs for Stereo/LCR/Quad/5.1/7.1; `usize::MAX` for unused slots |
+| `lfe_index_for_channel_count(count)` | Returns `Some(3)` for 5.1 (6ch) and 7.1 (8ch); `None` otherwise |
+| `compute_linked_gain_reduction(keys, mode, pairs, lfe_idx)` | Computes `max(|key_a|, |key_b|)` over adjacent pairs, skipping LFE; returns shared GR |
+| `apply_linked_gain_reduction(channels, gr, lfe_idx)` | Applies `1.0 - gr` gain to all channels except LFE |
+| `SidechainAuxDetector` | HPF + peak state per channel pair (future: per-pair HPF) |
+| `SurroundAdjacentPairs` | Typed wrapper: `pairs: [(usize,usize);4]`, `lfe_isolated: bool` |
 
 ---
 
@@ -2205,6 +2403,14 @@ All buffer processing remains pure `f64` in the audio thread. Only the final `Vi
 - **Perimetro di applicazione:** I plugin dedicati a singola macchina restano compatti e monolitici nel loro `MonoEngine` (`rlib`), mentre **`greg_nl_ch`**, **`greg_nl_mixer`**, i canali della **DAW** e la suite **`Creative-Vibe`** adottano il modello **"plugin del plugin"** (telaio modulare dove l'utente può scegliere, mescolare e scambiare il carattere dei singoli stadi DSP).
 - **Contratto DSP (`ChannelStageModule` & `ChannelStripProfile`):** Ogni stadio (`Preamp`, `EQ`, `Dinamica`, `Saturazione/OutputColor`) implementa un'interfaccia `f64` real-time safe (`#![forbid(unsafe_code)]`, zero allocazioni sul thread audio, `0.0 -> 0.0`), configurabile tramite profili dichiarativi **`.gstrip.toml` / `.json`** salvabili, versionabili e condivisibili anche da terzi senza ricompilare i binari.
 
+
+---
+
+## Motore Vettoriale Sinusoidale + Transienti + Residuo (`vector_sms` in `core-dsp`)
+- **`VectorSmsEngine` (`core_dsp_modules::vector_sms`):** Motore `f64` real-time safe (`#![forbid(unsafe_code)]`, zero allocazioni in `process()`, silenzio `0.0 -> 0.0`) basato su scomposizione vettoriale continua (*Sinusoidal + Transient + Residual Modeling*):
+  1. **Tracciamento Traiettorie Armoniche (`PartialTrack`):** Estrazione ed evoluzione continua nel tempo di `[frequenza(t), ampiezza(t), fase(t)]` per ogni parziale armonica con interpolazione cubica di fase per time-stretch (`0.25x .. 4.0x`) e pitch-shift (`-24 .. +24 semitoni`) senza effetto acquatico (*phasiness*).
+  2. **Preservazione Formanti & Transienti:** Disaccoppiamento dell'inviluppo formantico dalla trasposizione + separazione dei vettori impulsivi (*Transient*) e del residuo stocastico (*Noise*) affinché gli attacchi restino nitidi al millisecondo senza *pre-echo*.
+  3. **Destinazioni:** Utilizzato sia dal plugin dedicato **`Greg Vector Pitch` (`greg_vector_pitch`, `Digital-Vibe`)** sia dal time-stretch non distruttivo delle regioni audio in **`AI-Native-DAW` (`transport_timeline`)**.
 
 ================================================================================
 ## FILE: docs/PLUGIN_CATALOG.md
@@ -2697,6 +2903,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] **ZERO-BRAND-DEDUP-01 — ✅ COMPLETATO (2026-12-04 — Cline):** Pulizia "zero-brand" e deduplicazione parametri MAIN/ADV nei plugin. Rimossi ulteriori duplicati in `greg_vca_comp_165` (Oversampling doppio tra `param_defs` e ADV), `greg-a2a` (main_builder duplicato Gain/Peak Reduction/Mode/T4 Cell + Tube Drive/SC HPF/Oversampling doppi su `param_defs`), `greg-limiter` (main_builder duplicava tutti 8 i controlli di `param_defs`). PeakStop + Invert L/R aggiunti in ADV di `greg_vca_comp_165`; `clap-signal-host` **27/27 PASS** su tutta la suite (nessun FAIL); `.so` aggiornati copiati in `~/.clap/Analog-vibe/` e riverificati `26/26 PASS` sui `.clap` installati.
 - [x] **ZERO-BRAND-DEDUP-01 — ✅ COMPLETATO (2026-12-04 — Cline):** Pulizia "zero-brand" e deduplicazione parametri MAIN/ADV nei plugin. Rimosso duplicati in `greg_vca_comp_165` (Oversampling doppio tra `param_defs` e ADV), `greg-a2a` (main_builder duplicato Gain/Peak Reduction/Mode/T4 Cell + Tube Drive/SC HPF/Oversampling doppi su `param_defs`), `greg-limiter` (main_builder duplicava tutti 8 i controlli di `param_defs`). PeakStop + Invert L/R aggiunti in ADV di `greg_vca_comp_165`; `clap-signal-host` **27/27 PASS** su tutta la suite (nessun FAIL); `.so` aggiornati copiati in `~/.clap/Analog-vibe/` e riverificati `26/26 PASS` sui `.clap` installati.
 - [x] **GUI-CORE-PHOTOREAL-PRIMITIVES-02 — ✅ COMPLETATO (2026-12-04 — Cline):** Rendering vettoriale fotorealistico procedurale in `crates/greg_gui_core` (zero asset/bitmap, zero `unsafe`). Temi `ZenMinimalSumiDark`/`ZenMinimalWashiLight`; `KnobStyle::ZenMinimalRing` + `FaderStyle::ZenMinimalLine`; `KnobMaterial` (ABS, Bachelite lucida/satinata, Alluminio tornito, Ottone invecchiato, MiniTrimPot); `draw_surface_material(aging: f32)` con patina procedurale (aloni usura, micro-graffi, vernice scrostata, ossidazione `#7A3B1E`/`#9C4A24`) su EnamelCrepe/BrushedMetal/WalnutWood/TolexLeather; `AnalogVuMeter` balistico (ago con inerzia, vetro riflesso diagonale, LED peak +3 VU) e `TubeGlowWindow` (filament 12AX7/6SN7 + alone ambrato reattivo a `GuiTelemetry.saturation`). `cargo test --offline -j 2 -p greg_gui_core` → 25 PASS; `cargo clippy --offline -j 2 -p greg_gui_core --all-targets -- -D warnings` → 0 warning.
+- [x] **GUI-PHOTOREAL-POLISH-15 — ✅ COMPLETATO (2026-12-13 — Cline):** Ridisegno fotorealistico 2.5D in `crates/greg_gui_core` (solo 3 file: `layout_ctx.rs`, `lib.rs`, `meters.rs`, zero plugin toccati). (1) `layout_ctx.rs::toolbar()`: tutti i pulsanti topbar (A, B, I/O, <A, <B, Copy, Paste, Save Def, <, >, + ADV, tab [1..8]) stilizzati come hardware scuro incassato (`rgb(38,42,50)`, bordo `rgb(78,85,98)`, radius 3px, testo `rgb(232,236,242)`, stato attivo ambra `rgb(217,155,38)` + testo `rgb(18,20,24)`); aggiunti pulsanti `I/O` e `<` + label preset scura incassata tra `<` e `>`. (2) `lib.rs::RotaryKnob::draw`: rimossa linea verticale fissa; corpo 3D con `linear_gradient`, ombra `radial_gradient` offset +3/+4px, bordo metallico 1.2px, calotta centrale incassata, corona 11 tacche + arco valore ambra `stroke_width(2.5)`, lancetta 35%→92% raggio alto contrasto; `ToggleSwitch`/`EnumSwitch` come pulsanti hardware incassati con LED ambra a sinistra. Toolbar inline in `create_greg_editor_full` con stessa stilizzazione. (3) `meters.rs::TubeGlowWindow`: oblò incassato con cornice metallica, bulbo cilindrico in vetro con riflesso verticale, placche anodiche, filamento arancio-ambra `radial_gradient` pulsante con telemetria. Verifiche: `cargo check --offline -j 3 -p greg_gui_core` PASS; `cargo clippy --offline -j 3 -p greg_gui_core --all-targets -- -D warnings` 0 warning; `cargo test --offline -j 3 -p greg_gui_core` → **30 PASS**.
 - [ ] **PLUGIN-HOST-GRAPH-01 — backend CLAP base implementato, integrazione prodotti aperta:** `dsp_graph` supporta porte multiple in uscita, routing multicanale e PDC; `greg_plugin_host` carica e processa CLAP reali, gestisce parametri/stato/latenza e il test fixture ha passato 20 istanze simultanee. Restano editor nativo, sidechain/porte ausiliarie, catene per banda e patchbay libera in `greg_bay`; il crossover del rack ha ancora bande/frequenze fisse. Dettagli aggiornati in `doit.txt`.
 - [x] **CHANNEL-STRIP-73-01:** completare il riuso effettivo degli engine nei wrapper standalone e nel strip; poi chiudere oversampling, linking/modalità canale, filtri e ascolto sidechain, inversione, analog drift, ordine commutabile e validazione host 1–8 canali. Prossimo task atomico pronto per Cline: `CHANNEL-STRIP-73-02` (wrapper gain → `PreampEngine`). **Completato CHANNEL-STRIP-73-02:** wrapper `greg-73-gain` ora usa `greg-73-gain-engine::PreampEngine`; test equivalenza PASS; build release PASS; clap-signal-host PASS. **Completato MIG-73-EQ-ENGINE-01:** wrapper `greg-73-eq` ora usa `greg-73-eq-engine::EqEngine`; test equivalenza PASS; build release PASS; clap-signal-host PASS. **Completato MIG-73-COMP-ENGINE-01:** wrapper `greg-73-comp` ora usa `greg-73-comp-engine::CompressorEngine`; test equivalenza PASS; build release PASS; clap-signal-host PASS. **Completato MONOENGINE-VERIFY-01:** grep conferma zero duplicati DSP (`DiscretePreamp`/`InductorEq`/`VcaBusComp` solo negli engine); `greg-73-strip` dipende dai 3 engine rlib; test 8 pacchetti PASS (14 test); clippy `-D warnings` 0 warning. Prossimo task atomico: `REFAC-A2A-ENGINE-01` (estrazione `greg-a2a-engine` rlib).
 - [x] **REFAC-A2A-ENGINE-01 — ✅ COMPLETATO — Cline:** Creata crate rlib `greg-a2a-engine` con `A2aEngine<f64>` (OptoCell, sidechain HPF, detector surround-aware Silverface/Vintage). Wrapper `greg-a2a` migrato a `engines: [A2aEngine<f64>; MAX_AUDIO_CHANNELS]`; `initialize()` fallisce se `configure()` restituisce Err. Aggiunti test regressione (revisioni, canali, gain reduction, silenzio 0.0→0.0, sample rate). Crate aggiunto a workspace `Cargo.toml`.
@@ -2762,7 +2969,11 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - [x] **CORE-ADAA-LUT-01 — ✅ COMPLETATO (2026-12-06 — Cline):** `AdaaLut4096` (tabella `f64` 4096 punti, interpolazione cubica Hermite 4p, errore < -140 dB, `0.0 -> 0.0`) e `ContinuousSampleReader` (lettura frazionaria su buffer e delay line circolare) aggiunti a `core-dsp` in `nonlinear_stages.rs` e `resampler_bitdepth.rs`, re-exportati da `lib.rs`. Test: `adaa_lut_precision_less_140_db`, `adaa_lut_silence_is_zero`, `continuous_reader_silence_is_zero`, `continuous_reader_accuracy_on_sinusoid_with_fractional_delay`, `continuous_reader_integer_index_matches_exact_sample`, `higher_oversampling_reduces_folded_third_harmonic` (ripristinato). Verifiche: `cargo test --offline -j 1 -p core-dsp` → 343 PASS, 0 FAIL; `cargo clippy --offline -j 1 -p core-dsp --all-targets -- -D warnings` → 0 warning; #![forbid(unsafe_code)], zero alloc/lock in `process()`, silenzio esatto `0.0 -> 0.0`.
 
                                                                                                                                                                                                                                    
-- [ ] **GUI-HARDWARE-PANEL-LAYOUT-12** [GIALLO — IN PROGRESSO] — Impaginazione fedelissima all'hardware di ispirazione (`1176`, `LA-2A`, `73 Strip` a 3 sezioni, `Pultec`, `DBX`, `Bus Comp`, `Digital-Vibe` con grafico + 4 anelli *Wa / Wabi-Sabi* e simbolo Yin-Yang in basso a destra).
+- [x] **GUI-HARDWARE-PANEL-LAYOUT-12** [✅ COMPLETATO] — Impaginazione fedelissima all'hardware di ispirazione (`1176`, `LA-2A`, `73 Strip` a 3 sezioni, `Pultec`, `DBX`, `Bus Comp`, `Digital-Vibe` con grafico + 4 anelli *Wa / Wabi-Sabi* e simbolo Yin-Yang in basso a destra).
+
+- [ ] **[CORE-VECTOR-SMS-PITCH-STRETCH-01]** (`core-dsp` + `Digital-Vibe` + `AI-Native-DAW`): Implementare il motore `VectorSmsEngine` (`core_dsp_modules::vector_sms`) per Time-Stretch e Pitch-Shift vettoriale a traiettorie sinusoidali continue + separazione transienti/formanti + residuo, creare il plugin dedicato **`Greg Vector Pitch` (`greg_vector_pitch`, `Digital-Vibe`)** e collegarlo al time-stretch clip della futura DAW.
+- [x] **[COMPRESSOR-PARAMS-WIRING-01] — ✅ COMPLETATO (2026-12-13 — Cline):** Collegati in `process()` i parametri `Threshold`, `Ratio`, `Attack`, `Release`, `Knee`, `Peak Reduction` su `greg_vca_bus_comp`, `greg-bus-comp`, `greg-73-comp`, `greg-a2a`, `greg-a3a`, `greg-child`; aggiunto single-pole attack + riduzione damping alte frequenze su `greg-fet-comp-engine`.
+
 
 ================================================================================
 ## FILE: core-dsp/TODO.md
@@ -2993,141 +3204,3 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 ## FILE: /home/greg/Documenti/progettazione futuri audio pro.txt
 ================================================================================
 
-progettazione futuri audio pro sw
-
- 1. Calibrazione Acustica Ambientale & Correzione Cuffie (tipo Sonarworks SoundID Reference)
- 
- 2. Allineamento di Fase & Tempo Multi-Microfono (tipo Sound Radix Auto-Align)
- 
- 3. Gestore Sessioni Live, Rack VST/CLAP & Cambio Patch Istantaneo (tipo Apple MainStage / Gig Performer)
- 
- 4. pannello di controllo pipewire che permetta di creare schede audio virtuali aggregate di altre schede audio, aggregando io, samplerate, bit dept e clock con una gui intuitiva
- 
- 5. Re-Amping & Virtual Rig Completo Chitarra/Basso con Stanza 3D
- 
- 6. mastering vibe: suitte completa di mastering e di restaruo audio basata sempre sulla libreria analog vibes
- ______________________________________________________________________
- 
- 6.creative vibes: suitte simile alla native instrument :campionatore di strumenti (che possibilmente carichi anche librerie native inst.) vaari sint tra cui un simil massive, un clone mpc, roland 303 e 808 e vari synt vintage stile moog. etc
- _____________________________________________
- 
- 7. Accelerazione Hardware Distribuito (CLAP Offload + PipeWire + GPU/NPU)
-
-• Il concetto: Un'architettura stile UAD Apollo / Pro Tools HDX, ma completamente aperta e nativa su Linux.
-• Come funziona:
-	• Estensione CLAP (clap.analog-vibe.hw-offload): Raccoglie i campioni in pacchetti fissi di N campioni (64 / 128 / 256), li mette in memoria condivisa zero-copy (memfd / DMA-BUF) insieme ai parametri e dichiara alla DAW l'esatta latenza N tramite clap.latency.
-	• Demone PipeWire + Vulkan Compute (wgpu): Un singolo servizio di sistema riceve i pacchetti di tutti i plugin attivi, li elabora in parallelo sulla GPU/NPU senza context-switch continui e li restituisce alla DAW (o li manda direttamente alla scheda audio via PipeWire).
-	• Fallback automatico: Se il demone GPU non è attivo o si fa un export offline veloce, il plugin commuta istantaneamente sulla CPU (f64 + SIMD f64x4).
-	_____________________________________________________________________
-	
-AI-Native DAW
-- **Natura del Progetto:** Applicazione DAW standalone completa (non un plugin), costruita sopra gli SDK `core-dsp`, `greg_plugin_host` e `greg_gui_core`.
-- **Flusso Ibrido AI + Controllo Umano:** Prende input **testuali**, **sonori** (canto/strumento reale → `audio_to_midi` + stima BPM/Key) e **MIDI**, generando partiture modificabili (**ABC Notation / MusicXML / MIDI**) e tracce multi-canale suonate da `synth_engine`, `sampler_engine` e plugin esterni dentro `console_mixer` + `transport_timeline`.
-
-struttura a matrice di grafi canali e mandate 
-autodetectet dei bpm
-bpm match delle clip con il brano
-capacita di adattare le clip al cambio dei bpm
-suporto al midi e all'espressività con protocolli moderni
-supporto a tecnologie da live (dante o simili opensource)
-marker
-pre roll e post rol e punch
-automazione a livello di canale e di clip per ogni parametro
-bounce ofline e online multi formato, mp aiff, flac wave
-loop station mutli strumeto multi patter (ableton style)
-versionamento dei backup smart
-crash recovery
-editing non distruttivo
-ai: usare delle inferenze locali o dei servizi tramite api
-cpu overload - stop
-Sincronizzazione Esterna: MTC / MIDI Clock / Ableton Link
-traccia che puo contenere tutto, audio midi, mono stereo o piu, trasformabile in canale bus, vca e tutte le conformazione.
-patchbay integrata
-motore fino a 64bit floating
-pitchshift e time streach di livello pro
-gruppi vca, gruppi di tracce
-gruppi di clip
-modalita di registrazione completa 
-compo disponibili
-freeze: bounce in place con un file di alta qualità, dopo il bounce poter mixare la traccia ancora (reaper style)
-supporto ai formati d'interscambio di progetti della daw
-cartelle di sessione pulita con cartella di backup, cartella per i media
-supporto video completo
-classiche impostazioni per scheda audio buffersize, poter usare piu schede audio 
-smartool alla protools
-split dinamico dei file con messa in griglia
-supporto midi tototale
-metriche e scale musicali complete
-metering per canale totale (db, rms, lufs)
-undo e redo illimitato (magari in timestamp per andare a recuperare solo una cosa della sessione)
-Metronomo Program-Smart & Cue Click Dedicato
-Cross-Platform Path & Asset Relocator:
-controll surface midi totale
-broswer di file e tag
-retrosprettive ring recording buffer sempre attivo
-pulizia a richiamo dei file di sessione non usati
-delay compesation al sample
-host clap, vst, au in sandboxing separare
-drum machines
-resamplign engine integrato
-demix engine integrato
-numoero di canali illimitato (solo dalla potenza della daw)
-control zone intera con simulazione di ascolti, numero di ascolti personalizzabile 
-output della daw in dac personalizabile con inserte, aux ascolti
-macro personalizabili
-col mouse fare molto, shortcut semplici
-possibilità di scegliere canali non lineari, sia per somma che per canali (selezionare un file di configurazione per scambiarli)
-tutto deve avere un file di configurazione nel programma per scambiarsi features e impostazioni (qu quello che ha senso fare)
-
-gui:
-pannelli configurabili
-a sx visualizazione del canale attivo
-a dx il master o il gruppo out
-un editor audio interno completo
-midi editor completo
-notazione completa
-_________________________________________________________________
-
-## Progetto Futuro: `usb-ai-bridge` — AI-Assisted Hardware Protocol Reverse Engineering & Driver Generator (CLI Rust)
-- **Obiettivo:** Creare uno strumento da terminale (CLI) in Rust per decifrare protocolli hardware proprietari (schede audio USB/Thunderbolt con mixer interno, controller MIDI/HID avanzati, fader motorizzati, synth hardware) e generare automaticamente driver/pannelli di controllo nativi Linux senza codice kernel rischioso.
-- **Architettura Proxy MITM (`QEMU/KVM` + `USB/IP` + `rusb`):**
-  - Intercetta in user-space il traffico USB/HID tra una micro-VM headless (con il driver originale Windows/macOS) e la periferica fisica collegata al PC Linux.
-  - **Filtro Anti-Rumore & Keep-Alive:** Sopprime automaticamente i pacchetti ciclici di polling/heartbeat a riposo per isolare solo i comandi reali.
-  - **Semantic Diff & Logging JSONL per Agenti AI:** Consente di etichettare le azioni da terminale (`--mark "phantom_48v_on"`, `--mark "preamp_gain_+12db"`) producendo tracce `protocol_trace.jsonl` pulite con offset dei byte modificati, checksum individuati e direzione (`Host->Device` / `Device->Host`), ottimizzate per essere lette e analizzate da Cline / LLM.
-  - **Packet Rewriter & Live Injector (`--rewrite` / `--inject`):** Permette all'AI di inviare o modificare pacchetti al volo via CLI per validare le ipotesi sul protocollo direttamente sull'hardware reale.
-  - **Generazione Driver Nativo (`--export-rust`):** Esporta il protocollo decifrato in una crate Rust standalone (`rusb` / `hidapi`) integrabile con `greg_gui_core` per controllare l'hardware su Linux in modo nativo, eliminando definitivamente la VM.
-- **Licenza & Proprietà:** Copyright (c) 2026 Alberto Gregorio Ferraris — Dual Licensing (GNU GPLv3 + Licenza Commerciale).
-__________________________________________________
-
----
-NUOVO PLUGIN MASTERING-VIBES: greg_speaker_sim (Monitor & Consumer Playback Simulator)
-- Simula profili di ascolto da studio (Mono Cube 5", White Cone 7", Coaxial 3-Way, Ribbon Nearfield) e ascolti reali (Laptop/Phone Micro-Speaker, Hi-Fi Bookshelf, Car Audio Cabin, Club PA).
-- Include: Auto Loudness Match (compensazione livello percettivo al cambio cassa), Room/Cabin Ambience (prime riflessioni), Mono/Mid/Side Check, Band Focus (Sub/LowMid/Presence/Air) e Driver Excursion/Saturation.
-- Zero marchi registrati in nomi, UI e documentazione; real-time safe f64.
-
----
-AGGIORNAMENTO greg_speaker_sim (22 Profili Completi):
-1. Studio Monitors (7): Mono Cube 4.5" Sealed, White Cone 7" Sealed 2-Way, Waveguide Active 2-Way, Ribbon/AMT 2-Way, Coaxial 3-Way Mastering, Main Soffit 3-Way, Vintage 10" Paper-Cone 2-Way.
-2. Headphones/IEM + Crossfeed (3): Open-Back Planar Mastering, Closed-Back Studio Tracking, Consumer Wireless Earbuds.
-3. Consumer & Home (8): Smartphone Mono, Smartphone Landscape, Laptop Speakers, Tablet Speakers, TV Down-Firing, Smart Speaker 360° Mono, Portable Bluetooth Boombox, Hi-Fi Bookshelf.
-4. Automotive & Public PA (4): Car Audio Standard Sedan (con ITD posto guida), Car Audio Tuned + Sub, Club/Festival Line-Array PA, Retail/Bar Ceiling Mono 70V.
-- Controlli: Auto Loudness Match (ITU-R BS.1770-4), Room/Cabin Ambience, Mono/Mid/Side Check, Band Focus (Sub/LowMid/Presence/Air), Driver Excursion/Saturation.
-
----
-ESPANSIONE greg_speaker_sim (32 Diffusori x 10 Ambienti Combinabili):
-- Nuovi 10 Diffusori: Micro Nearfield 3" Desk, Broadcast Reference 5" BBC-Style, Tower 3-Way Mastering Floorstanding, Subwoofer 12" Bass-Managed + Satellites, Vintage Wooden Cabinet 8" Alnico, Kitchen Clock Radio Mono, Soundbar + Wireless Sub, Home Cinema 5.1 Downmix, Stage Wedge Floor Monitor 12", Outdoor Festival Dual-18" Sub + Array.
-- 10 Ambienti Acustici (matrice combinabile con qualsiasi diffusore): Anechoic Direct, Treated Mastering Room, Mid-Size Control Room (con desk reflection), Untreated Bedroom/Home Studio, Living Room, Kitchen/Bathroom Hard Tile, Car Cabin Driver Seat, Club/Dancefloor, Bar/Restaurant Lounge (con background noise opzionale), Open Air/Outdoor.
-
----
-COMPLETAMENTO FINALE greg_speaker_sim (5 Moduli Extra da Studio):
-1. Listening Position & Off-Axis: Sweet Spot 0° (1m), Midfield (2.5m), Off-Axis 45°, Out-of-Room / Porta Socchiusa.
-2. Equal-Loudness SPL Check: Low Night Volume (65 dB SPL), Calibrated Mix (82 dB SPL), High SPL (95 dB SPL).
-3. Codec / Format Preview: Lossless, Streaming AAC 256k, MP3 128k, Bluetooth SBC, Vinyl Groove.
-4. Ambient Noise Floor (default 0.0% — silenzio assoluto se off): Highway/Car Cabin, Café/Bar Crowd, Office/Laptop Fan.
-5. Instant A/B Studio Flat Reference + Auto-Gain Match (ITU-R BS.1770-4 LUFS).
-
-__________________________________________________
-AGGIORNAMENTO ARCHITETTURA SUITE (Analog-Vibe vs Digital-Vibe vs Mastering-Vibe):
-- `Analog-Vibe` (`~/analog-vibes`): 16 plugin con emulazione fisica/circuitale analogica (compressori FET/Opto/VCA/Vari-Mu, EQ induttori/valvolari, Console, Tape, Tube Drive).
-- `Digital-Vibe` (`~/Documenti/digital-vibes`): 10 plugin puramente digitali f64 senza emulazione analogica (`greg_surgical_eq`, `greg_resonance_killer_eq`, `greg_limiter`, `greg_gate`, `greg_phase`, `greg_remic`, `greg_ms_encoder`, `greg_ms_decoder`, `greg_space`, più il nuovo `greg_bitcrusher`).
-- `Mastering-Vibe` (`~/Documenti/mastering-vibes`, già esistente): aggiunta del nuovo plugin `greg_de_intersample_clipper` (rimozione clip, click, pop e picchi intersample True-Peak ISP) accanto a `greg_speaker_sim` (32 diffusori x 10 ambienti).

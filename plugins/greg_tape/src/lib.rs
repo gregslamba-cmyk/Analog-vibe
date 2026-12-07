@@ -263,6 +263,11 @@ impl Plugin for GregTape {
             bias: self.params.bias.value() as f64,
             output_gain_db: self.params.output_trim.value() as f64,
             oversampling: self.params.oversampling.value().into(),
+            head_bump_gain: self.params.head_bump.value() as f64,
+            hf_rolloff: self.params.hf_rolloff.value() as f64,
+            wow_depth_ms: self.params.wow_flutter.value() as f64 * 5.0,
+            flutter_depth_ms: self.params.wow_flutter.value() as f64 * 0.5,
+            crosstalk_db: -(self.params.crosstalk.value().abs().clamp(0.0, 90.0) as f64),
         };
 
         for engine in &mut self.engines {
@@ -303,7 +308,7 @@ impl Plugin for GregTape {
         let params_main = self.params.clone();
         let param_defs: Vec<greg_gui_core::ParamDef> = vec![
             greg_gui_core::ParamDef::knob("Input Drive", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.input_drive, KnobSize::Large);
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.input_drive, KnobSize::Large, KnobStyle::ModernRingArc);
             })),
             greg_gui_core::ParamDef::enum_switch("Tape Speed", Box::new(|cx| {
                 EnumSwitch::new(cx, EditorData::params, |p| &p.tape_speed);
@@ -312,16 +317,16 @@ impl Plugin for GregTape {
                 EnumSwitch::new(cx, EditorData::params, |p| &p.eq_curve);
             })),
             greg_gui_core::ParamDef::knob("Bias", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.bias, KnobSize::Large);
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.bias, KnobSize::Large, KnobStyle::ModernRingArc);
             })),
             greg_gui_core::ParamDef::knob("Saturation/Iron", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.saturation, KnobSize::Large);
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.saturation, KnobSize::Large, KnobStyle::ModernRingArc);
             })),
             greg_gui_core::ParamDef::knob("Output Trim", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.output_trim, KnobSize::Large);
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.output_trim, KnobSize::Large, KnobStyle::ModernRingArc);
             })),
             greg_gui_core::ParamDef::knob("Dry/Wet", Box::new(|cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.dry_wet, KnobSize::Medium);
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.dry_wet, KnobSize::Medium, KnobStyle::ModernRingArc);
             })),
             greg_gui_core::ParamDef::toggle("Bypass", Box::new(|cx| {
                 ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
@@ -365,9 +370,37 @@ impl Plugin for GregTape {
             self.last_bypassed = bypassed;
         }
 
+        // Leggi tutti i parametri del nastro in tempo reale (solo se cambiati).
+        let input_drive = self.params.input_drive.value() as f64;
+        let saturation = self.params.saturation.value() as f64;
+        let bias = self.params.bias.value() as f64;
+        let head_bump = self.params.head_bump.value() as f64;
+        let hf_rolloff = self.params.hf_rolloff.value() as f64;
+        let wow_flutter = self.params.wow_flutter.value() as f64;
+        let crosstalk = self.params.crosstalk.value() as f64;
+        let output_trim = self.params.output_trim.value() as f64;
+        let _tape_speed = self.params.tape_speed.value();
+        let _eq_curve = self.params.eq_curve.value();
         let dry_wet = self.params.dry_wet.value();
         let dry_wet_lin = dry_wet;
         let invert_left = self.params.invert_left.value();
+
+        // Costruisci parametri dinamici per tutti i motori (solo se cambiati).
+        let dynamic = greg_tape_engine::TapeEngineDynamicParams {
+            input_gain_db: input_drive,
+            saturation,
+            bias,
+            output_gain_db: output_trim,
+            head_bump_gain: head_bump,
+            hf_rolloff,
+            wow_depth_ms: wow_flutter * 5.0,    // 0..5 ms wow depth
+            flutter_depth_ms: wow_flutter * 0.5, // 0..0.5 ms flutter depth
+            crosstalk_db: -(crosstalk.abs().clamp(0.0, 90.0)), // dB negativi
+        };
+
+        for engine in &mut self.engines {
+            engine.set_params_dynamic(&dynamic);
+        }
 
         self.metering.begin_block();
         let protection_result = self.panic_protection.run(|| {
@@ -377,7 +410,7 @@ impl Plugin for GregTape {
                     let input = if invert_left && channel == 0 { -input } else { input };
                     let dry = self.dry_delays[channel].process(input);
                     let tape_in = if input.is_finite() { input } else { 0.0 } as f64;
-                    let wet = self.engines[channel].process_sample(tape_in) as f32;
+                    let wet = self.engines[channel].process_sample_stereo(tape_in, channel) as f32;
                     let mix = (1.0 - dry_wet_lin) * dry + dry_wet_lin * wet;
                     *sample = self.bypass_crossfades[channel].process(dry, mix);
                     self.metering.record_sample(input, *sample, 0.0);
@@ -440,6 +473,11 @@ mod tests {
             bias: 0.2,
             output_gain_db: -1.0,
             oversampling: OversamplingFactor::X1,
+            head_bump_gain: 1.0,
+            hf_rolloff: 1.0,
+            wow_depth_ms: 0.0,
+            flutter_depth_ms: 0.0,
+            crosstalk_db: -60.0,
         };
         let _ = wrapper_engine.configure(params);
         wrapper_engine.initialize(48000.0);

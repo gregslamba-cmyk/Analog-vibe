@@ -497,20 +497,20 @@ impl Plugin for GregFet76 {
                         // SINISTRA: Input / Output grandi
                         VStack::new(cx, move |cx| {
                             Label::new(cx, "INPUT").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new(cx, EditorData::params, |p| &p.input, KnobSize::Large);
+                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.input, KnobSize::Large, KnobStyle::BakeliteSkirted);
                         }).width(Pixels(120.0)).child_space(Pixels(4.0));
                         VStack::new(cx, move |cx| {
                             Label::new(cx, "OUTPUT").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new(cx, EditorData::params, |p| &p.output, KnobSize::Large);
+                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.output, KnobSize::Large, KnobStyle::BakeliteSkirted);
                         }).width(Pixels(120.0)).child_space(Pixels(4.0));
                         // CENTRO: Attack / Release
                         VStack::new(cx, move |cx| {
                             Label::new(cx, "ATTACK").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new(cx, EditorData::params, |p| &p.attack, KnobSize::Medium);
+                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.attack, KnobSize::Medium, KnobStyle::BakeliteSkirted);
                         }).width(Pixels(120.0)).child_space(Pixels(4.0));
                         VStack::new(cx, move |cx| {
                             Label::new(cx, "RELEASE").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new(cx, EditorData::params, |p| &p.release, KnobSize::Medium);
+                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.release, KnobSize::Medium, KnobStyle::BakeliteSkirted);
                         }).width(Pixels(120.0)).child_space(Pixels(4.0));
                         // DESTRA: Ratio + AnalogVuMeter + selettore Meter
                         VStack::new(cx, move |cx| {
@@ -534,16 +534,16 @@ impl Plugin for GregFet76 {
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter_enabled).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_listen).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.mix, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Small, KnobStyle::BakeliteSkirted).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small, KnobStyle::BakeliteSkirted).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small, KnobStyle::BakeliteSkirted).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.threshold, KnobSize::Medium, KnobStyle::BakeliteSkirted).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.mix, KnobSize::Medium, KnobStyle::BakeliteSkirted).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.stereo_link).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.auto_makeup).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.revision).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.transformer_iron, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.transformer_iron, KnobSize::Medium, KnobStyle::BakeliteSkirted).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Medium, KnobStyle::BakeliteSkirted).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, EditorData::params, |p| &p.channel_setup).width(Pixels(115.0)).height(Pixels(24.0));
                 }).child_space(Pixels(10.0));

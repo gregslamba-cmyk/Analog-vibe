@@ -30,6 +30,16 @@ pub struct TapeEngineParams {
     pub bias: f64,
     pub output_gain_db: f64,
     pub oversampling: OversamplingFactor,
+    /// Head bump gain scale (0.0 = flat, 1.0 = full hardware bump).
+    pub head_bump_gain: f64,
+    /// HF rolloff scale (0.0 = flat, 1.0 = full hardware rolloff).
+    pub hf_rolloff: f64,
+    /// Wow depth in milliseconds.
+    pub wow_depth_ms: f64,
+    /// Flutter depth in milliseconds.
+    pub flutter_depth_ms: f64,
+    /// Crosstalk amount in dB (negative values, e.g. -60 dB).
+    pub crosstalk_db: f64,
 }
 
 impl Default for TapeEngineParams {
@@ -42,8 +52,28 @@ impl Default for TapeEngineParams {
             bias: 0.0,
             output_gain_db: 0.0,
             oversampling: OversamplingFactor::X1,
+            head_bump_gain: 1.0,
+            hf_rolloff: 1.0,
+            wow_depth_ms: 0.0,
+            flutter_depth_ms: 0.0,
+            crosstalk_db: -60.0,
         }
     }
+}
+
+/// Parametri dinamici che possono cambiare in tempo reale durante il processing
+/// (zero allocazioni, zero lock, sicuri nel thread audio).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct TapeEngineDynamicParams {
+    pub input_gain_db: f64,
+    pub saturation: f64,
+    pub bias: f64,
+    pub output_gain_db: f64,
+    pub head_bump_gain: f64,
+    pub hf_rolloff: f64,
+    pub wow_depth_ms: f64,
+    pub flutter_depth_ms: f64,
+    pub crosstalk_db: f64,
 }
 
 /// Motore mono completo per una singola istanza di emulazione nastro.
@@ -71,6 +101,8 @@ pub struct TapeEngine {
     bypass_ramp_samples: u32,
     initialized: bool,
     _panic_protection: PanicProtection,
+    /// Ultimo set di parametri dinamici applicato (per rilevare cambiamenti e riconfigurare solo se necessario).
+    last_dynamic: TapeEngineDynamicParams,
 }
 
 impl TapeEngine {
@@ -95,6 +127,7 @@ impl TapeEngine {
             bypass_ramp_samples: 1,
             initialized: false,
             _panic_protection: PanicProtection::default(),
+            last_dynamic: TapeEngineDynamicParams::default(),
         }
     }
 
@@ -108,11 +141,27 @@ impl TapeEngine {
         }
 
         self.tape.set_drive(params.input_gain_db, params.saturation, params.bias);
+        self.tape.set_head_bump_gain(params.head_bump_gain);
+        self.tape.set_hf_rolloff(params.hf_rolloff);
+        self.tape.set_wow_flutter(params.wow_depth_ms, params.flutter_depth_ms);
+        self.tape.set_crosstalk(params.crosstalk_db);
 
         self.transformer.configure(self.sample_rate, 180.0);
         self.transformer.set_slew_limit(self.sample_rate * 1.0);
 
         self.bypass_crossfade.set_bypassed(false, self.bypass_ramp_samples);
+
+        self.last_dynamic = TapeEngineDynamicParams {
+            input_gain_db: params.input_gain_db,
+            saturation: params.saturation,
+            bias: params.bias,
+            output_gain_db: params.output_gain_db,
+            head_bump_gain: params.head_bump_gain,
+            hf_rolloff: params.hf_rolloff,
+            wow_depth_ms: params.wow_depth_ms,
+            flutter_depth_ms: params.flutter_depth_ms,
+            crosstalk_db: params.crosstalk_db,
+        };
 
         Ok(())
     }
@@ -128,10 +177,39 @@ impl TapeEngine {
         true
     }
 
+    /// Applica parametri dinamici in tempo reale (solo se cambiati, zero allocazioni).
+    /// Chiamata da `process()` del wrapper prima di ogni blocco.
+    pub fn set_params_dynamic(&mut self, params: &TapeEngineDynamicParams) {
+        if *params == self.last_dynamic {
+            return;
+        }
+        self.tape.set_drive(params.input_gain_db, params.saturation, params.bias);
+        self.tape.set_output_gain(params.output_gain_db);
+        self.tape.set_head_bump_gain(params.head_bump_gain);
+        self.tape.set_hf_rolloff(params.hf_rolloff);
+        self.tape.set_wow_flutter(params.wow_depth_ms, params.flutter_depth_ms);
+        self.tape.set_crosstalk(params.crosstalk_db);
+        self.last_dynamic = *params;
+    }
+
     pub fn process_sample(&mut self, input: f64) -> f64 {
         let x = if input.is_finite() { input } else { 0.0 };
 
         let tape_out = self.tape.process_sample(x);
+
+        let _trans_out = self.transformer.process(tape_out, 1.0 + 0.0, 0.5, 0.1);
+
+        let oversampled = self.oversampler.process(tape_out, self.oversampling, |s| s);
+
+        if oversampled.is_finite() { oversampled } else { 0.0 }
+    }
+
+    /// Processa un campione stereo con crosstalk tra canali adiacenti.
+    /// `channel` deve essere 0 (L) o 1 (R).
+    pub fn process_sample_stereo(&mut self, input: f64, channel: usize) -> f64 {
+        let x = if input.is_finite() { input } else { 0.0 };
+
+        let tape_out = self.tape.process_sample_stereo(x, channel);
 
         let _trans_out = self.transformer.process(tape_out, 1.0 + 0.0, 0.5, 0.1);
 
@@ -148,6 +226,7 @@ impl TapeEngine {
         self.last_bypassed = false;
         self.bypass_ramp_samples = 1;
         self.initialized = false;
+        self.last_dynamic = TapeEngineDynamicParams::default();
     }
 }
 
@@ -217,6 +296,11 @@ mod tests {
                 bias: 0.0,
                 output_gain_db: 0.0,
                 oversampling: OversamplingFactor::X1,
+                head_bump_gain: 1.0,
+                hf_rolloff: 1.0,
+                wow_depth_ms: 0.0,
+                flutter_depth_ms: 0.0,
+                crosstalk_db: -60.0,
             };
             assert!(engine.configure(params).is_ok());
             engine.initialize(sr);
@@ -247,6 +331,11 @@ mod tests {
             bias: 0.0,
             output_gain_db: 0.0,
             oversampling: OversamplingFactor::X1,
+            head_bump_gain: 1.0,
+            hf_rolloff: 1.0,
+            wow_depth_ms: 0.0,
+            flutter_depth_ms: 0.0,
+            crosstalk_db: -60.0,
         };
         assert!(engine.configure(params).is_ok());
         engine.initialize(sr);

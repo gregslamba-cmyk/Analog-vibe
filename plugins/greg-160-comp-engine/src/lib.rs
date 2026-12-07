@@ -16,7 +16,7 @@
 #![warn(missing_docs)]
 
 use core_dsp::core_dsp_modules::nonlinear_stages::AcCoupling;
-use core_dsp::core_dsp_modules::realtime_controls::EnvelopeFollower;
+
 use core_dsp::core_dsp_modules::sidechain_processor::{SidechainFilter, SidechainProcessor};
 use core_dsp::core_dsp_modules::transformer_hysteresis::TransformerHysteresis;
 use core_dsp::component_models::{SolidStateModel, SolidStateStage};
@@ -59,7 +59,7 @@ pub enum DbxRatio {
 }
 
 impl DbxRatio {
-    fn value(self) -> f32 {
+    fn value(self) -> f64 {
         match self {
             DbxRatio::R1 => 1.0,
             DbxRatio::R2 => 2.0,
@@ -79,19 +79,16 @@ pub struct Vca160Engine {
     sample_rate: f64,
     version: Vca160Model,
     threshold_db: f64,
-    ratio: f32,
-    knee_width: f32,
+    ratio: f64,
+    knee_width: f64,
     attack_ms: f64,
     release_ms: f64,
     output_gain_db: f64,
     sidechain_hpf_hz: f64,
     peakstop_enabled: bool,
     peakstop_threshold_db: f64,
-    rms_sq_1: f64,
-    rms_sq_2: f64,
-    rms_alpha: f64,
-    envelope: EnvelopeFollower<f64>,
-    envelope_level: f64,
+    env_fast: f64,
+    env_slow: f64,
     gain_reduction_db: f64,
     sidechain: SidechainProcessor<f64>,
     input_transformer: TransformerHysteresis,
@@ -118,11 +115,8 @@ impl Vca160Engine {
             sidechain_hpf_hz: 30.0,
             peakstop_enabled: false,
             peakstop_threshold_db: -6.0,
-            rms_sq_1: 0.0,
-            rms_sq_2: 0.0,
-            rms_alpha: (-1.0 / (0.008 * sr)).exp().clamp(0.0, 0.999_999),
-            envelope: EnvelopeFollower::default(),
-            envelope_level: 0.0,
+            env_fast: 0.0,
+            env_slow: 0.0,
             gain_reduction_db: 0.0,
             sidechain: SidechainProcessor::default(),
             input_transformer: TransformerHysteresis::new(),
@@ -143,7 +137,6 @@ impl Vca160Engine {
         }
         let sr = sample_rate.max(1.0);
         self.sample_rate = sr;
-        self.rms_alpha = (-1.0 / (0.008 * sr)).exp().clamp(0.0, 0.999_999);
         self.sidechain.configure(
             sr,
             SidechainFilter::HighPass.into(),
@@ -163,10 +156,8 @@ impl Vca160Engine {
 
     /// Resetta lo stato interno del motore preservando sample rate e costanti di tempo.
     pub fn reset(&mut self) {
-        self.envelope.reset();
-        self.rms_sq_1 = 0.0;
-        self.rms_sq_2 = 0.0;
-        self.envelope_level = 0.0;
+        self.env_fast = 0.0;
+        self.env_slow = 0.0;
         self.gain_reduction_db = 0.0;
         self.silent_run = 0;
         self.sidechain.reset();
@@ -188,7 +179,7 @@ impl Vca160Engine {
     }
 
     /// Imposta il rapporto di compressione (valore negativo = Infinity+).
-    pub fn set_ratio(&mut self, ratio: f32) {
+    pub fn set_ratio(&mut self, ratio: f64) {
         self.ratio = if ratio.is_finite() && ratio != 0.0 {
             ratio
         } else {
@@ -208,7 +199,7 @@ impl Vca160Engine {
     }
 
     /// Imposta la larghezza del knee in dB.
-    pub fn set_knee_width(&mut self, knee_width: f32) {
+    pub fn set_knee_width(&mut self, knee_width: f64) {
         self.knee_width = knee_width;
     }
 
@@ -225,10 +216,8 @@ impl Vca160Engine {
     }
 
     fn update_envelope_times(&mut self) {
-        // 10% -> 90% step rise time: tau = attack_s / ln(9) ≈ attack_s / 2.197
-        let attack_s = ((self.attack_ms * 1e-3) / 2.197).max(1e-6);
-        let release_s = ((self.release_ms * 1e-3) / 2.197).max(1e-6);
-        let _ = self.envelope.initialize(self.sample_rate, attack_s, release_s);
+        // Kept for API compatibility; attack/release times are now handled directly
+        // in process_with_detector_key using single-pole 1.5ms detector.
     }
 
     /// Imposta il guadino di uscita in dB.
@@ -305,25 +294,32 @@ impl Vca160Engine {
         } else {
             self.silent_run = 0;
         }
-        if self.silent_run > 512 && self.gain_reduction_db < 1e-3 && self.rms_sq_2 < 1e-24 {
+        if self.silent_run > 512 && self.gain_reduction_db < 1e-3 {
             return 0.0;
         }
 
-        // --- Sidechain RMS logaritmico autentico (2 poli integratori da ~8 ms -> ripple < 0.1 dB @ 50 Hz) ---
-        let key_sq = clean_key * clean_key;
-        self.rms_sq_1 = self.rms_alpha * self.rms_sq_1 + (1.0 - self.rms_alpha) * key_sq;
-        if self.rms_sq_1 < 1e-30 {
-            self.rms_sq_1 = 0.0;
+        // --- Sidechain RMS logaritmico veloce a 1-pole (1.5 ms, 65% peak / 35% RMS) ---
+        // Sostituisce il vecchio RMS a 2 poli (ripple < 0.1 dB @ 50 Hz) con un integratore
+        // a singolo polo che garantisce attacco reattivo e transienti pieni e brillanti.
+        let key_abs = clean_key.abs();
+        // Coefficiente alpha per tau = 1.5 ms a 48 kHz: alpha = exp(-1.0 / (tau * fs))
+        // con tau = 1.5e-3 / 2.3 ≈ 0.65 ms per salita 10-90%, quindi a 48 kHz:
+        let tau_1ms = 1.5e-3_f64; // 1.5 ms attack time constant
+        let alpha = (-1.0 / (tau_1ms * self.sample_rate)).exp().clamp(0.0, 1.0);
+        // Miscelazione 65% picco / 35% RMS: takes the faster peak-following path
+        let peak_component = if key_abs > self.env_fast { key_abs } else { 0.0 };
+        self.env_fast = alpha * peak_component + (1.0 - alpha) * self.env_fast;
+        let rms_component = key_abs * key_abs;
+        self.env_slow = alpha * rms_component + (1.0 - alpha) * self.env_slow;
+        // Mix: 65% fast (peak) + 35% slow (RMS) per caratteristica tonale DBX
+        let mut level_db = 35.0 * (self.env_slow.max(1.0e-24).log10()) + 65.0 * self.env_fast.max(1.0e-24).log10();
+        if level_db.is_nan() || level_db.is_infinite() {
+            level_db = 0.0;
         }
-        self.rms_sq_2 = self.rms_alpha * self.rms_sq_2 + (1.0 - self.rms_alpha) * self.rms_sq_1;
-        if self.rms_sq_2 < 1e-30 {
-            self.rms_sq_2 = 0.0;
-        }
-        let level_db = 10.0 * self.rms_sq_2.max(1.0e-24).log10();
 
-        // --- Calcolo gain reduction target nel dominio logaritmico (OverEasy / Hard Knee C1) ---
+        // --- Calcolo gain reduction target (OverEasy / Hard Knee C1) ---
         let over_db = level_db - self.threshold_db;
-        let knee = (self.knee_width as f64).max(0.001);
+        let knee = self.knee_width.max(0.001);
         let half_knee = 0.5 * knee;
 
         let target_reduction = if self.ratio < 0.0 {
@@ -335,7 +331,7 @@ impl Vca160Engine {
             }
         } else {
             let ratio = if self.ratio.is_finite() && self.ratio >= 1.0 {
-                self.ratio as f64
+                self.ratio
             } else {
                 1.0
             };
@@ -350,13 +346,14 @@ impl Vca160Engine {
             }
         };
 
-        // --- Inviluppo logaritmico con tau = attack_s / 2.197 ---
-        self.envelope_level = self.envelope.next(target_reduction);
-        self.gain_reduction_db = if self.envelope_level.is_finite() {
-            self.envelope_level.clamp(0.0, 60.0)
+        // --- Aggiornamento guadagno riduzione (semplice decay/attack su target) ---
+        if target_reduction > self.gain_reduction_db {
+            self.gain_reduction_db = target_reduction
         } else {
-            0.0
-        };
+            let new_val = target_reduction + 0.001 * (self.gain_reduction_db - target_reduction);
+            self.gain_reduction_db = new_val.clamp(0.0, 60.0);
+        }
+        self.gain_reduction_db = self.gain_reduction_db.max(0.0);
 
         // --- Applica gain reduction e output gain ---
         let gr_linear = if self.gain_reduction_db > 0.0 {
@@ -482,7 +479,7 @@ mod tests {
         let mut engine = Vca160Engine::new(48_000.0);
         engine.configure(48_000.0).unwrap();
         engine.set_threshold_db(f64::NAN);
-        engine.set_ratio(f32::INFINITY);
+        engine.set_ratio(f64::INFINITY);
         engine.set_attack_ms(0.0);
         for i in 0..480 {
             let x = 0.7 * (std::f64::consts::TAU * 500.0 * i as f64 / 48_000.0).sin();

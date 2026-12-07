@@ -516,14 +516,12 @@ impl Plugin for GregVcaBusComp {
             };
             // Imposta parametri e configura sidechain HPF
             engine.set_params(params);
-            if let Err(e) = engine.configure(sr) {
-                eprintln!("BusCompEngine configure failed: {:?}", e);
+            if let Err(_e) = engine.configure(sr) {
                 engines_initialized = false;
                 break;
             }
             // Configura sidechain HPF (sempre abilitato in questo wrapper)
-            if let Err(e) = engine.configure_sidechain(true, FilterType::HighPass, sidechain_hpf_hz.min(sr * 0.49), 0.707, 0.0) {
-                eprintln!("BusCompEngine sidechain configure failed: {:?}", e);
+            if let Err(_e) = engine.configure_sidechain(true, FilterType::HighPass, sidechain_hpf_hz.min(sr * 0.49), 0.707, 0.0) {
                 engines_initialized = false;
                 break;
             }
@@ -594,10 +592,10 @@ impl Plugin for GregVcaBusComp {
         let param_defs: &'static [greg_gui_core::ParamDef] =
             greg_gui_core::greg_static_params!(vec![
                 greg_gui_core::ParamDef::knob("Input", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.input, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.input, KnobSize::Large, KnobStyle::ModernRingArc);
                 })),
                 greg_gui_core::ParamDef::knob("Threshold", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.threshold, KnobSize::Large, KnobStyle::ModernRingArc);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Ratio", Box::new(|cx| {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.ratio);
@@ -606,13 +604,13 @@ impl Plugin for GregVcaBusComp {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.knee);
                 })),
                 greg_gui_core::ParamDef::knob("Attack", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.attack, KnobSize::Medium);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.attack, KnobSize::Medium, KnobStyle::ModernRingArc);
                 })),
                 greg_gui_core::ParamDef::knob("Release", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.release, KnobSize::Medium);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.release, KnobSize::Medium, KnobStyle::ModernRingArc);
                 })),
                 greg_gui_core::ParamDef::knob("Makeup Gain", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.makeup_gain, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.makeup_gain, KnobSize::Large, KnobStyle::ModernRingArc);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Version", Box::new(|cx| {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.version);
@@ -635,13 +633,13 @@ impl Plugin for GregVcaBusComp {
             "Greg 2500 Bus",
             self.telemetry.clone(),
             move |cx| {
-                RotaryKnob::new(cx, EditorData::params, |p| &p.input, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
-                RotaryKnob::new(cx, EditorData::params, |p| &p.threshold, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.input, KnobSize::Large, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.threshold, KnobSize::Large, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
                 EnumSwitch::new(cx, EditorData::params, |p| &p.ratio).width(Pixels(115.0)).height(Pixels(24.0));
                 EnumSwitch::new(cx, EditorData::params, |p| &p.knee).width(Pixels(115.0)).height(Pixels(24.0));
-                RotaryKnob::new(cx, EditorData::params, |p| &p.attack, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                RotaryKnob::new(cx, EditorData::params, |p| &p.release, KnobSize::Medium).width(Pixels(115.0)).height(Pixels(24.0));
-                RotaryKnob::new(cx, EditorData::params, |p| &p.makeup_gain, KnobSize::Large).width(Pixels(115.0)).height(Pixels(24.0));
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.attack, KnobSize::Medium, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.release, KnobSize::Medium, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.makeup_gain, KnobSize::Large, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
                 EnumSwitch::new(cx, EditorData::params, |p| &p.version).width(Pixels(115.0)).height(Pixels(24.0));
                 EnumSwitch::new(cx, EditorData::params, |p| &p.tone_type).width(Pixels(115.0)).height(Pixels(24.0));
                 EnumSwitch::new(cx, EditorData::params, |p| &p.thrust).width(Pixels(115.0)).height(Pixels(24.0));
@@ -656,9 +654,9 @@ impl Plugin for GregVcaBusComp {
                 ToggleSwitch::new(cx, EditorData::params, |p| &p.sc_enable).width(Pixels(115.0)).height(Pixels(24.0));
                 ToggleSwitch::new(cx, EditorData::params, |p| &p.sc_listen).width(Pixels(115.0)).height(Pixels(24.0));
                 EnumSwitch::new(cx, EditorData::params, |p| &p.sc_filter).width(Pixels(115.0)).height(Pixels(24.0));
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sc_freq, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sc_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sc_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sc_freq, KnobSize::Small, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sc_q, KnobSize::Small, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sc_gain, KnobSize::Small, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
             },
             Some(param_defs),
             move |cx| EditorData { params: params_main.clone() }.build(cx),
@@ -704,6 +702,40 @@ impl Plugin for GregVcaBusComp {
         let input_gain = util::db_to_gain(self.params.input.value());
         let output_gain = util::db_to_gain(self.params.makeup_gain.value());
         let mix_blend = self.params.mix_blend.value();
+// Aggiorna i parametri del motore per ogni canale prima del processing.
+// Questo garantisce che le soglie, i rapporti, gli attacchi e i rilasci
+// siano sempre sincronizzati con i controlli UI (eventuali cambiamenti di parametro
+// vengono applicati in tempo reale senza click).
+let sc_hpf_hz_proc = self.sidechain_settings().frequency as f64;
+for engine in self.engines.iter_mut().take(plugin_support::MAX_AUDIO_CHANNELS) {
+        let attack_ms = self.params.attack.value() as f64 * 1000.0; // s -> ms
+        let release_ms = self.params.release.value() as f64 * 1000.0;
+        let ratio = f32::from(self.params.ratio.value()) as f64;
+        let threshold_db = self.params.threshold.value() as f64;
+        let knee_db = match self.params.knee.value() {
+            KneeMode::Soft => 12.0,
+            KneeMode::Medium => 6.0,
+            KneeMode::Hard => 1.5,
+        };
+        let makeup_db = self.params.makeup_gain.value() as f64;
+        let reduction_scale = 1.0;
+        let sidechain_hpf_hz = sc_hpf_hz_proc;
+        let detector_offset_db = 0.0;
+        engine.set_params(BusCompEngineParams {
+            threshold_db,
+            ratio,
+            attack_ms,
+            release_ms,
+            auto_release: false,
+            makeup_db,
+            knee_db,
+            detector_offset_db,
+            reduction_scale,
+            sidechain_hpf_hz,
+        });
+}
+        // Fine blocco aggiornamento parametri
+
         let factor = OversamplingFactor::from(oversampling);
         let mix_active = version.supports_mix();
 

@@ -145,10 +145,10 @@ impl Plugin for GregNlCh {
     let params_main = self.params.clone();
     let param_defs: &'static [ParamDef] = greg_gui_core::greg_static_params!(vec![
         ParamDef::knob("Drive (dB)", Box::new(|cx| {
-            RotaryKnob::new(cx, EditorData::params, |p| &p.drive_db, KnobSize::Large);
+            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.drive_db, KnobSize::Large, KnobStyle::FlutedConsole);
         })),
         ParamDef::knob("Mix", Box::new(|cx| {
-            RotaryKnob::new(cx, EditorData::params, |p| &p.mix, KnobSize::Large);
+            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.mix, KnobSize::Large, KnobStyle::FlutedConsole);
         })),
         ParamDef::toggle("Bypass", Box::new(|cx| {
             ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
@@ -164,7 +164,7 @@ impl Plugin for GregNlCh {
                     .font_size(10.0)
                     .color(Color::rgb(210, 215, 225))
                     .hoverable(false);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.crosstalk_db, KnobSize::Medium);
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.crosstalk_db, KnobSize::Medium, KnobStyle::FlutedConsole);
                 Label::new(cx, "Oversampling")
                     .font_size(10.0)
                     .color(Color::rgb(210, 215, 225))
@@ -198,6 +198,7 @@ impl Plugin for GregNlCh {
         let pr = self.panic_protection.run(|| {
             for mut frame in buffer.iter_samples() {
                 for (channel, sample) in frame.iter_mut().enumerate() {
+                    if channel >= plugin_support::MAX_AUDIO_CHANNELS { break; }
                     let input = if sample.is_finite() { *sample } else { 0.0 };
                     let xl = if invert_left && channel == 1 { -input as f64 } else { input as f64 };
                     // Configure engine params for this channel from wrapper params.

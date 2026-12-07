@@ -58,7 +58,7 @@ impl OnePoleHighpass {
     }
 
     fn set_cutoff(&mut self, hz: f64, sr: f64) {
-        let w0 = (2.0 * std::f64::consts::PI * hz / sr).min(1.0);
+        let w0 = (2.0 * std::f64::consts::PI * hz / sr.max(1.0)).min(1.0);
         self.coeff = (-w0).exp();
         self.prev_input = 0.0;
         self.prev_output = 0.0;

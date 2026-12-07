@@ -161,13 +161,13 @@ impl Plugin for GregMsEncoder {
         let param_defs: &'static [greg_gui_core::ParamDef] =
             greg_gui_core::greg_static_params!(vec![
                 greg_gui_core::ParamDef::knob("Mid Trim", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.mid_trim, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.mid_trim, KnobSize::Large, KnobStyle::ZenMinimalRing);
                 })),
                 greg_gui_core::ParamDef::knob("Side Trim", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.side_trim, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.side_trim, KnobSize::Large, KnobStyle::ZenMinimalRing);
                 })),
                 greg_gui_core::ParamDef::knob("Balance", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.balance, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.balance, KnobSize::Large, KnobStyle::ZenMinimalRing);
                 })),
                 greg_gui_core::ParamDef::toggle("Invert Left Polarity", Box::new(|cx| {
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left);

@@ -117,7 +117,7 @@ impl OnePoleFilter {
 
     /// Imposta la frequenza di taglio (Hz) e resetta lo stato.
     fn set_cutoff(&mut self, hz: f64, sample_rate: f64) {
-        let w0 = (2.0 * PI * hz / sample_rate).min(1.0);
+        let w0 = (2.0 * PI * hz / sample_rate.max(1.0)).min(1.0);
         self.coefficient = 1.0 - (-w0).exp();
         self.state = 0.0;
     }
@@ -253,8 +253,8 @@ impl GateEngine {
         // Coefficienti di smussamento del guadagno (attacco/rilascio esponenziale)
         let atk_tau = (self.params.attack_ms / 1000.0).max(1e-6);
         let rel_tau = (self.params.release_ms / 1000.0).max(1e-6);
-        self.attack_coefficient = (-1.0 / (atk_tau * self.sample_rate)).exp();
-        self.release_coefficient = (-1.0 / (rel_tau * self.sample_rate)).exp();
+        self.attack_coefficient = (-1.0 / ((atk_tau * self.sample_rate).max(1.0e-6))).exp();
+        self.release_coefficient = (-1.0 / ((rel_tau * self.sample_rate).max(1.0e-6))).exp();
         // Reset envelope follower
         self.envelope = EnvelopeFollower::default();
         self.envelope.initialize(

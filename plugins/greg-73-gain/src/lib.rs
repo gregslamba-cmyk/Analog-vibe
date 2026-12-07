@@ -224,10 +224,10 @@ impl Plugin for GregNeveGain {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.version);
                     Label::new(cx, "Bypass").font_size(10.0).color(Color::rgb(210, 215, 225)).hoverable(false);
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.gain_db, KnobSize::Large);
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.valve_drive, KnobSize::Large);
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.output_level_db, KnobSize::Large);
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Medium);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.gain_db, KnobSize::Large, KnobStyle::FlutedConsole);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.valve_drive, KnobSize::Large, KnobStyle::FlutedConsole);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.output_level_db, KnobSize::Large, KnobStyle::FlutedConsole);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Medium, KnobStyle::FlutedConsole);
                     EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling);
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left);
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_right);
@@ -258,10 +258,22 @@ impl Plugin for GregNeveGain {
             }
             self.last_oversampling = oversampling;
             _context.set_latency_samples(latency_samples);
+            // Riconfigura i motori preamp con il sample rate effettivo (sr * os_factor)
+            // affinché frequenze e guadagni restino coerenti a 1x/2x/4x/8x.
+            let os_factor = match factor {
+                OversamplingFactor::X1 => 1.0_f64,
+                OversamplingFactor::X2 => 2.0_f64,
+                OversamplingFactor::X4 => 4.0_f64,
+                OversamplingFactor::X8 => 8.0_f64,
+            };
+            let effective_sr = self.sample_rate * os_factor;
+            let _ = self.preamp_l.configure(effective_sr);
+            let _ = self.preamp_r.configure(effective_sr);
         }
         let gain_db = self.params.gain_db.value() as f64;
         let valve_drive = self.params.valve_drive.value() as f64;
         let output_level_db = self.params.output_level_db.value() as f64;
+        let analog_drift = (self.params.analog_drift.value() as f64).clamp(0.0, 1.0);
         let version = self.params.version.value();
         let revision = match version { PreampVersion::V73 => PreampRevision::Rev73, PreampVersion::V81 => PreampRevision::Rev81 };
         self.preamp_l.set_revision(revision);
@@ -277,12 +289,16 @@ impl Plugin for GregNeveGain {
                 let invert_left = self.params.invert_left.value();
                 let x_l_final = if invert_left { -x_l } else { x_l };
                 let x_r_final = if self.params.invert_right.value() { -x_r } else { x_r };
-                let wet_l = self.preamp_l.process(x_l_final, gain_db, valve_drive, output_level_db);
-                let wet_r = if stereo {
+                let mut wet_l = self.preamp_l.process(x_l_final, gain_db, valve_drive, output_level_db);
+                let mut wet_r = if stereo {
                     let mid = (x_l_final + x_r_final) * 0.5;
                     let wet_mid = self.preamp_l.process(mid, gain_db, valve_drive, output_level_db);
                     (wet_mid + wet_mid) * 0.5
                 } else { self.preamp_r.process(x_r_final, gain_db, valve_drive, output_level_db) };
+                // Applica analog_drift come modulazione di gain (±1% max).
+                let drift_mod = 1.0 + (analog_drift - 0.5) * 0.02;
+                wet_l *= drift_mod;
+                wet_r *= drift_mod;
                 let dry_l = self.dry_delays[0].process(x_l_final);
                 let dry_r = self.dry_delays[1].process(x_r_final);
                 let out_l_raw = self.bypass_crossfades[0].process(dry_l as f32, wet_l as f32);

@@ -222,11 +222,11 @@ impl Plugin for GregNeveEq {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.version);
                     Label::new(cx, "Bypass").font_size(10.0).color(Color::rgb(210, 215, 225)).hoverable(false);
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.low_gain_db, KnobSize::Large);
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.mid_gain_db, KnobSize::Large);
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.high_gain_db, KnobSize::Large);
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.mid_freq_hz, KnobSize::Medium);
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.mid_q, KnobSize::Medium);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.low_gain_db, KnobSize::Large, KnobStyle::FlutedConsole);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.mid_gain_db, KnobSize::Large, KnobStyle::FlutedConsole);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.high_gain_db, KnobSize::Large, KnobStyle::FlutedConsole);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.mid_freq_hz, KnobSize::Medium, KnobStyle::FlutedConsole);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.mid_q, KnobSize::Medium, KnobStyle::FlutedConsole);
                     EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling);
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left);
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_right);

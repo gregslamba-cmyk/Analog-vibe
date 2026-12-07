@@ -218,19 +218,19 @@ impl Plugin for GregNeveComp {
         let param_defs: &'static [greg_gui_core::ParamDef] =
             greg_gui_core::greg_static_params!(vec![
                 greg_gui_core::ParamDef::knob("Threshold", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold_db, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.threshold_db, KnobSize::Large, KnobStyle::FlutedConsole);
                 })),
                 greg_gui_core::ParamDef::knob("Ratio", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.ratio, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.ratio, KnobSize::Large, KnobStyle::FlutedConsole);
                 })),
                 greg_gui_core::ParamDef::knob("Attack", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.attack_ms, KnobSize::Medium);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.attack_ms, KnobSize::Medium, KnobStyle::FlutedConsole);
                 })),
                 greg_gui_core::ParamDef::knob("Release", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.release_ms, KnobSize::Medium);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.release_ms, KnobSize::Medium, KnobStyle::FlutedConsole);
                 })),
                 greg_gui_core::ParamDef::knob("VCA Drive", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.vca_drive, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.vca_drive, KnobSize::Large, KnobStyle::FlutedConsole);
                 })),
             ]
         );
@@ -284,16 +284,34 @@ fn process(&mut self, buffer: &mut Buffer, _aux: &mut AuxiliaryBuffers, _ctx: &m
     self.recompute_comp();
 
     let invert_left = self.params.invert_left.value();
+    let stereo_link = self.params.stereo_link.value();
     self.metering.begin_block();
     let pr = self.panic_protection.run(|| {
         for mut frame in buffer.iter_samples() {
-            for (channel, sample) in frame.iter_mut().enumerate() {
+            // Fase 1: raccogli input e calcola chiave condivisa se stereo_link attivo.
+            let mut inputs = [0.0_f64; plugin_support::MAX_AUDIO_CHANNELS];
+            let mut dry_values = [0.0_f64; plugin_support::MAX_AUDIO_CHANNELS];
+            let ch_count = frame.len().min(plugin_support::MAX_AUDIO_CHANNELS);
+            for (channel, sample) in frame.iter_mut().enumerate().take(ch_count) {
                 let input = if sample.is_finite() { *sample } else { 0.0 };
                 let xl = if invert_left && channel == 0 { -input } else { input };
-                let wet = self.comps[channel].process(xl as f64);
-                let dry = self.dry_delays[channel].process(if invert_left && channel == 0 { -input } else { input } as f64);
+                inputs[channel] = xl as f64;
+                dry_values[channel] = self.dry_delays[channel].process(xl as f64);
+            }
+            // Calcola chiave RMS condivisa per stereo link.
+            let shared_key = if stereo_link && ch_count >= 2 {
+                let sum_sq: f64 = inputs[0..ch_count].iter().map(|x| x * x).sum::<f64>() / ch_count as f64;
+                sum_sq.sqrt()
+            } else {
+                0.0
+            };
+            // Fase 2: processa ogni canale con chiave condivisa se attivo.
+            for (channel, sample) in frame.iter_mut().enumerate().take(ch_count) {
+                let key = if stereo_link && ch_count >= 2 { Some(shared_key) } else { None };
+                let wet = self.comps[channel].process_with_sidechain(inputs[channel], key);
+                let dry = dry_values[channel];
                 *sample = finite(self.bypass_crossfades[channel].process(dry, wet) as f32);
-                self.metering.record_sample(input, *sample, self.comps[channel].gain_reduction_db() as f32);
+                self.metering.record_sample(inputs[channel] as f32, *sample, self.comps[channel].gain_reduction_db() as f32);
             }
         }
     });

@@ -26,6 +26,11 @@
 | 2026-12-13 | GUI-HARDWARE-PANEL-LAYOUT-FINAL (remaining plugins) | ✅ COMPLETATO |
 | 2026-12-13 | COMPRESSOR-PARAMS-WIRING-01 (Threshold/Ratio/Attack/Release/Knee/Peak Reduction wiring + single-pole attack + HF damping on FET engine) | ✅ COMPLETATO |
 | 2026-12-13 | GUI-PHOTOREAL-POLISH-15 (2.5D knob draw, dark hardware topbar, TubeGlowWindow, Washi theme) | ✅ COMPLETATO |
+| 2026-12-17 | AUTO-ANALISI-FASE1 — Collegati parametri mancanti in `process()` (greg_tape: tutti i parametri nastro; greg_space: modulation_rate/depth, low_cut/high_cut, output_trim; greg-73-gain: analog_drift; greg-73-comp: stereo_link RMS; greg_nl_mixer: psu_sag_amount, crosstalk_db; greg_nl_ch: bounds check) | ✅ COMPLETATO |
+| 2026-12-17 | AUTO-ANALISI-FASE1 — Oversampling gain compensation su greg-73-gain e greg-73-eq (rieffettua configure con sr * os_factor) | ✅ COMPLETATO |
+| 2026-12-17 | AUTO-ANALISI-FASE1 — TapePhysics: aggiunti set_head_bump_gain, set_hf_rolloff, set_crosstalk, process_sample_stereo; TapeEngine: set_params_dynamic per runtime zero-alloc | ✅ COMPLETATO |
+| 2026-12-17 | AUTO-ANALISI-FASE2 — YinYangView ridisegnato come sigillo minimale Sumi-e (16-18px, senza cerchietti interni, curva a S); spostato dal footer al bottom-right del pannello MAIN | ✅ COMPLETATO |
+| 2026-12-17 | AUTO-ANALISI-FASE2 — Topbar background Washi (rgb(244,241,234)) per plugin Digital-Vibe | ✅ COMPLETATO |
 
 ---
 

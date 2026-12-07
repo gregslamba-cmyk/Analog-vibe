@@ -504,10 +504,10 @@ impl Plugin for GregDbx165 {
         let param_defs: &'static [greg_gui_core::ParamDef] =
             greg_gui_core::greg_static_params!(vec![
                 greg_gui_core::ParamDef::knob("Input", Box::new(|cx| {
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.input, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, Dbx165GuiData::params, |p| &p.input, KnobSize::Large, KnobStyle::ModernRingArc);
                 })),
                 greg_gui_core::ParamDef::knob("Threshold", Box::new(|cx| {
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.threshold, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, Dbx165GuiData::params, |p| &p.threshold, KnobSize::Large, KnobStyle::ModernRingArc);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Ratio", Box::new(|cx| {
                     EnumSwitch::new(cx, Dbx165GuiData::params, |p| &p.ratio);
@@ -516,13 +516,13 @@ impl Plugin for GregDbx165 {
                     EnumSwitch::new(cx, Dbx165GuiData::params, |p| &p.knee);
                 })),
                 greg_gui_core::ParamDef::knob("Attack", Box::new(|cx| {
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.attack, KnobSize::Medium);
+                    RotaryKnob::new_with_style(cx, Dbx165GuiData::params, |p| &p.attack, KnobSize::Medium, KnobStyle::ModernRingArc);
                 })),
                 greg_gui_core::ParamDef::knob("Release", Box::new(|cx| {
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.release, KnobSize::Medium);
+                    RotaryKnob::new_with_style(cx, Dbx165GuiData::params, |p| &p.release, KnobSize::Medium, KnobStyle::ModernRingArc);
                 })),
                 greg_gui_core::ParamDef::knob("Output Gain", Box::new(|cx| {
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.output_gain, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, Dbx165GuiData::params, |p| &p.output_gain, KnobSize::Large, KnobStyle::ModernRingArc);
                 })),
                 greg_gui_core::ParamDef::toggle("Stereo Link", Box::new(|cx| {
                     ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.stereo_link);
@@ -544,11 +544,11 @@ impl Plugin for GregDbx165 {
                     ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.sc_enable).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.sc_listen).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, Dbx165GuiData::params, |p| &p.sc_filter).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.sc_freq, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.sc_q, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.sc_gain, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, Dbx165GuiData::params, |p| &p.sc_freq, KnobSize::Small, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, Dbx165GuiData::params, |p| &p.sc_q, KnobSize::Small, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, Dbx165GuiData::params, |p| &p.sc_gain, KnobSize::Small, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
                     ToggleSwitch::new(cx, Dbx165GuiData::params, |p| &p.peakstop_enabled).width(Pixels(115.0)).height(Pixels(24.0));
-                    RotaryKnob::new(cx, Dbx165GuiData::params, |p| &p.peakstop_threshold, KnobSize::Small).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, Dbx165GuiData::params, |p| &p.peakstop_threshold, KnobSize::Small, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
                     EnumSwitch::new(cx, Dbx165GuiData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
                 })
                 .height(Pixels(200.0)).background_color(Color::rgb(28, 30, 35)).child_space(Pixels(10.0));
@@ -636,8 +636,8 @@ impl Plugin for GregDbx165 {
         for engine in self.engines.iter_mut().take(active_channels) {
             engine.set_version(engine_model);
             engine.set_threshold_db(threshold_db);
-            engine.set_ratio(effective_ratio);
-            engine.set_knee_width(knee_width);
+            engine.set_ratio(effective_ratio as f64);
+            engine.set_knee_width(knee_width as f64);
             engine.set_attack_ms(attack_ms);
             engine.set_release_ms(release_ms);
             engine.set_output_gain_db(output_gain_db);

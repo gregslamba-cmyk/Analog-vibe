@@ -405,19 +405,19 @@ impl Plugin for GregChild {
         let param_defs: &'static [greg_gui_core::ParamDef] =
             greg_gui_core::greg_static_params!(vec![
                 greg_gui_core::ParamDef::knob("Input", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.input, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.input, KnobSize::Large, KnobStyle::ClassicChickenHead);
                 })),
                 greg_gui_core::ParamDef::knob("Threshold", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.threshold, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.threshold, KnobSize::Large, KnobStyle::ClassicChickenHead);
                 })),
                 greg_gui_core::ParamDef::knob("Output", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.output, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.output, KnobSize::Large, KnobStyle::ClassicChickenHead);
                 })),
                 greg_gui_core::ParamDef::enum_switch("Time Constant", Box::new(|cx| {
                     EnumSwitch::new(cx, EditorData::params, |p| &p.time_constant);
                 })),
                 greg_gui_core::ParamDef::knob("Tube Drive", Box::new(|cx| {
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.tube_drive, KnobSize::Large);
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.tube_drive, KnobSize::Large, KnobStyle::ClassicChickenHead);
                 })),
                 greg_gui_core::ParamDef::toggle("Bypass", Box::new(|cx| {
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass);
@@ -436,9 +436,9 @@ impl Plugin for GregChild {
                 ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter_enabled);
                 ToggleSwitch::new(cx, EditorData::params, |p| &p.sidechain_listen);
                 EnumSwitch::new(cx, EditorData::params, |p| &p.sidechain_filter);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Large);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small);
-                RotaryKnob::new(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small);
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sidechain_frequency, KnobSize::Large, KnobStyle::ClassicChickenHead);
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sidechain_q, KnobSize::Small, KnobStyle::ClassicChickenHead);
+                RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.sidechain_gain, KnobSize::Small, KnobStyle::ClassicChickenHead);
             },
             Some(param_defs),
             move |cx| EditorData { params: params_main.clone() }.build(cx),

@@ -189,7 +189,7 @@ impl Plugin for GregPre610 {
                     HStack::new(cx, move |cx| {
                         VStack::new(cx, move |cx| {
                             Label::new(cx, "GAIN").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new(cx, EditorData::params, |p| &p.drive_db, KnobSize::Large);
+                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.drive_db, KnobSize::Large, KnobStyle::ClassicChickenHead);
                             Label::new(cx, "IMPEDANCE").font_size(9.0).color(Color::rgb(175, 180, 190));
                             EnumSwitch::new(cx, EditorData::params, |p| &p.input_impedance);
                         })
@@ -201,7 +201,7 @@ impl Plugin for GregPre610 {
                             .height(Pixels(200.0));
                         VStack::new(cx, move |cx| {
                             Label::new(cx, "OUTPUT LEVEL").font_size(10.0).color(Color::rgb(210, 215, 225));
-                            RotaryKnob::new(cx, EditorData::params, |p| &p.output_trim_db, KnobSize::Large);
+                            RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.output_trim_db, KnobSize::Large, KnobStyle::ClassicChickenHead);
                         })
                         .width(Pixels(150.0))
                         .child_space(Pixels(4.0));
@@ -223,7 +223,7 @@ impl Plugin for GregPre610 {
                         .font_size(12.0)
                         .color(Color::rgb(210, 215, 225))
                         .bottom(Pixels(6.0));
-                    RotaryKnob::new(cx, EditorData::params, |p| &p.mix, KnobSize::Medium)
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.mix, KnobSize::Medium, KnobStyle::ClassicChickenHead)
                         .width(Pixels(115.0))
                         .height(Pixels(24.0));
                     ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left)
