@@ -211,6 +211,8 @@ struct GregPultecParams {
     oversampling: EnumParam<Oversampling>,
     #[id = "invert_left"]
     invert_left: BoolParam,
+    #[id = "invert_right"]
+    invert_right: BoolParam,
 }
 
 impl Default for GregPultecParams {
@@ -275,6 +277,7 @@ impl Default for GregPultecParams {
             ),
             oversampling: EnumParam::new("Oversampling", Oversampling::X2),
             invert_left: BoolParam::new("Invert Left Polarity", false),
+            invert_right: BoolParam::new("Invert Right Polarity", false),
             channel_setup: CommonChannelParams::default(),
         }
     }
@@ -521,7 +524,16 @@ impl Plugin for GregPultec {
             move |_| {
                 // EditorData is built via the dedicated `model_builder` argument.
             },
-            move |_cx| {},
+            move |cx| {
+                VStack::new(cx, |cx| {
+                    Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Small, KnobStyle::BakeliteSkirted).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_right).width(Pixels(115.0)).height(Pixels(24.0));
+                }).child_space(Pixels(10.0));
+            },
             Some(param_defs),
             move |cx| EditorData { params: params_main.clone() }.build(cx),
         )

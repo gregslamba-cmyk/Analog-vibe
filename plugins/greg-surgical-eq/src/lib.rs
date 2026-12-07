@@ -57,6 +57,23 @@ enum PhaseMode {
     LinearPhase,
 }
 
+#[derive(Enum, Debug, PartialEq, Eq, Clone, Copy, Default)]
+enum Oversampling {
+    #[id = "1x"]
+    #[name = "1x"]
+    #[default]
+    X1,
+    #[id = "2x"]
+    #[name = "2x"]
+    X2,
+    #[id = "4x"]
+    #[name = "4x"]
+    X4,
+    #[id = "8x"]
+    #[name = "8x"]
+    X8,
+}
+
 #[derive(Params)]
 struct EqBandParams {
     #[id = "enabled"]
@@ -114,6 +131,15 @@ struct GregSurgicalEqParams {
     phase_mode: EnumParam<PhaseMode>,
     #[id = "bypass"]
     bypass: BoolParam,
+    #[allow(dead_code)]
+    #[id = "oversampling"]
+    oversampling: EnumParam<Oversampling>,
+    #[allow(dead_code)]
+    #[id = "invert_left"]
+    invert_left: BoolParam,
+    #[allow(dead_code)]
+    #[id = "invert_right"]
+    invert_right: BoolParam,
     #[nested(array, group = "Bands")]
     bands: [EqBandParams; BAND_COUNT],
     #[allow(dead_code)]
@@ -132,6 +158,9 @@ impl Default for GregSurgicalEqParams {
         Self {
             phase_mode: EnumParam::new("Phase Mode", PhaseMode::MinimumPhase),
             bypass: BoolParam::new("Bypass", false),
+            oversampling: EnumParam::new("Oversampling", Oversampling::X1),
+            invert_left: BoolParam::new("Invert Left Polarity", false),
+            invert_right: BoolParam::new("Invert Right Polarity", false),
             bands: array::from_fn(|_| EqBandParams::default()),
             channel_setup: CommonChannelParams::default(),
         }
@@ -350,7 +379,16 @@ impl Plugin for GregSurgicalEq {
             move |_| {
                 // EditorData is built via the dedicated `model_builder` argument.
             },
-            move |_cx| {},
+            move |cx| {
+                VStack::new(cx, |cx| {
+                    Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.phase_mode).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_right).width(Pixels(115.0)).height(Pixels(24.0));
+                }).child_space(Pixels(10.0));
+            },
             Some(param_defs),
             move |cx| EditorData { params: params_main.clone() }.build(cx),
         )

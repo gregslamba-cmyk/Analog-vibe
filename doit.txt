@@ -710,3 +710,10 @@ Obiettivo: Implementare i primi 3 nuovi moduli seguendo l'architettura MonoEngin
 1. `greg_distress` (Greg Stress-8): compressore VCA 8-ratio (`1:1`..`Nuke`), circuiti armonici `Clean / Dist 2 / Dist 3`, detector HPF e curva Opto.
 2. `greg_vari_mu` (Greg Vari-Tube): compressore mastering valvolare bilanciato a guadagno variabile con trasformatori.
 3. `greg_massive_eq` (Greg Massive Passive): EQ passivo valvolare a 4 bande con induttori e bande parallele interattive.
+
+# ============================================
+# TASK COMPLETATO — +ADV PANEL STANDARDIZATION
+# ============================================
+task +ADV-PANEL-STANDARD-01 — Standardizzare cassetto +ADV su tutti i plugin [✅ COMPLETATO — Cline]
+  File target: crates/greg_gui_core/src/lib.rs, plugins/greg-plugtec/src/lib.rs, plugins/greg_tape/src/lib.rs, plugins/greg-surgical-eq/src/lib.rs, plugins/greg-class-a-preamp/src/lib.rs, plugins/greg_bay/src/lib.rs, plugins/greg_multiband_rack/src/lib.rs, plugins/greg-a2a/src/lib.rs, plugins/greg-a3a/src/lib.rs, plugins/greg-bus-comp/src/lib.rs, plugins/greg_fet_comp/src/lib.rs, plugins/greg-73-eq/src/lib.rs, plugins/greg-73-gain/src/lib.rs, plugins/greg_vca_bus_comp/src/lib.rs, STATE.md, TODO.md, CHANGELOG.md
+  Verifica: cargo check --offline -j 3 --workspace PASS; cargo clippy --offline -j 3 -p greg_gui_core --all-targets -- -D warnings → 0 warning.

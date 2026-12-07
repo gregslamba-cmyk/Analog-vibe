@@ -11,6 +11,7 @@ use nih_plug::prelude::*;
 use nih_plug_vizia::vizia::prelude::*;
 use greg_class_a_preamp_engine::{ClassAPreampEngine, ClassAPreampEngineParams};
 use greg_gui_core::{create_greg_editor_full, GuiTelemetry, ParamAccess};
+use greg_gui_core::prelude::*;
 use plugin_support::{CommonChannelParams, MAX_AUDIO_CHANNELS};
 
 #[derive(Clone, Lens)]
@@ -57,6 +58,12 @@ struct GregClassAPreampParams {
     bypass: BoolParam,
     invert_left: BoolParam,
     #[allow(dead_code)]
+    #[id = "Analog Drift"]
+    analog_drift: FloatParam,
+    #[allow(dead_code)]
+    #[id = "invert_right"]
+    invert_right: BoolParam,
+    #[allow(dead_code)]
     channel_setup: CommonChannelParams,
 }
 
@@ -68,6 +75,8 @@ impl Default for GregClassAPreampParams {
             mix: FloatParam::new("Mix", 1.0, FloatRange::Linear { min: 0.0, max: 1.0 }).with_smoother(SmoothingStyle::Linear(10.0)),
             bypass: BoolParam::new("Bypass", false),
             invert_left: BoolParam::new("Invert Left Polarity", false),
+            analog_drift: FloatParam::new("Analog Drift", 0.0, FloatRange::Linear { min: 0.0, max: 1.0 }),
+            invert_right: BoolParam::new("Invert Right Polarity", false),
             channel_setup: CommonChannelParams::default(),
         }
     }
@@ -255,7 +264,16 @@ impl Plugin for GregClassAPreamp {
             "Greg Class-A Preamp",
             telemetry,
             move |_cx| {},
-            move |_cx| {},
+            move |cx| {
+                VStack::new(cx, |cx| {
+                    Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.analog_drift, KnobSize::Small, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_right).width(Pixels(115.0)).height(Pixels(24.0));
+                }).child_space(Pixels(10.0));
+            },
             None,
             move |cx| EditorData { params: params.clone() }.build(cx),
             &[] as &[ParamAccess],

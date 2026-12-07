@@ -130,6 +130,8 @@ struct GregTapeParams {
     oversampling: EnumParam<Oversampling>,
     #[id = "invert_left"]
     invert_left: BoolParam,
+    #[id = "invert_right"]
+    invert_right: BoolParam,
 }
 
 impl Default for GregTapeParams {
@@ -150,6 +152,7 @@ impl Default for GregTapeParams {
             channel_setup: CommonChannelParams::default(),
             oversampling: EnumParam::new("Oversampling", Oversampling::X1),
             invert_left: BoolParam::new("Invert Left Polarity", false),
+            invert_right: BoolParam::new("Invert Right Polarity", false),
         }
     }
 }
@@ -343,7 +346,18 @@ impl Plugin for GregTape {
             "Greg Analog Tape",
             self.telemetry.clone(),
             move |_| {},
-            move |_cx| {},
+            move |cx| {
+                VStack::new(cx, |cx| {
+                    Label::new(cx, "Advanced Parameters").font_size(12.0).color(Color::rgb(210, 215, 225)).bottom(Pixels(6.0));
+                    EnumSwitch::new(cx, EditorData::params, |p| &p.oversampling).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.crosstalk, KnobSize::Small, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.wow_flutter, KnobSize::Small, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
+                    RotaryKnob::new_with_style(cx, EditorData::params, |p| &p.head_bump, KnobSize::Small, KnobStyle::ModernRingArc).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.bypass).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_left).width(Pixels(115.0)).height(Pixels(24.0));
+                    ToggleSwitch::new(cx, EditorData::params, |p| &p.invert_right).width(Pixels(115.0)).height(Pixels(24.0));
+                }).child_space(Pixels(10.0));
+            },
             Some(param_defs),
             move |cx| EditorData { params: params_main.clone() }.build(cx),
         )
@@ -384,6 +398,7 @@ impl Plugin for GregTape {
         let dry_wet = self.params.dry_wet.value();
         let dry_wet_lin = dry_wet;
         let invert_left = self.params.invert_left.value();
+        let invert_right = self.params.invert_right.value();
 
         // Costruisci parametri dinamici per tutti i motori (solo se cambiati).
         let dynamic = greg_tape_engine::TapeEngineDynamicParams {
@@ -407,7 +422,8 @@ impl Plugin for GregTape {
             for mut channel_samples in buffer.iter_samples() {
                 for (channel, sample) in channel_samples.iter_mut().enumerate() {
                     let input = if sample.is_finite() { *sample } else { 0.0 };
-                    let input = if invert_left && channel == 0 { -input } else { input };
+                    let invert = if (channel == 0 && invert_left) || (channel == 1 && invert_right) { -1.0 } else { 1.0 };
+                    let input = input * invert;
                     let dry = self.dry_delays[channel].process(input);
                     let tape_in = if input.is_finite() { input } else { 0.0 } as f64;
                     let wet = self.engines[channel].process_sample_stereo(tape_in, channel) as f32;

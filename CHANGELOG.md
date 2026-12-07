@@ -8,6 +8,7 @@
 - Build release `-j 3 --workspace` PASS, `cargo clippy --all-targets -D warnings` → 0 warning, `clap-signal-host` **27/27 PASS** su tutti i `libgreg_*.so`.
 - `.so` files copiati in `~/.clap/Analog-vibe/greg_*.clap`; 18 plugin `.clap` installati e validati.
 - GUI 2D attiva di default, Yin-Yang footer solo su Digital-Vibe, zero allocazioni/lock thread audio, `#![forbid(unsafe_code)]`.
+- **Standardizzazione pannelli `+ ADV` (tutti i plugin):** cassetto `+ ADV` a tutta altezza (`Stretch(1.0)`), rimossi box testo inutili `Oversampling & Timing` / `Sidechain & Routing`; barra bassa unica (32 px) con `Meter View` + `Link Mode` e pulsanti stilizzati (sfondo hardware scuro su Analog-Vibe, carta Washi `rgb(235,230,220)` con bordo Sumi-e su Digital-Vibe); sfondo Washi `rgb(244,241,234)` su tutto il cassetto per Digital-Vibe. Riempiti i 6 pannelli `+ ADV` vuoti (`greg-plugtec`, `greg_tape`, `greg-surgical-eq`, `greg-class-a-preamp`, `greg_bay`, `greg_multiband_rack`) e puliti i duplicati del frontale in `greg-a2a`, `greg-a3a`, `greg-bus-comp`, `greg_fet_comp`, `greg-73-eq`, `greg-73-gain`, `greg_vca_bus_comp` (solo controlli tecnici secondari: `oversampling`, `sidechain_*`, `analog_drift`, `transformer_iron`, `bypass`, `invert_left`, `invert_right`).
 - Task `P0-11 FIX-DYN` (dynamics.rs), `P0-10 Bonifica marchi enum core-dsp`, `NERO-1 feedback_matrix`, etc., completati al 100%.
 
 ---
@@ -18,6 +19,7 @@
 |------|------|--------|
 | 2026-12-03 | GUI-HARDWARE-MAIN-YINYANG-01 | ✅ COMPLETATO |
 | 2026-12-06 | GUI-HARDWARE-PANEL-LAYOUT-12 (toolbar multicanale) | ✅ COMPLETATO |
+| 2026-12-07 | +ADV-PANEL-STANDARD-01 — Standardizzazione cassetto `+ ADV` (tutta altezza, barra bassa Meter/Link, Washi/Analog styling, pannelli vuoti riempiti e duplicati rimossi) | ✅ COMPLETATO |
 | 2026-12-07 | VALIDATOR-SAFETY-01 (FFI null-check) | ✅ COMPLETATO |
 | 2026-12-08 | SPATIAL-MONO-TO-STEREO-01 | ✅ COMPLETATO |
 | 2026-12-09 | MOD-PREAMP-610-01 (engine migration + Bypass flag) | ✅ COMPLETATO |
