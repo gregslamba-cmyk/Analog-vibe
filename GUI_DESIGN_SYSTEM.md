@@ -57,3 +57,7 @@
 ## 5. METER & SPETTROMETRO *WA / WABI-SABI* A CHINA (`Digital-Vibe`)
 - **Meter *Wa* (`meter_wa_ink.png` / `ZenMinimalPeakMeter`):** delimitato esclusivamente dai **due angoli contrapposti (`⌜` superiore sinistro e `⌟` inferiore destro)** tracciati a filo di china, con **tacche di scala a trattini di china** (`0, -6, -12, -24, -48 dB`) senza alcuna cornice chiusa.
 - **Analizzatore di Spettro *Wa* (`spectrum_wa_axes.png`):** delimitato esclusivamente da **due linee a china a squadra** (**asse orizzontale in basso** `20 Hz..20 kHz` + **asse verticale a destra** `0..-60 dB` con tacche minimali), su cui `femtovg` traccia le curve a filo di china e i nodi EQ in Rosso Mattone (`#C8523B` / `#B8432E`).
+
+## 6. TIPOGRAFIA *WA / WABI-SABI* (SIL OFL — EMBEDDED VIA `include_bytes!`)
+- **Titoli & Etichette *Wa* (`Shippori Mincho` / `Zen Old Mincho`, licenza SIL OFL):** carattere serif giapponese sobrio dal tratto calligrafico tradizionale, leggibile anche a `11–13 px` sopra carta *Washi* e *Sumi-e*.
+- **Valori Numerici (`JetBrains Mono` / `IBM Plex Mono`, licenza SIL OFL):** cifre tabulari fisse per `Hz`, `dB`, `ms` e `LUFS` (zero tremolio orizzontale durante l'automazione o il drag delle manopole).
