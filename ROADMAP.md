@@ -53,3 +53,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
    - Separazione basata sull'entropia locale di Shannon tra struttura musicale coerente e caoticità stocastica (stanza/riverbero/confusione) per trasparenza e de-reverb in `Digital-Vibe` / `Creator-Vibe`.
 4. **Acoustic Optimal Transport — Wasserstein Spectral Redistribution (Ricerca Esplorativa v3.0 — CPU ~4–6%):**
    - Redistribuzione conservativa dell'energia lungo le traiettorie armoniche invece del taglio/boost verticale statico (zero ringing, zero perdita di energia).
+- **Fractional Calculus DSP ($D^\alpha$, CPU ~0.5%, Zero Latenza):** Filtri a pendenza continua non-intera (es. `3.7 dB/oct`) e inviluppi viscoelastici a memoria distribuita per code di rilascio organiche.
+- **Port-Hamiltonian Energy-Conserving Systems (CPU ~0.6–1.0%, Zero Latenza):** Formulazione hamiltoniana passiva per circuiti non-lineari e risonatori sotto modulazione veloce a velocità audio con stabilità energetica garantita.
+- **Lie-Group Geodesic Modulation on $SO(2)/SU(2)$ (CPU < 0.2%, Zero Latenza):** Trasporto parallelo di fase e ritardo per chorus/phaser/rotary a energia costante senza svuotamento del centro stereo.
+- **Koopman Operator Orthogonal Linearization (CPU ~0.4–0.7%, Zero Latenza):** Proiezione su basi ortogonali di Chebyshev/Legendre per saturazione armonica controllata e linearità di fase senza oversampling estremo.
