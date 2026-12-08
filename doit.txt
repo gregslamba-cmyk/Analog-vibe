@@ -872,22 +872,29 @@ Obiettivo: Applicare il Protocollo Red-Team Black-Box a 3 Giudici rendendo `crat
    - Allinea la GUI di `Greg 1176 FET` (`860 x 340 px`, pannello pieno `860 x 268 px`, manopole `72 px` / `56 px` con testo sopra/sotto mai sovrapposto, VU meter orizzontale `170 x 110 px` scontornato con ago interno).
    - Supera tutti e 3 i Giudici del Protocollo Red-Team (`greg-signal-gate` 100% PASS + `DesignCritiqueAuditor` + `sha256sum`), aggiorna `~/.clap/Analog-vibe/greg_fet_comp.clap`, `STATE.md`, `doit.txt` e fai `git commit` + `git push`.
 
-[GUI-INTERTEAM-GATE-01] [PENDING — FLUSSO INTER-TEAM GUI + UNITY GAIN 0VU] — `GuiBuilderTeam` <-> `GuiApproverGate` dentro `greg-ui-layout` & Fix Finale `Greg 1176 FET`
-Obiettivo: Implementare dentro `crates/greg-ui-layout` il flusso inter-team black-box (`GuiBuilderTeam` che costruisce il layout e renderizza `target/gui_render_<plugin>.png` -> `GuiApproverGate` che approva o boccia su PNG reali e bounds effettivi) collegato al ciclo di test/compilazione dei plugin, e applicarlo al `Greg 1176 FET` insieme al check di Unity Gain `0 VU` (`-18 dBFS`) (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
+[GUI-INTERTEAM-GATE-01] [PENDING — DOPPIA BLACK-BOX GUI + UNITY GAIN 0VU] — `GuiBuilderTeam` <-> `GuiApproverTeam` (`gate_contract.rs`, `builder_team.rs`, `approver_team.rs`) & Fix Finale `Greg 1176 FET`
+Obiettivo: Implementare la separazione fisica a **doppia black-box** dentro `crates/greg-ui-layout` (e `crates/greg_gui_core`), collegata al ciclo di test/compilazione dei plugin, e applicarla subito per rifare e approvare la GUI del `Greg 1176 FET` + il check di Unity Gain `0 VU` (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`, zero alloc/lock in `process()`):
 
-1. **Motore Inter-Team in `crates/greg-ui-layout` (`src/interteam_gate.rs`):**
-   - **`GuiBuilderTeam`:** riceve il `LayoutBlueprint`, legge gli header IHDR reali dei PNG in `assets/hardware_skins/`, `assets/greg_fet_comp/` e `assets/wa_skin/`, e renderizza l'anteprima composita reale `target/gui_render_<plugin>.png` (usando il crate `image` già nel workspace) + `target/gui_blueprint_audit.html`.
-   - **`GuiApproverGate::review_blind(...) -> GuiVerdict`:** revisore black-box indipendente che ispeziona solo `LayoutBlueprint` + `target/gui_render_<plugin>.png` + dimensioni IHDR reali e restituisce `Approved` oppure `Rejected(reasons)` se:
-     * `BasePanel` copre `< 95%` dell'area utile tra `TopBar` (`36 px`) e `Footer` (`28 px`);
-     * Aspect ratio renderizzato di qualsiasi PNG devia `> 10%` dal PNG reale su disco (niente VU orizzontali schiacciati in verticale!);
-     * Qualsiasi testo (`INPUT`, `24 dB`, `0.10 ms`, `Rev D`) interseca una manopola, VU o switch;
-     * L'ago del VU sborda dal quadrante oppure manopole primarie `< 64 px` / secondarie `< 48 px`.
-   - Integra `GuiApproverGate::review_blind` nei test di build/verifica del plugin (`cargo test -p greg_fet_comp`) così una GUI bocciata fa fallire la compilazione dei test!
+1. **Separazione Fisica a Doppia Black-Box in `crates/greg-ui-layout`:**
+   - **`src/gate_contract.rs` (Contratto Immutabile):** definisce `GuiSubmissionPacket` (unico ponte dati tra Team A e Team B: `plugin_id`, `window_size`, `rendered_png_path`, `elements: Vec<RenderedElement>` con `bounds`, `text_bounds`, `asset_path`, `needle_bounds`, `knob_angle_rad`) e `GuiGateVerdict` (`Approved` | `Rejected(Vec<GuiRejection>)`).
+   - **`src/builder_team.rs` (Black-Box A — `GuiBuilderTeam`):** riceve il `LayoutBlueprint` del plugin, compone pixel-per-pixel il render PNG reale `target/gui_render_<plugin>.png` (usando il crate `image` e i PNG reali in `assets/`), genera anche `target/gui_blueprint_audit.html` (wireframe SVG 1:1) e restituisce `GuiSubmissionPacket`. Non conosce le soglie interne di `approver_team.rs`.
+   - **`src/approver_team.rs` (Black-Box B — `GuiApproverTeam`):** revisore cieco che accetta **solo** `&GuiSubmissionPacket`, legge gli header IHDR dei PNG originali su disco e i pixel reali di `target/gui_render_<plugin>.png`, ed emette `Approved` oppure `Rejected` applicando 5 regole bloccanti:
+     1. `PanelCoverage < 95%` dell'area centrale tra `TopBar` (`36 px`) e `Footer` (`28 px`);
+     2. Deformazione `w/h` renderizzata `> 10%` rispetto ai pixel IHDR del PNG reale su disco;
+     3. Qualsiasi intersezione tra `text_bounds` (etichette/valori) e `bounds` di manopole, VU meter o switch;
+     4. Scansione pixel su `target/gui_render_<plugin>.png`: bocciatura per aloni bianchi non scontornati (`#F5F5F5..#FFFFFF` fuori dai quadranti VU/testo) o contrasto testo/pannello `< 4.5:1`;
+     5. Ago VU fuori dal quadrante (`< 4 px` margine), manopole che non puntano a **Ore 12** al valore neutro, o manopole primarie `< 64 px` / secondarie `< 48 px`.
 
 2. **Check Unity Gain `0 VU` (`-18 dBFS`) & Cattiveria 1176 (`tools/clap-signal-host` + `plugins/greg-fet-comp-engine`):**
-   - Aggiungi in `acoustic_tests.rs` il check `acoustic_unity_gain_0vu`: a `0 VU` (`-18 dBFS`) con parametri default (`Input = 0 dB`, `Output = 0 dB`), `delta RMS` deve restare entro `0.0 ± 0.8 dB` (nessuna perdita di volume!).
-   - Verifica che su `Greg 1176 FET` il default a `0 VU` resti a Unity Gain (`±0.8 dB`), mentre spingendo `Input > +6 dB` o `ALL-Buttons` emerga la grinta armonica FET + trasformatore.
+   - Aggiungi in `tools/clap-signal-host/src/acoustic_tests.rs` il check `acoustic_unity_gain_0vu`: a `0 VU` (`-18 dBFS`) con parametri default (`Input = 0 dB`, `Output = 0 dB`), `delta RMS` deve restare entro `0.0 ± 0.8 dB` (nessuna perdita di volume!).
+   - Verifica che `Greg 1176 FET` al default resti a Unity Gain (`±0.8 dB`), mentre spingendo `Input > +6 dB` o `ALL-Buttons` emerga la grinta armonica asimmetrica FET + trasformatore.
 
-3. **Allineamento GUI `Greg 1176 FET` (`860 x 340 px`) & Verifica (`-j 3`):**
-   - Pannello pieno `860 x 268 px` (zero spazi vuoti sotto), manopole `72 px` / `56 px` con etichetta sopra e valore sotto (mai sovrapposti), VU meter orizzontale `170 x 110 px` scontornato con ago interno.
-   - Supera `GuiApproverGate::review_blind` (`Approved`), `cargo test --offline -j 3 -p greg-ui-layout -p greg_gui_core -p greg_fet_comp`, `clap-signal-host` `100% PASS` (incluso Unity Gain `0 VU`), copia `.clap` in `$HOME/.clap/Analog-vibe/greg_fet_comp.clap`, aggiorna `~/.local/bin/greg-signal-gate`, marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, fai `git commit` e `git push origin main` + `git subtree push --prefix=crates/greg_gui_core gui main`.
+3. **Allineamento Definitivo GUI `Greg 1176 FET` (`860 x 340 px`) & Test Automatico in Compilazione:**
+   - Pannello grafite pieno `860 x 268 px` (zero spazi vuoti sotto), manopole `Input/Output = 72 x 72 px` e `Attack/Release = 56 x 56 px` (con etichetta sopra `-18 px` e valore sotto `+14 px`, mai sopra l'immagine!), VU meter orizzontale `170 x 110 px` scontornato con ago interno, bancata Ratio `4:1..ALL` e switch `Revision` centrati senza tagli.
+   - Aggiungi in `plugins/greg_fet_comp` il test `#[test] fn gui_blackbox_gate_must_approve()` che chiama `GuiBuilderTeam` -> `GuiApproverTeam::review_blind` e verifica `Approved` (più un test in `greg-ui-layout` che verifica `Rejected` su layout rotti).
+
+4. **Verifica (`-j 3`), Aggiornamento `.clap` & Git Push:**
+   - Esegui `cargo test --offline -j 3 -p greg-ui-layout -p greg_gui_core -p greg_fet_comp` (**100% PASS**).
+   - Compila `cargo build --release -j 3 -p greg_fet_comp -p clap-signal-host`, esegui `./target/release/clap-signal-host target/release/libgreg_fet_comp.so --report` (**100% PASS, exit code 0**).
+   - Copia `target/release/libgreg_fet_comp.so` in `$HOME/.clap/Analog-vibe/greg_fet_comp.clap` e aggiorna `~/.local/bin/greg-signal-gate` (`chmod 555`).
+   - Esegui `cargo clippy --offline -j 3 -p greg-ui-layout -p greg_gui_core -p greg_fet_comp -p greg-fet-comp-engine -p clap-signal-host --all-targets -- -D warnings` (0 warning), marca `[GUI-INTERTEAM-GATE-01]` come `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, `ARCHITECTURE.md` e `CHANGELOG.md`, fai `git add -A`, `git commit -m "Implement dual black-box GuiBuilderTeam <-> GuiApproverTeam gate, 0VU unity gain check, and full-panel 1176 FET GUI"` e `git push origin main` + `git subtree push --prefix=crates/greg_gui_core gui main`.
