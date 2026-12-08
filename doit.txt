@@ -815,13 +815,34 @@ Obiettivo: Risolvere tutti e 4 i difetti visivi emersi dagli screenshot reali di
 3. Layout proporzionato (`TexturedKnob` 76x76 / 62x62 con etichetta sopra e valore sotto senza sovrapposizioni; margine sinistro pulito `left(Pixels(36.0))` per non tagliare `Input`; colonna centrale `Ratio` + `Revision` `145x34 px`; `TexturedVuMeter` orizzontale `190x115 px` con `vu.png` crema).
 4. Clean build `greg_gui_core` + `greg_fet_comp` (`-j 3`), copia in `$HOME/.clap/Analog-vibe/greg_fet_comp.clap`, `clippy` 0 warning, `doit.txt` -> `[✅ COMPLETATO]`, `STATE.md`, `git commit` + `git push origin main` + `git subtree push --prefix=crates/greg_gui_core gui main`.
 
-[GUI-LAYOUT-ENGINE-01] [PENDING — MOTORE DI COMPOSIZIONE VISIVA & DESIGN ENGINE] — Libreria `greg-ui-layout` (Separata da `core-dsp`) con Grammatiche Iperrealistica, *Wa / Wabi-Sabi* e Minimale
-Obiettivo: Creare un crate dedicato di composizione visiva e critica estetica (`crates/greg-ui-layout`, zero dipendenze da `core-dsp`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`, `-j 3`) che racchiuda regole professionali di industrial design, tipografia e composizione per tutta la suite plugin e la futura DAW:
-1. **3 Grammatiche di Design (`DesignGrammar`):**
-   - **Iperrealistica / Analogica (`AnalogIndustrialGrammar`):** griglia modulare `4/8 px`, zone di rispetto viti rack (`36 px`), gerarchia dimensionale manopole primarie vs secondarie, allineamento ottico assi, proporzioni VU meter.
-   - **Giapponese *Wa / Wabi-Sabi* (`WaMaGrammar`):** imposizione matematica dello spazio negativo *Ma (間)* (`45%..60%` superficie libera), asimmetria bilanciata (*Fukinsei*), accento Rosso Mattone *Urushi* (`#C8523B`) limitato ai soli punti focali (`<= 5%` area), zero cornici chiuse.
-   - **Minimale Tecnica / DAW (`MinimalStudioGrammar`):** gerarchia tipografica rigorosa, contrasto riposante verificato, griglie multi-traccia e channel-strip scalabili.
-2. **Critico di Design & Audit Geometrico Automatico (`DesignCritiqueAuditor`):**
-   - Eseguito nei `cargo test`: verifica zero sovrapposizioni (`overlap`), zero sconfinamenti (`bounds`), rispetto delle proporzioni, densità/spazio negativo corretto per stile, e integrità decodifica asset PNG (`panel`, `knob`, `vu`, `wa_skin`).
-3. **Integrazione sul Pilota `Greg 1176 FET` & Verifica (`-j 3`):**
+[GUI-LAYOUT-ENGINE-01] [PENDING — MOTORE DI COMPOSIZIONE VISIVA & DESIGN ENGINE COMPLETO] — Libreria `greg-ui-layout` (Separata da `core-dsp`) con Scienza del Design Industriale, Tipografia, Ergonomia & Estetica *Wa / Iperrealistica / Minimale*
+Obiettivo: Creare un crate dedicato di composizione visiva e critica estetica (`crates/greg-ui-layout`, zero dipendenze da `core-dsp`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`, `-j 3`) che racchiuda la conoscenza completa del design industriale e grafico professionale per tutta la suite plugin e la futura DAW:
+
+1. **Fondamenti Matematici & Ergonomici Universali (`DesignLaws`):**
+   - **Proporzioni Auree & Sistemi Modulari:** rapporto aureo ($\phi = 1.618$), serie di Fibonacci e griglia spaziale base `4 px / 8 px` per ogni margine, spaziatura (*gutter*) e dimensione widget.
+   - **Legge di Fitts & Ergonomia da Studio:** dimensioni minime cliccabili (`>= 44 px` per controlli primari, `>= 28 px` per selettori), distanza di sicurezza anti-urto accidentale (`>= 12 px` tra manopole adiacenti) e raggruppamento logico del flusso segnale (*da sinistra a destra: Input -> Controllo Dinamica/EQ -> Output/Meter*).
+   - **Leggi della Gestalt (Prossimità, Somiglianza, Chiusura):** raggruppamento automatico dei parametri affini tramite prossimità spaziale invece di ingabbiare ogni manopola in box pesanti.
+   - **Contrasto Percettivo & Leggibilità (APCA / WCAG):** verifica automatica del contrasto tra etichette, scale graduate e sfondo (`>= 4.5:1` per testo normale, `>= 3.0:1` per scale strumentali), uso obbligatorio di cifre tabulari monospace per i readout numerici (zero tremolio orizzontale).
+
+2. **Le 3 Grammatiche Estetiche Specializzate (`DesignGrammar`):**
+   - **Iperrealistica / Analogica (`AnalogIndustrialGrammar`):**
+     - Zone di rispetto hardware (`36 px` su bordi viti rack/legno);
+     - Gerarchia dimensionale rigorosa (manopole primarie `68–84 px` vs secondarie `52–62 px`);
+     - Coerenza fotometrica globale (direzione luce dall'alto-sinistra `120°`, ombre di contatto morbide, riflessi vetro VU e bagliore caldo ambra/valvolare calibrato senza saturare il bianco);
+     - Allineamento ottico sugli assi centrali delle manopole e centramento esatto della lancetta sul fulcro dei VU meter crema/rotondi/ovali.
+   - **Giapponese *Wa / Wabi-Sabi* (`WaMaGrammar`):**
+     - **Spazio Negativo *Ma (間)*:** imposizione matematica del `45%..60%` di superficie libera respirabile (carta *Washi* chiara o *Sumi-e* carbone scura);
+     - **Asimmetria Bilanciata (*Fukinsei*):** distribuzione asimmetrica calibrata sul baricentro visivo (es. VU meter asimmetrico a `45°` con fulcro rosso mattone);
+     - **Contrasto Luce/Ombra (*Notan*) & Accento *Urushi*:** monocromia calda interrotta esclusivamente dal Rosso Mattone *Urushi* (`#C8523B`) sul punto focale attivo (`<= 5%` dell'area totale) e venatura oro *Kintsugi* sui bordi;
+     - **Assenza di Cornici Chiuse:** solo angoli contrapposti (`⌜` e `⌟`) a tratto di pennello `1–1.5 px`.
+   - **Minimale Tecnica / DAW (`MinimalStudioGrammar`):**
+     - Estetica strumentale ad alta densità informativa senza rumore visivo, gerarchia tipografica a 4 livelli (Titolo `13–14 px`, Sezione `10 px` tracciata larga, Controllo `11 px`, Readout `11–12 px` tabulare), palette riposante per sessioni di 10+ ore in studio e griglie scalabili per mixer multicanale e timeline DAW.
+
+3. **Critico di Design & Audit Geometrico Automatico (`DesignCritiqueAuditor`):**
+   - Eseguito nei `cargo test` su ogni layout prima della compilazione finale:
+     - Zero sovrapposizioni (`overlap`) e zero sconfinamenti (`bounds`);
+     - Controllo baricentro visivo (*Visual Balance Score*), gerarchia dimensionale, rispetto Legge di Fitts e verifica densità/spazio negativo *Ma*;
+     - Verifica integrità e aspect-ratio di tutti gli asset PNG embeddati (`assets/greg_fet_comp/`, `assets/hardware_skins/`, `assets/wa_skin/`).
+
+4. **Integrazione sul Pilota `Greg 1176 FET` & Verifica (`-j 3`):**
    - Adotta `greg-ui-layout` su `Greg 1176 FET`, verifica `cargo test --offline -j 3 -p greg-ui-layout -p greg_gui_core -p greg_fet_comp` e `clippy` (0 warning), aggiorna `ARCHITECTURE.md` e `STATE.md`, marca `[✅ COMPLETATO]` in `doit.txt`, `git commit` + `git push origin main`.
