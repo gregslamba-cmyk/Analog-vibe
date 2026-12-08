@@ -68,3 +68,10 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Windowed Standalone Preview (`examples/preview.rs`):** Apertura finestra grafica nativa Vizia/`baseview` per qualsiasi plugin senza DAW, con generatori simulati di telemetria (`IN/OUT/GR/Saturation`) per testare balistica VU meter e bagliore valvolare.
 - **Alignment Grid (`8 px`) & Hot-Reload Asset PNG:** Sovrapposizione griglia di allineamento e ricaricamento immediato delle texture `assets/hardware_skins/` e `assets/wa_skin/` durante il tuning visivo.
 - **Automated Headless Screenshot & Layout Audit (`--screenshot`):** Esportazione automatica di screenshot PNG ad alta risoluzione per ciascun plugin (documentazione, catalogo e regressione visiva).
+
+## Studio GUI Builder, Smart Guides & Auto-Doc Screenshotter (Post-v1.0)
+- **Windowed Standalone Preview (`examples/preview.rs`):** Apertura finestra grafica nativa Vizia/`baseview` per qualsiasi plugin senza DAW, con simulatori telemetria (`IN/OUT/GR/Saturation`) per balistica VU meter e bagliore valvolare.
+- **Drag-and-Drop PNG Asset Palette (`assets/hardware_skins/` & `assets/wa_skin/`):** Barra laterale con miniature dei pannelli, manopole, VU meter, tasti e valvole trascinabili direttamente sul canvas.
+- **Smart Magnetic Construction Guides (`8 px` Grid & Center Snap):** Linee di costruzione magnetiche automatiche per allineamento al millimetro tra centri, bordi e spaziature dei controlli.
+- **CLAP Parameter Inspector & Visual Binder:** Elenco interattivo dei parametri reali esposti dal plugin CLAP per associare con un clic ciascun elemento grafico PNG al rispettivo parametro (`param_id`), con export diretto del layout.
+- **Automated Documentation Screenshotter (`--screenshot`):** Generazione automatica di screenshot PNG ad alta risoluzione (`MAIN` e `+ ADV`) per manuali utente e catalogo suite.
