@@ -915,3 +915,36 @@ Obiettivo: Completare al 100% la copertura di `tools/clap-signal-host` su tutte 
 3. **Verifica (`-j 3`) & Git Push:**
    - Esegui `cargo test --offline -j 3 -p greg-ui-layout -p clap-signal-host` e `cargo build --release -j 3 -p clap-signal-host`, aggiorna `~/.local/bin/greg-signal-gate` (`chmod 555`), verifica `cargo clippy` (0 warning), marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md` e `ARCHITECTURE.md`, fai `git commit` e `git push origin main`.
    - **Motore Estetico Attivo (`AestheticGrammarEngine` collegato a `design_grammar.rs`):** `GuiBuilderTeam` applica automaticamente le regole estetiche della suite (`AnalogIndustrial` con luce coerente a 120° e simmetria rack; `WaWabiSabi` con spazio negativo *Ma* 45-60%, *Fukinsei* e Urushi <= 5%; `MinimalStudio` con gerarchia tipografica a 4 livelli) e `GuiApproverTeam` assegna un punteggio estetico `0..100`, bocciando qualsiasi GUI con `AestheticScore < 85`.
+
+[SUITE-HARDWARE-MANIFEST-01] [PENDING — MANIFESTO HARDWARE COMPLETO DI TUTTI I 26 PLUGIN] — Registro `PluginHardwareManifest` in `crates/greg-ui-layout` (`src/hardware_manifest.rs`)
+Obiettivo: Dotare `crates/greg-ui-layout` della conoscenza completa, esplicita e verificabile di **tutti i 26 plugin della suite** (`Analog-Vibe`, `Digital-Vibe`, `Mastering-Vibe`, `Creative-Vibe`, `Producer-Vibe`, `AI-Vibe`, `AI-Native-DAW`) affinché `GuiBuilderTeam` e `GuiApproverTeam` conoscano per ogni singolo plugin: pannello PNG esatto, asset PNG delle manopole/switch/VU per ogni parametro, disposizione spaziale sul pannello, orientamento (orizzontale/verticale/concentrico), posizione di partenza (`StartAngle::SevenThirty` per Gain/Threshold/Drive vs `StartAngle::TwelveOClock` per EQ/Pan/Trim/Bias) e senso di rotazione orario (`270°` sweep) (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
+
+1. **Creazione `crates/greg-ui-layout/src/hardware_manifest.rs`:**
+   - Definisci `ControlCalibration`:
+     * `start_angle`: `SevenThirty` (`-5*PI/4` in coordinate canvas, minimo a sinistra in basso) oppure `TwelveOClock` (`-PI/2` in alto al centro per controlli bipolari `±dB`, Pan, Mix/Bias);
+     * `sweep_direction`: `Clockwise` (`+3*PI/2` = `270°` orario);
+     * `neutral_normalized`: `0.0` (manopole unipolari da Ore 7:30) oppure `0.5` (manopole bipolari a Ore 12);
+     * `control_kind`: `PrimaryKnob`, `SecondaryKnob`, `ConcentricDualKnob`, `SteppedRotary`, `VerticalFader`, `HorizontalVu`, `SquareVu`, `SwitchBank`, `ToggleSwitch`, `JewelLamp`, `SpectralCanvas`, `Radar3DCanvas`, `PadGrid4x4`.
+   - Mappa **tutti i 26 plugin** con i rispettivi asset PNG reali verificati su disco (`assets/greg_fet_comp/`, `assets/hardware_skins/`, `assets/wa_skin/`):
+     1. **`Analog-Vibe` (10 plugin):**
+        - `greg_fet_comp` (1176 FET 2U): `panel.png`, `knob_input.png`/`knob_output.png` (72px, Ore 7:30), `knob_attack.png`/`knob_release.png` (56px, Ore 7:30), `vu.png` orizzontale, bancata `Ratio` (`4:1..ALL`), `Revision` (`Rev A`/`Rev D`), `jewel.png`.
+        - `greg-a2a` (LA-2A Opto 2U): pannello argento spazzolato 2U, 2 manopole grandi `knob_2a_bakelite_screw.png` (`Gain`, `Peak Reduction`, Ore 7:30), `vu_square_classic.png`, toggle `Limit/Compress` & `Meter`.
+        - `greg-child` (Fairchild 670 Vari-Mu 3U): `panel_670_olive.png`, 2 manopole giganti `knob_610_giant.png` (`Input Gain`, `DC Threshold`, Ore 7:30), 2 selettori a scatti `Time Constant (1..6)`, doppio `vu_square_classic.png`.
+        - `greg_vca_bus_comp` (SSL G-Bus 1U): pannello antracite 1U, manopole console `knob_1073_blue_cap.png`/`knob_1073_red_cap.png` (`Threshold` Ore 12, `Makeup` Ore 7:30, `Attack`/`Release`/`Ratio` a scatti), `vu_oval_wide.png`.
+        - `greg-bus-comp` (CL-1B / Bus Comp 2U): `panel_cl1b_cobalt.png`, manopole `knob_1073_blue_cap.png` (`Gain`, `Threshold`, `Ratio`, `Attack`, `Release`), `vu_square_classic.png`.
+        - `greg-plugtec` (Pultec EQP-1A 2U): pannello blu-ardesia 2U, manopole `knob_2a_bakelite_screw.png` + `knob_cream_vintage.png` (`Low Boost`/`Atten`, `High Boost`/`Atten`, `Bandwidth` Ore 7:30, selettori frequenza a scatti), `jewel_lamp_amber.png`.
+        - `greg-73-strip` (Neve 1073 Channel Strip): pannello grigio-blu console, `knob_1073_red_cap.png` (Preamp Gain), `knob_concentric_blue.png` / `knob_concentric_red.png` (EQ High/Mid/Low bipolari a Ore 12), selettore HPF.
+        - `greg_tape` (Studer/Ampex Tape 3U): `panel_tape_deck.png`, `tape_reel_metal.png` (2 bobine), manopole `knob_knurled_silver.png` (`Input`, `Output`, `Bias` a Ore 12, `Speed 15/30 ips`, `Tape Formula`), doppio `vu_oval_wide.png`.
+        - `greg_nl_mixer` (Console 32 Summing): pannello console analogica con `btn_console_mute_red.png`, `btn_console_cue_green.png`, `knob_knurled_silver.png` (Drive/Crosstalk), `vu_oval_wide.png`.
+        - `greg-76-fet-rack` / saturatori valvolari: `panel_saturator_wood.png`, `knob_brass_knurled.png`, `tube_vent_slit.png`, `jewel_lamp_amber.png`.
+     2. **`Digital-Vibe` (8 plugin — Grammatica *Wa / Wabi-Sabi* `assets/wa_skin/`):**
+        - `greg_surgical_eq`, `greg_dynamic_eq`, `greg_limiter`, `greg_multiband_rack`, `greg_space`, `greg_ambient_designer`, `greg_gate`, `greg_transient_shaper`: telaio carta *Washi / Sumi-e*, spazio negativo *Ma* `45..60%`, accenti *Urushi* `<= 5%`, rotazione continua bipolare a Ore 12 (`±dB`, `Pan`, `Mix`) o unipolare da Ore 7:30 (`Threshold`, `Ratio`, `Decay`), canvas spettrale/radar centrale.
+     3. **`Mastering-Vibe`, `Creative-Vibe`, `Producer-Vibe`, `AI-Vibe` & `AI-Native-DAW` (8 moduli restanti):**
+        - Mappati con i rispettivi archetipi (`MinimalStudio`, `Spatial3DRadar`, `PadSampler4x4`, `ModularSynthFlow`, `DawArrangeTimeline`, `DawMixerConsole`).
+
+2. **Collegamento Diretto a `GuiBuilderTeam` & `GuiApproverTeam`:**
+   - `GuiApproverTeam::review_blind` verifica che ogni controllo rispetti esattamente `start_angle` (`Ore 7:30` vs `Ore 12`), `sweep_direction` (`Clockwise 270°`) e l'asset PNG dichiarato nel `PluginHardwareManifest`.
+
+3. **Test Unitari (`-j 3`) & Git Push:**
+   - Verifica che tutti e 26 i plugin abbiano un manifesto valido e che tutti i file PNG referenziati esistano realmente su disco.
+   - Esegui `cargo test --offline -j 3 -p greg-ui-layout` (100% PASS) e `cargo clippy --offline -j 3 -p greg-ui-layout --all-targets -- -D warnings` (0 warning), marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `ARCHITECTURE.md` e `STATE.md`, fai `git commit` e `git push origin main`.
