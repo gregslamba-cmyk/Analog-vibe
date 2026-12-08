@@ -948,3 +948,8 @@ Obiettivo: Dotare `crates/greg-ui-layout` della conoscenza completa, esplicita e
 3. **Test Unitari (`-j 3`) & Git Push:**
    - Verifica che tutti e 26 i plugin abbiano un manifesto valido e che tutti i file PNG referenziati esistano realmente su disco.
    - Esegui `cargo test --offline -j 3 -p greg-ui-layout` (100% PASS) e `cargo clippy --offline -j 3 -p greg-ui-layout --all-targets -- -D warnings` (0 warning), marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `ARCHITECTURE.md` e `STATE.md`, fai `git commit` e `git push origin main`.
+
+   - **Catalogo Completo Hardware Storici Iconici in `hardware_manifest.rs`:**
+     * *Compressori/Limiter:* 1176LN (FET 2U), LA-2A (Opto Tube 2U), Fairchild 670 (Vari-Mu 3U), SSL G-Bus (VCA 1U), Tube-Tech CL 1B (Cobalt 2U), Neve 33609 (Diode Bridge 2U).
+     * *EQ & Preamp:* Pultec EQP-1A & MEQ-5 (Passive Tube 2U), Neve 1073/1081 (Class-A Concentric EQ & Red Gain), API 550A/560 (Proportional-Q Concentric / Fader), Manley Massive Passive (Brass Mastering Tube EQ 2U), UA 610 (Tube Preamp 2U).
+     * *Tape & Console:* Studer A800 / Ampex ATR-102 (Reel-to-Reel 3U con bobine + doppio VU + Bias Ore 12), SSL 4000 / Neve 8078 (32-ch Summing Console con Mute rosso, Cue verde e Master VU).
