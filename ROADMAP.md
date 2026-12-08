@@ -87,3 +87,4 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Hardware Signature Capture (`--capture-profile`):** Esportazione della risposta fisica misurata in un profilo JSON di riferimento per validazioni offline ripetibili.
 
 - **Opzione `Panel Wear: Mint | Studio Aged` (`greg_gui_core`):** Layer procedurale `femtovg` disattivabile in `+ ADV` sopra i pannelli PNG per simulare patina d’uso reale (vignettatura bordi, alone dita intorno alle manopole, micro-graffi deterministici e riflesso vetro VU).
+- **Bidirectional Current-Voltage Circuit Modeling (WDF + Port-Hamiltonian Coupling):** Estensione della fisica analogica in `core-dsp` con accoppiamento bidirezionale corrente/tensione tra stadi (valvole, trasformatori, condensatori di accoppiamento e rail di alimentazione) per variazione dinamica dell'impedenza sotto carico.
