@@ -852,3 +852,9 @@ Obiettivo: Creare un crate dedicato di composizione visiva e critica estetica (`
    - **Tape & Console:** `ReelToReelTape3U` (2 bobine rotanti superiori + ponte velocità `7.5/15/30 IPS` + doppio VU inferiore), `ConsoleChannelStrip` & `ConsoleSummingDesk` (binario fader verticale + tasti illuminati `MUTE` rosso, `SOLO` ambra, `CUE` verde).
    - **Digital-Vibe, Synth & Sampler:** `SurgicalSpectrumEq` (tela centrale `75%` + nodi + ispettore contestuale), `MultibandRack`, `Spatial3DRadar` (vista polare `Top + Elevation`), `PadSampler4x4` (griglia `16` pad + display waveform/slice + 4 encoder), `ModularSynthFlow` (`Osc -> Filter -> ADSR -> Mod Matrix`).
    - **Viste DAW (`DawArchetype`):** `DawTransportBar` (Play/Stop/Rec/Loop/BPM/LUFS), `DawArrangeTimeline`, `DawMixerConsole` e `DawPianoRoll`.
+
+6. **4 Regole Compositive Avanzate in `crates/greg-ui-layout` (100% separate da `core-dsp`):**
+   - **Regola dei Terzi & Punto Focale (`FocalAnchorRule`):** posiziona i controlli dominanti e i VU meter sugli incroci della griglia `1/3 - 2/3` per guidare naturalmente lo sguardo.
+   - **Compensazione Ottica del Baricentro (`OpticalAlignment`):** corregge automaticamente di `2..4 px` il centro geometrico per forme asimmetriche (manopole a punta, icone Play, VU asimmetrici *Wa*).
+   - **Rapporto di Respiro (`BreathingMarginRule`):** garantisce che il margine esterno attorno a ogni blocco funzionale sia sempre superiore al *gutter* interno tra controlli adiacenti.
+   - **Ritmo & Alternanza Visiva (`VisualCadenceRule`):** inserisce pause visive calibrate (scale, feritoie valvolari, spazi negativi) evitando file monotone di controlli identici.
