@@ -795,3 +795,15 @@ Obiettivo: Integrare lo stadio di collaudo psicoacustico percettivo ("Virtual Mi
 
 6. **Test Modifica Parametri Durante il Play Continuo (`acoustic_live_play_modulation`):**
    - Inietta un flusso continuo di burst percussivi + Pink Noise per 3 secondi e **durante la riproduzione attiva** varia in tempo reale `Input/Threshold`, `Ratio`, `Attack` e `Release`: verifica che la Gain Reduction, il picco dei transienti e il rilascio rispondano immediatamente **durante il play** senza click, salti di fase o blocchi dello stato interno.
+
+[CORE-SMART-LUT-RLIB-01] [PENDING — TABELLE CONTINUE MULTI-RISOLUZIONE & RLIB CONDIVISA] — Motore `greg-continuous-lut` (`rlib`) per Rappresentazione Sub-Zero & Curve Analogiche Riusabili
+Obiettivo: Creare una libreria condivisa `rlib` (`crates/greg-continuous-lut`, re-esportata anche da `core-dsp`) che estende `AdaaLut4096` con tabelle continue multi-risoluzione (campionamento non-uniforme ultra-fitto intorno a `0.0` per segnali deboli `-60 .. -120 dBFS` + interpolazione cubica Hermite a 4 punti e passaggio analitico per `|dx| < 1e-7`), prontamente riusabile nei wrapper e negli engine di tutti i plugin (`#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`, zero allocazioni in `process()`, `0.0 -> 0.0` esatto, `-j 3`):
+
+1. **Struttura `crates/greg-continuous-lut` (`rlib`):**
+   - `ContinuousCurveLut`: tabella continua multi-risoluzione (nucleo ad alta densità vicino allo `0.0` + estensione asintotica sicura) con antiderivata prima `F1(x)` e seconda `F2(x)` precalcolate a compile-time o in `initialize()` (zero allocazioni nel thread audio).
+   - **Set di Curve Analogiche Pronte all'Uso:** `TanhSymmetric`, `TriodeAsymmetric` (valvola 12AX7 / armoniche pari), `PentodeWarm`, `TransformerCore` (curva magnetica saturabile), `DiodeClipper` (germanio/silicio morbido).
+   - **API Smart Riusabile nei Wrapper & Engine:** `SmartStageProcessor` con metodi `process_sample(x)` e `process_block(&mut [f64])` (con anti-cancellazione numerica vicino allo zero e sanificazione NaN/Inf -> `0.0`).
+
+2. **Test Unitari & Verifica (`-j 3`):**
+   - Verifica errore di interpolazione `< -150 dB` anche a `-90 dBFS`, esattezza `0.0 -> 0.0` e assenza di jitter vicino allo zero.
+   - Esegui `cargo check --offline -j 3 -p greg-continuous-lut -p core-dsp` e `cargo clippy --offline -j 3 -p greg-continuous-lut -p core-dsp --all-targets -- -D warnings` (0 warning), marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `ARCHITECTURE.md` e `STATE.md`, fai `git add -A`, `git commit` e `git push origin main`.
