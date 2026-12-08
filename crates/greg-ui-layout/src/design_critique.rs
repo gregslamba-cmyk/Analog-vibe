@@ -26,6 +26,16 @@ pub enum CritiqueError {
     NegativeSpaceMaViolation { free_ratio: f32, expected: (f32, f32) },
     /// Intestazione PNG non valida o dati troncati.
     PngIntegrityInvalid { reason: &'static str },
+    /// Contrasto insufficiente tra testo e sfondo (< 4.5:1).
+    ContrastInsuf { first: &'static str, second: &'static str, ratio: f32 },
+    /// Testo che eccede i bounds del widget (overflow).
+    TextOverflow { layer: &'static str, estimated_width: f32, margin_needed: f32 },
+    /// Angolo manopola non corretto: a valore 0.5, l'angolo non punta a Ore 12 né copre 270°.
+    KnobAngle { layer: &'static str, angle: f32, angle_offset: f32 },
+    /// Allineamento non corretto o margine viti non corretto.
+    Alignment { layer: &'static str, issue: &'static str },
+    /// Report visivo non generato o errore di scrittura.
+    HtmlReport { reason: &'static str },
 }
 
 /// Revisore automatico di composizione visiva.

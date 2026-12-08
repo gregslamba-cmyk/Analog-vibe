@@ -815,7 +815,7 @@ pub(crate) fn measure_pink_noise_tilt(
         *right = sample as f32;
     }
     let mut output_l = vec![0.0_f32; n];
-    let mut output_r = vec![0.0_f32; n];
+    let _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
     let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
@@ -890,7 +890,7 @@ pub(crate) fn measure_polyphonic_imd(
     let mut input_l: Vec<f32> = chord.iter().map(|&s| s as f32).collect();
     let mut input_r = input_l.clone();
     let mut output_l = vec![0.0_f32; n];
-    let mut output_r = vec![0.0_f32; n];
+    let _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
     let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
@@ -990,7 +990,7 @@ pub(crate) fn measure_drum_transient_delta(
         let mut input_l: Vec<f32> = sig.iter().map(|&s| s as f32).collect();
         let mut input_r = input_l.clone();
         let mut output_l = vec![0.0_f32; n];
-        let mut output_r = vec![0.0_f32; n];
+        let _output_r = vec![0.0_f32; n];
         let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
         let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
         process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
@@ -1094,7 +1094,7 @@ pub(crate) fn measure_deep_crush(
     let mut input_l = sig.clone();
     let mut input_r = input_l.clone();
     let mut output_l = vec![0.0_f32; n];
-    let mut output_r = vec![0.0_f32; n];
+    let _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
     let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
@@ -1169,7 +1169,7 @@ pub(crate) fn measure_release_response(
         let mut input_l: Vec<f32> = sig.iter().map(|&s| s as f32).collect();
         let mut input_r = input_l.clone();
         let mut output_l = vec![0.0_f32; n];
-        let mut output_r = vec![0.0_f32; n];
+        let _output_r = vec![0.0_f32; n];
         let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
         let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
         process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
@@ -1241,7 +1241,7 @@ pub(crate) fn measure_harmonics_and_stereo(
         .collect();
     let mut input_r = input_l.clone();
     let mut output_l = vec![0.0_f32; n];
-    let mut output_r = vec![0.0_f32; n];
+    let _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
     let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
@@ -1328,7 +1328,7 @@ pub(crate) fn measure_psycho_bark_tonal_balance(
         *right = sample as f32;
     }
     let mut output_l = vec![0.0_f32; n];
-    let mut output_r = vec![0.0_f32; n];
+    let _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
     let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
@@ -1407,7 +1407,7 @@ pub(crate) fn measure_psycho_harshness_index(
         .collect();
     let mut input_r = input_l.clone();
     let mut output_l = vec![0.0_f32; n];
-    let mut output_r = vec![0.0_f32; n];
+    let _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
     let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
@@ -1462,7 +1462,7 @@ pub(crate) fn measure_psycho_transient_clarity(
     let mut input_l: Vec<f32> = sig.iter().map(|&s| s as f32).collect();
     let mut input_r = input_l.clone();
     let mut output_l = vec![0.0_f32; n];
-    let mut output_r = vec![0.0_f32; n];
+    let _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
     let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
@@ -1552,7 +1552,7 @@ pub(crate) fn measure_acoustic_white_noise_spectrum(
         *right = sample as f32;
     }
     let mut output_l = vec![0.0_f32; n];
-    let mut output_r = vec![0.0_f32; n];
+    let _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
     let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
@@ -1722,27 +1722,64 @@ pub(crate) fn measure_acoustic_automation_smoothness(
         .collect();
     let mut max_step = 0.0_f64;
     let mut prev_sample: Option<f64> = None;
+    let process_fn = unsafe { (*prep.plugin).process.ok_or("plugin process callback missing")? };
     let mut block_start = 0;
     const BLOCK: usize = AUTOMATION_BLOCK;
     while block_start < n {
         let frames = (n - block_start).min(BLOCK);
+        // Calcoliamo il valore del parametro per questo blocco (varia linearemente)
         let t = block_start as f64 / n as f64;
         let value = input_min + t * (input_max - input_min);
-        set_parameter_by_id(
-            prep.plugin,
-            prep.params,
-            input_id,
-            input_min,
-            input_max,
+        // Creiamo l'evento param-value per questo blocco, iniettandolo direttamente
+        // nei blocchi audio continui invece che tramite set_parameter_by_id (che
+        // iniettava 128 campioni di silenzio che tagliavano a zero la sinusoide).
+        let event = clap_event_param_value {
+            header: clap_event_header {
+                size: size_of::<clap_event_param_value>() as u32,
+                time: block_start as u32,
+                space_id: CLAP_CORE_EVENT_SPACE_ID,
+                type_: CLAP_EVENT_PARAM_VALUE,
+                flags: 0,
+            },
+            param_id: input_id,
+            cookie: ptr::null_mut(),
+            note_id: -1,
+            port_index: -1,
+            channel: -1,
+            key: -1,
             value,
-        )?;
+        };
+        let events = clap_input_events {
+            ctx: (&event as *const clap_event_param_value).cast_mut().cast(),
+            size: Some(ac_input_event_size_one),
+            get: Some(ac_input_event_get_one),
+        };
+        // Processiamo il blocco audio con l'evento parametro iniettato.
+        // Non usiamo process_in_blocks qui per avere il controllo completo sugli in_events.
         let mut input_l: Vec<f32> = sig[block_start..block_start + frames].to_vec();
         let mut input_r = input_l.clone();
         let mut output_l = vec![0.0_f32; frames];
-        let mut output_r = vec![0.0_f32; frames];
-        let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
-        let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
-        process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
+        let _output_r = vec![0.0_f32; frames];
+        let status = unsafe {
+            process_fn(
+                prep.plugin,
+                &clap_process {
+                    steady_time: block_start as i64,
+                    frames_count: u32::try_from(frames)?,
+                    transport: ptr::null(),
+                    audio_inputs: ptr::null(),
+                    audio_outputs: ptr::null_mut(),
+                    audio_inputs_count: 0,
+                    audio_outputs_count: 0,
+                    in_events: &events,
+                    out_events: &ac_empty_output_events(),
+                }
+            )
+        };
+        if !(1..=4).contains(&status) {
+            release_plugin(prep.plugin);
+            return Err(format!("unexpected CLAP process status: {status}").into());
+        }
         for &s in &output_l {
             let out = s as f64;
             if let Some(p) = prev_sample {
@@ -1774,7 +1811,7 @@ pub(crate) fn measure_acoustic_automation_smoothness(
         measured: Some(max_step),
         reference: Some(AUTOMATION_MAX_STEP),
         detail: format!(
-            "max salto campione-adiacente={max_step:.5} lineare su blocchi da {BLOCK} frame (soglia <= {:.2})",
+            "max salto campione-adiacente={max_step:.5} lineare (soglia <= {:.2})",
             AUTOMATION_MAX_STEP
         ),
         chart: None,
@@ -1822,7 +1859,7 @@ pub(crate) fn measure_acoustic_overload_recovery(
     let mut input_l: Vec<f32> = sig.iter().map(|&s| s as f32).collect();
     let mut input_r = input_l.clone();
     let mut output_l = vec![0.0_f32; n];
-    let mut output_r = vec![0.0_f32; n];
+    let _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
     let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
@@ -1869,7 +1906,7 @@ pub(crate) fn measure_acoustic_samplerate_invariance(
             .collect();
         let mut input_r = input_l.clone();
         let mut output_l = vec![0.0_f32; n];
-        let mut output_r = vec![0.0_f32; n];
+        let _output_r = vec![0.0_f32; n];
         let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
         let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
         process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
