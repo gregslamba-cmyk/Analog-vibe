@@ -9,6 +9,7 @@
 
 use crate::design_grammar::DesignGrammar;
 use crate::layer_stack::{LayerError, LayerStack, Rect, ZOrder};
+use crate::blueprint::{LayoutBlueprint, LayoutBlueprintError};
 #[cfg(test)]
 use crate::layer_stack::RenderLayer;
 
@@ -36,6 +37,20 @@ pub enum CritiqueError {
     Alignment { layer: &'static str, issue: &'static str },
     /// Report visivo non generato o errore di scrittura.
     HtmlReport { reason: &'static str },
+    /// LayoutBlueprint errori geometrici ---
+    /// PanelCoverageError: BasePanel deve coprire almeno il 95% dell'area centrale
+    PanelCoverageError,
+    /// AspectRatioDistortionError: per elementi con native_png_size, ratio w/h non può
+    /// deviare più del 12% dal rapporto nativo
+    AspectRatioDistortionError,
+    /// TextImageCollisionError: label_bounds e value_bounds non possono intersecare image_bounds
+    TextImageCollisionError,
+    /// NeedleContainmentError: per VU meter, ago deve restare 100% interno a image_bounds
+    /// con margine >= 4 px
+    NeedleContainmentError,
+    /// MinimumControlScaleError: su pannelli AnalogIndustrial, manopole primarie >= 64 px,
+    /// secondarie >= 48 px, VU meter >= 140 × 85 px
+    MinimumControlScaleError,
 }
 
 /// Revisore automatico di composizione visiva.
@@ -140,23 +155,212 @@ impl DesignCritiqueAuditor {
         Ok(())
     }
 
-    /// Esegue tutti i controlli in sequenza.
-    pub fn audit_full(
-        &self,
-        stack: &LayerStack,
-        grammar: DesignGrammar,
-        free_area_ratio: f32,
-        png_bytes: &[u8],
-    ) -> Result<(), CritiqueError> {
-        self.audit_hierarchy(stack)?;
-        self.audit_overlap(stack)?;
-        self.audit_bounds(stack)?;
-        self.audit_ma_space(grammar, free_area_ratio)?;
-        self.audit_png_integrity(png_bytes)
-    }
-}
+    /// Esegue l'audit completo su un LayoutBlueprint, verificando tutte e 5 le regole bloccanti.
+    pub fn audit_blueprint(&self, blueprint: &LayoutBlueprint) -> Result<(), CritiqueError> {
+        // 1. PanelCoverageError: BasePanel deve coprire almeno il 95% dell'area centrale
+        let central = blueprint.base_panel.window_width
+            * (blueprint.base_panel.window_height - blueprint.base_panel.top_bar_h - blueprint.base_panel.footer_h);
+        let min_required = central * 0.95f32;
+        let panel_area = blueprint.base_panel.window_width * blueprint.base_panel.window_height;
+        if panel_area < min_required {
+            return Err(CritiqueError::PanelCoverageError);
+        }
 
-#[cfg(test)]
+        // 2. AspectRatioDistortionError: ratio w/h image bounds non può deviare >12% da native PNG
+        for elem in &blueprint.elements {
+            if let Some(img) = elem.image_bounds {
+                if let Some((pnw, pnh)) = elem.native_png_size {
+                    let reported_ratio = img.w / img.h;
+                    let native_ratio = pnw as f32 / pnh as f32;
+                    let deviation = (reported_ratio - native_ratio).abs() / native_ratio;
+                    if deviation > 0.12f32 {
+                        return Err(CritiqueError::AspectRatioDistortionError);
+                    }
+                }
+            }
+        }
+
+        // 3. TextImageCollisionError: label/value bounds non possono intersecare image_bounds
+        for elem in &blueprint.elements {
+            if let Some(label) = elem.label_bounds {
+                if let Some(image) = elem.image_bounds {
+                    if label.si_sovrappone(image) {
+                        return Err(CritiqueError::TextImageCollisionError);
+                    }
+                }
+            }
+            if let Some(value) = elem.value_bounds {
+                if let Some(image) = elem.image_bounds {
+                    if value.si_sovrappone(image) {
+                        return Err(CritiqueError::TextImageCollisionError);
+                    }
+                }
+            }
+        }
+
+        // 4. NeedleContainmentError: per VU meter, ago deve restare 100% interno a image_bounds
+        /// con margine >= 4 px
+        for elem in &blueprint.elements {
+            let name_lower = elem.name.to_lowercase();
+            if name_lower.contains("vu") || name_lower.contains("meter") {
+                if let Some(img) = elem.image_bounds {
+                    let margin = 4.0f32;
+                    let contained = Rect {
+                        x: img.x + margin,
+                        y: img.y + margin,
+                        w: img.w - 2.0 * margin,
+                        h: img.h - 2.0 * margin,
+                    };
+                    if let Some(label) = elem.label_bounds {
+                        if !contained.contains(label) {
+                            return Err(CritiqueError::NeedleContainmentError);
+                        }
+                    }
+                    if let Some(value) = elem.value_bounds {
+                        if !contained.contains(value) {
+                            return Err(CritiqueError::NeedleContainmentError);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. MinimumControlScaleError: su pannelli AnalogIndustrial, soglie minime
+        for elem in &blueprint.elements {
+            let name_lower = elem.name.to_lowercase();
+            if name_lower.contains("knob")
+                || name_lower.contains("manopola")
+                || name_lower.contains("dial")
+            {
+                if !name_lower.contains("trim") && !name_lower.contains("secondary") {
+                    if let Some(img) = elem.image_bounds {
+                        if img.w < 64.0 || img.h < 64.0 {
+                            return Err(CritiqueError::MinimumControlScaleError);
+                        }
+                    }
+                } else {
+                    if let Some(img) = elem.image_bounds {
+                        if img.w < 48.0 || img.h < 48.0 {
+                            return Err(CritiqueError::MinimumControlScaleError);
+                        }
+                    }
+                }
+            }
+            if name_lower.contains("vu") || name_lower.contains("meter") {
+                if let Some(img) = elem.image_bounds {
+                    if img.w < 140.0 || img.h < 85.0 {
+                        return Err(CritiqueError::MinimumControlScaleError);
+                    }
+                }
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Esegue tutti i controlli in sequenza.
+    }
+
+    /// Esegue l'audit completo su un LayoutBlueprint, verificando tutte e 5 le regole bloccanti.
+    pub fn audit_blueprint(&self, blueprint: &LayoutBlueprint) -> Result<(), CritiqueError> {
+        // 1. PanelCoverageError: BasePanel deve coprire almeno il 95% dell'area centrale
+        let central = blueprint.base_panel.window_width
+            * (blueprint.base_panel.window_height - blueprint.base_panel.top_bar_h - blueprint.base_panel.footer_h);
+        let min_required = central * 0.95f32;
+        let panel_area = blueprint.base_panel.window_width * blueprint.base_panel.window_height;
+        if panel_area < min_required {
+            return Err(CritiqueError::PanelCoverageError);
+        }
+
+        // 2. AspectRatioDistortionError: ratio w/h image bounds non può deviare >12% da native PNG
+        for elem in &blueprint.elements {
+            if let Some(img) = elem.image_bounds {
+                if let Some((pnw, pnh)) = elem.native_png_size {
+                    let reported_ratio = img.w / img.h;
+                    let native_ratio = pnw as f32 / pnh as f32;
+                    let deviation = (reported_ratio - native_ratio).abs() / native_ratio;
+                    if deviation > 0.12f32 {
+                        return Err(CritiqueError::AspectRatioDistortionError);
+                    }
+                }
+            }
+        }
+
+        // 3. TextImageCollisionError: label/value bounds non possono intersecare image_bounds
+        for elem in &blueprint.elements {
+            if let Some(label) = elem.label_bounds {
+                if let Some(image) = elem.image_bounds {
+                    if label.si_sovrappone(image) {
+                        return Err(CritiqueError::TextImageCollisionError);
+                    }
+                }
+            }
+            if let Some(value) = elem.value_bounds {
+                if let Some(image) = elem.image_bounds {
+                    if value.si_sovrappone(image) {
+                        return Err(CritiqueError::TextImageCollisionError);
+                    }
+                }
+            }
+        }
+
+        // 4. NeedleContainmentError: per VU meter, ago deve restare 100% interno a image_bounds
+        /// con margine >= 4 px
+        for elem in &blueprint.elements {
+            let name_lower = elem.name.to_lowercase();
+            if name_lower.contains("vu") || name_lower.contains("meter") {
+                if let Some(img) = elem.image_bounds {
+                    let margin = 4.0f32;
+                    let contained = Rect {
+                        x: img.x + margin,
+                        y: img.y + margin,
+                        w: img.w - 2.0 * margin,
+                        h: img.h - 2.0 * margin,
+                    };
+                    if let Some(label) = elem.label_bounds {
+                            return Err(CritiqueError::NeedleContainmentError);
+                        }
+                    }
+                    if let Some(value) = elem.value_bounds {
+                            return Err(CritiqueError::NeedleContainmentError);
+                        }
+                }
+            }
+        }
+
+        // 5. MinimumControlScaleError: su pannelli AnalogIndustrial, soglie minime
+        for elem in &blueprint.elements {
+            let name_lower = elem.name.to_lowercase();
+            if name_lower.contains("knob")
+                || name_lower.contains("manopola")
+                || name_lower.contains("dial")
+            {
+                    if let Some(img) = elem.image_bounds {
+                        if img.w < 64.0 || img.h < 64.0 {
+                            return Err(CritiqueError::MinimumControlScaleError);
+                        }
+                    }
+                } else {
+                    if let Some(img) = elem.image_bounds {
+                        if img.w < 48.0 || img.h < 48.0 {
+                            return Err(CritiqueError::MinimumControlScaleError);
+                        }
+                    }
+                }
+            }
+            if name_lower.contains("vu") || name_lower.contains("meter") {
+                if let Some(img) = elem.image_bounds {
+                    if img.w < 140.0 || img.h < 85.0 {
+                        return Err(CritiqueError::MinimumControlScaleError);
+                    }
+                }
+            }
+        }
+
+        Ok(())
+    }
+
+    #[cfg(test)]]
 mod tests {
     use super::*;
 

@@ -10,3 +10,4 @@ repository = "https://github.com/gregslamba-cmyk/Analog-vibe"
 crate-type = ["rlib"]
 
 [dependencies]
+thiserror = "1.0"

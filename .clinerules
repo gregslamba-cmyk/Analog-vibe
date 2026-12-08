@@ -255,3 +255,22 @@ Dentro `crates/greg-ui-layout` (eseguito automaticamente in fase di build/test d
      * **Bocciatura immediata** se qualsiasi testo (`label_bounds` / `value_bounds`) interseca una manopola, un VU meter o un pulsante;
      * **Bocciatura immediata** se l'ago del VU esce dal quadrante o se le manopole non puntano a Ore 12 al valore neutro.
 3. **Sub-Agent Audit & Unity Gain:** ogni plugin deve inoltre superare il check di **Unity Gain a `0 VU` (`-18 dBFS`, `delta RMS = 0.0 ± 0.8 dB`)** e il binario esterno `~/.local/bin/greg-signal-gate` (`100% PASS`).
+
+## GUI-AUDITOR-HARDENING-01 [NEW 2026-12-20]
+- **Unica Fonte di Verità Geometrica (`LayoutBlueprint` in `crates/greg-ui-layout/src/blueprint.rs`):**
+  - Ogni modulo GUI deve usare `LayoutBlueprint` come unica fonte di verità per il posizionamento dei widget e l'audit automatico.
+  - `LayoutBlueprint` definisce `window_width`, `window_height`, `TopBar` (36 px), `Footer` (28 px), `BasePanel`, e ogni elemento con 4 rettangoli verificabili: `widget_bounds`, `image_bounds` (con `native_png_size`), `label_bounds`, `value_bounds`.
+  - Vietato scrivere coordinate finte nei test.
+- **5 Nuove Regole Bloccanti in `DesignCritiqueAuditor` (`crates/greg-ui-layout/src/design_critique.rs`):**
+  - **`PanelCoverageError`:** `BasePanel` deve coprire almeno il 95% dell'area centrale (`window_width × (window_height - topbar - footer)`), impedendo pannelli ridotti a strisce sottili con spazi vuoti sotto.
+  - **`AspectRatioDistortionError`:** per ogni elemento con `native_png_size`, il rapporto `w/h` di `image_bounds` non può deviare più del 12% dal rapporto nativo del PNG (impedendo VU meter orizzontali schiacciati in verticale o pannelli deformati).
+  - **`TextImageCollisionError`:** `label_bounds` e `value_bounds` non possono mai intersecare `image_bounds` di nessuna manopola, VU meter o pulsante (zero testo sovrapposto alle manopole!).
+  - **`NeedleContainmentError`:** per ogni VU meter, l'arco descritto dall'ago (`pivot` + `needle_length`) deve restare 100% interno a `image_bounds` con margine >= 4 px.
+  - **`MinimumControlScaleError`:** su pannelli `AnalogIndustrial`, manopole primarie >= 64 px, secondarie >= 48 px, VU meter >= 140 × 85 px (impedendo controlli minuscoli tipo 24 px).
+- **Export Report Visivo HTML + SVG 1:1 (`write_blueprint_audit_html`):**
+  - Genera `target/gui_blueprint_audit.html` disegnando in scala 1:1 `BasePanel`, `image_bounds` (con etichette dimensioni e aspect ratio), `label_bounds`, `value_bounds` e l'elenco PASS/FAIL di tutte le verifiche.
+- **Verifica (`-j 3`) & Git Push:**
+  - Test unitari che dimostrino che una configurazione difettosa viene bocciata (`Err`) mentre una corretta passa (`Ok`).
+  - Esegui `cargo test --offline -j 3 -p greg-ui-layout -p greg_gui_core` (100% PASS) e `cargo clippy --offline -j 3 -p greg-ui-layout -p greg_gui_core --all-targets -- -D warnings` (0 warning).
+  - Aggiorna `.clinerules` imponendo l'uso obbligatorio di `LayoutBlueprint` + `DesignCritiqueAuditor::audit_blueprint()` su ogni GUI.
+  - Aggiorna `ARCHITECTURE.md` e `STATE.md`, fai `git add -A`, `git commit -m "Harden greg-ui-layout with LayoutBlueprint, PNG aspect-ratio lock, text-image collision check, and panel coverage audit"` e `git push origin main` + `git subtree push --prefix=crates/greg_gui_core gui main`.

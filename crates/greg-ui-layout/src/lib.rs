@@ -17,6 +17,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod blueprint;
 pub mod design_critique;
 pub mod design_grammar;
 pub mod layer_stack;
@@ -24,6 +25,7 @@ pub mod panel_archetype;
 pub mod window_sizing;
 
 pub use design_critique::{CritiqueError, DesignCritiqueAuditor};
+pub use blueprint::{LayoutBlueprint, LayoutBlueprintError};
 pub use design_grammar::{
     AnalogIndustrial, DesignGrammar, GrammarError, GridSpec, KnobClass, MinimalStudio,
     TypoLevel, WaWabiSabi,
