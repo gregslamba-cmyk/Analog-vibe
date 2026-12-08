@@ -230,3 +230,6 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
   2. **Indice di Asprezza (`Sharpness / Harshness`):** rapporto armoniche dispari aspre (`2.5..6 kHz`) vs armoniche calde (`H2/H4`) sotto la soglia di fatica uditiva.
   3. **Chiarezza Transiente (`Temporal Masking`):** il transiente percussivo deve restare udibile e scolpito senza essere mascherato dalla coda di rilascio.
   4. **Protocollo 2 Fasi:** solo dopo il `100% PASS` tecnico + psicoacustico su `clap-signal-host` il `.clap` viene installato in `~/.clap/Analog-vibe/` per il collaudo finale d'ascolto umano in Reaper.
+
+## DIVIETO DI "FILTRI TRUCCO" PER SUPERARE I TEST
+- È severamente vietato aggiungere filtri passa-basso artificiali, notch posticci o attenuazioni di comodo dentro gli engine DSP o i wrapper al solo scopo di far passare `clap-signal-host` (es. tagliare le alte per nascondere aliasing o ridurre il guadagno per nascondere IMD). Ogni correzione deve risolvere la causa fisica reale (slew anti-zipper per campione, curva di enfasi bilanciata e oversampling reale).
