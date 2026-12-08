@@ -63,3 +63,8 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Synchrosqueezing Transform (SST — Attuale, Fase Istantanea Invertibile):** Concentrazione chirurgica dell'energia armonica tramite derivata della fase per isolamento/rimozione di singole parziali senza sfasamenti.
 - **2D Modulation Spectrum ($f_{\text{acustica}} \times f_{\text{modulazione}}$ — Frontiera):** Separazione geometrica tra transienti, vibrato naturale, riverbero di stanza e rumore nello spazio delle modulazioni d'inviluppo (`0.5–200 Hz`).
 - **Sparse Gabor Atomic Dictionaries / Matching Pursuit (Frontiera):** Scomposizione in atomi tempo-frequenza adattivi senza finestre rettangolari fisse per time-stretch e pulizia privi di *phasiness*.
+
+## Studio GUI Standalone Previewer & Visual Inspector (Post-v1.0)
+- **Windowed Standalone Preview (`examples/preview.rs`):** Apertura finestra grafica nativa Vizia/`baseview` per qualsiasi plugin senza DAW, con generatori simulati di telemetria (`IN/OUT/GR/Saturation`) per testare balistica VU meter e bagliore valvolare.
+- **Alignment Grid (`8 px`) & Hot-Reload Asset PNG:** Sovrapposizione griglia di allineamento e ricaricamento immediato delle texture `assets/hardware_skins/` e `assets/wa_skin/` durante il tuning visivo.
+- **Automated Headless Screenshot & Layout Audit (`--screenshot`):** Esportazione automatica di screenshot PNG ad alta risoluzione per ciascun plugin (documentazione, catalogo e regressione visiva).
