@@ -846,3 +846,9 @@ Obiettivo: Creare un crate dedicato di composizione visiva e critica estetica (`
 
 4. **Integrazione sul Pilota `Greg 1176 FET` & Verifica (`-j 3`):**
    - Adotta `greg-ui-layout` su `Greg 1176 FET`, verifica `cargo test --offline -j 3 -p greg-ui-layout -p greg_gui_core -p greg_fet_comp` e `clippy` (0 warning), aggiorna `ARCHITECTURE.md` e `STATE.md`, marca `[✅ COMPLETATO]` in `doit.txt`, `git commit` + `git push origin main`.
+
+5. **Enciclopedia Archetipi Pannelli Hardware, Strumenti & DAW (`PanelArchetype` — 100% Zero Marchi Registrati):**
+   - **Outboard Dinamica & EQ:** `FetFastLimiter2U` (2 manopole grandi + 2 medie + bancate pulsanti + VU crema), `OptoTubeLeveler2U` (2 manopole grandi simmetriche + VU + bagliore valvolare), `VariMuDual3U` (simmetria Dual-Mono/Linked + doppio VU rotondo), `VcaBusComp1U` (5 manopole in linea + tasti quadrati illuminati + VU), `PassiveProgramEq2U` (Low/High Boost-Atten simmetrici), `ConsoleStrip500` (manopole concentriche + levetta 3-way + VU stretto).
+   - **Tape & Console:** `ReelToReelTape3U` (2 bobine rotanti superiori + ponte velocità `7.5/15/30 IPS` + doppio VU inferiore), `ConsoleChannelStrip` & `ConsoleSummingDesk` (binario fader verticale + tasti illuminati `MUTE` rosso, `SOLO` ambra, `CUE` verde).
+   - **Digital-Vibe, Synth & Sampler:** `SurgicalSpectrumEq` (tela centrale `75%` + nodi + ispettore contestuale), `MultibandRack`, `Spatial3DRadar` (vista polare `Top + Elevation`), `PadSampler4x4` (griglia `16` pad + display waveform/slice + 4 encoder), `ModularSynthFlow` (`Osc -> Filter -> ADSR -> Mod Matrix`).
+   - **Viste DAW (`DawArchetype`):** `DawTransportBar` (Play/Stop/Rec/Loop/BPM/LUFS), `DawArrangeTimeline`, `DawMixerConsole` e `DawPianoRoll`.
