@@ -41,3 +41,15 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Dynamic Volterra Kernels (Multi-Tone Memory):** Cattura della memoria non-lineare multi-frequenza per coesione armonica naturale su bus complessi.
 - **Sub-Sample Fractional Delay & All-Pass Phase Linearization:** Allineamento temporale sub-campione (`1/64` sample) e compensazione di fase per zero comb-filtering in parallelo e multi-mic.
 - **Perceptual Bark-Band Micro-Dynamic Contrast & Front-to-Back Depth:** Esaltazione del micro-dettaglio armonico e decorrelazione micro-temporale (`0.05–0.4 ms`) per profondità 3D senza riverbero e piena compatibilità mono.
+
+## Laboratorio Sperimentale & R&D Avanzato (Post-v2.0 — Solo Prototipazione Controllata)
+*Nota operativa: queste tecnologie restano isolate in fase sperimentale e verranno prototipate in `core-dsp` solo dopo il completamento e la validazione completa delle suite principali (`Analog-Vibe`, `Digital-Vibe`, `Mastering-Vibe`).*
+
+1. **Thermodynamic Air & Viscous Boundary-Layer Physics (Priorità Alta — CPU < 0.2%, Zero Latenza):**
+   - Equazioni differenziali adiabatiche ($PV^\gamma$) e strato limite viscoso in `f64` campione per campione per arrotondare naturalmente le creste dei transienti e dare setosità acustica da sala reale.
+2. **Riemannian Phase-Space Trajectory Shaping (Priorità Alta — CPU ~0.4%, Zero Latenza):**
+   - Limitazione geodetica liscia nello spazio delle fasi $(x, \dot{x}, \ddot{x})$ (velocità e accelerazione dell'onda) per densità RMS estrema nel mastering senza clipping né durezza digitale.
+3. **Information-Theoretic Entropy & Complexity Sculpting (Priorità Media — CPU ~1.5–2.5%, Latenza STFT):**
+   - Separazione basata sull'entropia locale di Shannon tra struttura musicale coerente e caoticità stocastica (stanza/riverbero/confusione) per trasparenza e de-reverb in `Digital-Vibe` / `Creator-Vibe`.
+4. **Acoustic Optimal Transport — Wasserstein Spectral Redistribution (Ricerca Esplorativa v3.0 — CPU ~4–6%):**
+   - Redistribuzione conservativa dell'energia lungo le traiettorie armoniche invece del taglio/boost verticale statico (zero ringing, zero perdita di energia).
