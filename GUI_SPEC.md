@@ -47,3 +47,9 @@
 4. **Full-Panel `+ ADV` Overlay:** Cliccando `+ ADV`, il pannello avanzato copre tutta l'area `MAIN` fino al footer mantenendo fissa la dimensione della finestra DAW.
 5. **Footer Fisso:** Valori numerici live + barra correlazione di fase `-1.0 .. 0.0 .. +1.0` + simbolo `☯` (solo `Digital-Vibe`).
 6. **Zero Marchi Registrati & Real-Time Safety:** `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`, `GUI-ANTICRASH-SHIELD`, zero alloc/lock in `process()`.
+
+## 4. ELEMENTI DINAMICI A 60 FPS (VETTORIALE `femtovg` SOPRA PNG)
+- **Lancette VU Meter (`TexturedVuMeter` / `AnalogVuMeter`):** disegnate in `femtovg` sopra il quadrante PNG (`vu_meter_cream.png`, `vu_round_670.png`, `vu_oval_wide.png`) con ombra morbida sfalsata di `2 px` sul quadrante, perno metallico centrale e balistica fluida a 60 FPS.
+- **Linee Analizzatori di Spettro & Curve EQ:** sempre vettoriali `femtovg` ad alta precisione con scala `20 Hz .. 20 kHz` / `-60 .. 0 dB` e hover readout (`Hz`, Nota musicale, `dB`):
+  - *Analog-Vibe / Mastering-Vibe:* curve nitide `1.5 px` con riempimento traslucido (`INPUT` Ciano `#3BC7E5`, `OUTPUT` Ambra `#E5A93B`).
+  - *Digital-Vibe (Wa / Wabi-Sabi):* tratto a filo di china (`1.2 px`) senza riempimenti pesanti, curva attiva in Rosso Mattone (`#C8523B` / `#B8432E`) e nodi a cerchio vuoto.
