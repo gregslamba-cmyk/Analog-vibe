@@ -807,3 +807,10 @@ Obiettivo: Creare una libreria condivisa `rlib` (`crates/greg-continuous-lut`, r
 2. **Test Unitari & Verifica (`-j 3`):**
    - Verifica errore di interpolazione `< -150 dB` anche a `-90 dBFS`, esattezza `0.0 -> 0.0` e assenza di jitter vicino allo zero.
    - Esegui `cargo check --offline -j 3 -p greg-continuous-lut -p core-dsp` e `cargo clippy --offline -j 3 -p greg-continuous-lut -p core-dsp --all-targets -- -D warnings` (0 warning), marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `ARCHITECTURE.md` e `STATE.md`, fai `git add -A`, `git commit` e `git push origin main`.
+
+[GUI-FET-COMP-VISUAL-FIX-02] [PENDING — FIX VISIVI REALI SCREENSHOT REAPER] — Cache OpenGL Riapertura, VU Meter Crema, Manopole Grandi Senza Sovrapposizione Testo & Margine Sinistro
+Obiettivo: Risolvere tutti e 4 i difetti visivi emersi dagli screenshot reali di Reaper su `Greg 1176 FET` (`crates/greg_gui_core` + `plugins/greg_fet_comp`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`, `-j 3`, senza toccare DSP né `tools/clap-signal-host`):
+1. Fix cache OpenGL alla riapertura finestra (`texture_skin.rs`): legare le `ImageId` all'istanza del `Canvas` / apertura finestra invece che a un `OnceLock` globale che diventa invalido quando la DAW chiude e riapre la GUI.
+2. Asset ufficiali reali in `assets/greg_fet_comp/` (`panel_graphite_rack.png` -> `panel.png`, `vu_meter_cream.png` -> `vu.png`, `knob_bakelite_skirted.png` -> `knob_*.png`) + `crates/greg_gui_core/build.rs` con `cargo:rerun-if-changed=../../assets`.
+3. Layout proporzionato (`TexturedKnob` 76x76 / 62x62 con etichetta sopra e valore sotto senza sovrapposizioni; margine sinistro pulito `left(Pixels(36.0))` per non tagliare `Input`; colonna centrale `Ratio` + `Revision` `145x34 px`; `TexturedVuMeter` orizzontale `190x115 px` con `vu.png` crema).
+4. Clean build `greg_gui_core` + `greg_fet_comp` (`-j 3`), copia in `$HOME/.clap/Analog-vibe/greg_fet_comp.clap`, `clippy` 0 warning, `doit.txt` -> `[✅ COMPLETATO]`, `STATE.md`, `git commit` + `git push origin main` + `git subtree push --prefix=crates/greg_gui_core gui main`.
