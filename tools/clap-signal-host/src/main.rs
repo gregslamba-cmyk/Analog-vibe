@@ -30,6 +30,7 @@ use clap_sys::{
 };
 
 mod ffi_safe;
+mod acoustic_tests;
 
 const SAMPLE_RATE: f64 = 48_000.0;
 const DEFAULT_BLOCK_SIZE: usize = 256;
@@ -245,6 +246,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut block_size = DEFAULT_BLOCK_SIZE;
     let mut variable_blocks = false;
     let mut channel_count = 2_usize;
+    let mut report = false;
     let mut args = std::env::args().skip(1);
     while let Some(argument) = args.next() {
         match argument.as_str() {
@@ -262,6 +264,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
             "--variable-blocks" => variable_blocks = true,
+            "--report" => report = true,
             "--channels" => {
                 channel_count = args
                     .next()
@@ -1260,6 +1263,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         variable_blocks,
         &results,
     )?;
+    acoustic_tests::run_acoustic_suite(factory, plugin_id, report)?;
     println!("All CLAP signal-host checks passed.");
     Ok(())
 }

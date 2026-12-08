@@ -39,6 +39,7 @@
 | 2026-12-17 | AUTO-ANALISI-FASE1 — TapePhysics: aggiunti set_head_bump_gain, set_hf_rolloff, set_crosstalk, process_sample_stereo; TapeEngine: set_params_dynamic per runtime zero-alloc | ✅ COMPLETATO |
 | 2026-12-17 | AUTO-ANALISI-FASE2 — YinYangView ridisegnato come sigillo minimale Sumi-e (16-18px, senza cerchietti interni, curva a S); spostato dal footer al bottom-right del pannello MAIN | ✅ COMPLETATO |
 | 2026-12-17 | AUTO-ANALISI-FASE2 — Topbar background Washi (rgb(244,241,234)) per plugin Digital-Vibe | ✅ COMPLETATO |
+| 2026-12-08 | UNIFIED-ACOUSTIC-TEST-BENCH-01 — Banco acustico unificato black-box in `clap-signal-host` (Pink Noise, Drum Burst, Deep Crush, Polyphonic IMD, Release timing, H2-H7) + flag `--report` CSV/HTML; fix `db_to_linear` in `clap-validator-host` | ✅ COMPLETATO |
 | 2026-12-07 | GUI-PHOTOREAL-TEXTURE-01 — Photorealistic textured GUI on Greg 1176 FET (femtovg image assets) | ✅ COMPLETATO |
 
 ---

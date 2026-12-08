@@ -743,7 +743,7 @@ Criteri di verifica: Test unitari su `2500`, `4000G`, `1176`, `160/165` che misu
    - **`auto_makeup` OFF di default:** impostare `auto_makeup: false` come valore iniziale su tutti i compressori affinché abbassando `Threshold` si senta immediatamente lo schiacciamento reale senza compensazioni nascoste.
    - **Telemetria GR Meter:** verificare che ogni compressore scriva `self.telemetry.set_gain_reduction_db(-gr_db as f32)` ad ogni blocco di `process()` così ago VU e barra GR si muovono sempre in sincrono con l'audio.
 
-[UNIFIED-ACOUSTIC-TEST-BENCH-01] [PENDING — COLLAUDO ACUSTICO UNIFICATO] — Unificazione `clap-signal-host` + `clap-validator-host` con Test Musicali Reali & Protezione Anti-Falsificazione
+[UNIFIED-ACOUSTIC-TEST-BENCH-01] [✅ COMPLETATO] — Unificazione `clap-signal-host` + `clap-validator-host` con Test Musicali Reali & Protezione Anti-Falsificazione
 Obiettivo: Creare un unico strumento di validazione acustica black-box in `tools/clap-signal-host` (mantenendo `tools/clap-validator-host` compatibile) con soglie differenziali flessibili ma non aggirabili (`#![forbid(unsafe_code)]`, zero `.unwrap()`/`panic!`, `-j 3`, senza lanciare `cargo build --release` dell'intero workspace):
 
 1. **Segnali di Prova Deterministici (Zero Hardcoding):**
