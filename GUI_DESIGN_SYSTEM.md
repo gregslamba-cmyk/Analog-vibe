@@ -53,3 +53,7 @@
 - **Linee Analizzatori di Spettro & Curve EQ:** sempre vettoriali `femtovg` ad alta precisione con scala `20 Hz .. 20 kHz` / `-60 .. 0 dB` e hover readout (`Hz`, Nota musicale, `dB`):
   - *Analog-Vibe / Mastering-Vibe:* curve nitide `1.5 px` con riempimento traslucido (`INPUT` Ciano `#3BC7E5`, `OUTPUT` Ambra `#E5A93B`).
   - *Digital-Vibe (Wa / Wabi-Sabi):* tratto a filo di china (`1.2 px`) senza riempimenti pesanti, curva attiva in Rosso Mattone (`#C8523B` / `#B8432E`) e nodi a cerchio vuoto.
+
+## 5. METER & SPETTROMETRO *WA / WABI-SABI* A CHINA (`Digital-Vibe`)
+- **Meter *Wa* (`meter_wa_ink.png` / `ZenMinimalPeakMeter`):** delimitato esclusivamente dai **due angoli contrapposti (`⌜` superiore sinistro e `⌟` inferiore destro)** tracciati a filo di china, con **tacche di scala a trattini di china** (`0, -6, -12, -24, -48 dB`) senza alcuna cornice chiusa.
+- **Analizzatore di Spettro *Wa* (`spectrum_wa_axes.png`):** delimitato esclusivamente da **due linee a china a squadra** (**asse orizzontale in basso** `20 Hz..20 kHz` + **asse verticale a destra** `0..-60 dB` con tacche minimali), su cui `femtovg` traccia le curve a filo di china e i nodi EQ in Rosso Mattone (`#C8523B` / `#B8432E`).
