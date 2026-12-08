@@ -334,10 +334,14 @@ pub(crate) fn set_parameter_by_id(
         key: -1,
         value: normalized_value,
     };
+    // Costruisce un input-events che consegna realmente l'evento CLAP_EVENT_PARAM_VALUE
+    // al `flush` dell'host nih-plug (size=1, get restituisce l'evento puntato da ctx).
+    // Senza di ciò nih-plug riceve un flush vuoto e i parametri restano ai default
+    // (nessun lag di smoothing: il valore target è attivo dal primo blocco di process).
     let events = clap_input_events {
         ctx: (&event as *const clap_event_param_value).cast_mut().cast(),
-        size: Some(ac_input_event_size),
-        get: Some(ac_input_event_get),
+        size: Some(ac_input_event_size_one),
+        get: Some(ac_input_event_get_one),
     };
     let output_events = ac_empty_output_events();
     let flush_fn = params.flush.ok_or("parameter flush callback missing")?;
@@ -459,6 +463,21 @@ unsafe extern "C" fn ac_input_event_get(
     _index: u32,
 ) -> *const clap_event_header {
     ptr::null()
+}
+/// Restituisce 1: l'input-events passato a `flush` contiene un singolo evento.
+unsafe extern "C" fn ac_input_event_size_one(_events: *const clap_input_events) -> u32 {
+    1
+}
+
+/// Restituisce l'unico evento di parametro puntato da `ctx` (index 0), null altrimenti.
+unsafe extern "C" fn ac_input_event_get_one(
+    events: *const clap_input_events,
+    index: u32,
+) -> *const clap_event_header {
+    if index != 0 || events.is_null() {
+        return ptr::null();
+    }
+    unsafe { (*events).ctx as *const clap_event_header }
 }
 fn ac_empty_input_events() -> clap_input_events {
     clap_input_events {
@@ -815,6 +834,12 @@ pub(crate) fn measure_drum_transient_delta(
     for (slot, &attack_value) in [attack_min, attack_max].iter().enumerate() {
         let prep = prepare_stereo(factory, plugin_id)?;
         set_parameter_by_id(prep.plugin, prep.params, attack_id, attack_min, attack_max, attack_value)?;
+        // Causa 1: sui compressori 1176-style (soglia implicita via `Input`) si spinge l'Input
+        // al massimo affinché l'attacco agisca realmente sul transiente del burst.
+        if let Ok(input_id) = find_param(prep.plugin, prep.params, &["input"]) {
+            let (input_min, input_max) = param_range(prep.plugin, prep.params, &["input"])?;
+            let _ = set_parameter_by_id(prep.plugin, prep.params, input_id, input_min, input_max, input_max);
+        }
         let mut input_l: Vec<f32> = sig.iter().map(|&s| s as f32).collect();
         let mut input_r = input_l.clone();
         let mut output_l = vec![0.0_f32; n];
@@ -900,6 +925,27 @@ pub(crate) fn measure_deep_crush(
         let (drive_min, drive_max) = param_range(prep.plugin, prep.params, &["drive"])?;
         let _ = set_parameter_by_id(prep.plugin, prep.params, drive_id, drive_min, drive_max, drive_max);
     }
+    // Causa 1: i compressori tipo 1176/LA-2A non hanno una soglia efficace; il controllo
+    // `Input` è di fatto la `threshold_db` (più input = più compressione su soglia fissa).
+    // Quando manca `threshold` ma c'è `input`, lo portiamo al massimo invece che al minimo.
+    if find_param(prep.plugin, prep.params, &["threshold"]).is_err()
+        && let Ok(input_id) = find_param(prep.plugin, prep.params, &["input"])
+    {
+        let (input_min, input_max) = param_range(prep.plugin, prep.params, &["input"])?;
+        let _ = set_parameter_by_id(prep.plugin, prep.params, input_id, input_min, input_max, input_max);
+    }
+
+    // 1 blocco di warmup silenzioso: nih-plug applica gli eventi CLAP_EVENT_PARAM_VALUE
+    // ricevuti via `flush` solo al primo processo audio. Senza di esso il burst verrebbe
+    // misurato con i valori default dei parametri (lag di smoothing sul primo blocco).
+    let warmup_frames = 256usize.min(SAMPLE_RATE as usize / 100);
+    let mut warmup_l = vec![0.0_f32; warmup_frames];
+    let mut warmup_r = vec![0.0_f32; warmup_frames];
+    let mut zero_out_l = vec![0.0_f32; warmup_frames];
+    let mut zero_out_r = vec![0.0_f32; warmup_frames];
+    let mut w_in: [&mut [f32]; 2] = [warmup_l.as_mut_slice(), warmup_r.as_mut_slice()];
+    let mut w_out: [&mut [f32]; 2] = [zero_out_l.as_mut_slice(), zero_out_r.as_mut_slice()];
+    let _ = process_in_blocks(&prep, &mut w_in, &mut w_out);
 
     let n = (SAMPLE_RATE * 0.300) as usize;
     let amp = 10.0_f64.powf(DEEP_CRUSH_BURST_DBFS / 20.0);
@@ -1051,6 +1097,12 @@ pub(crate) fn measure_release_response(
     for (slot, &release_value) in [release_min, release_max].iter().enumerate() {
         let prep = prepare_stereo(factory, plugin_id)?;
         set_parameter_by_id(prep.plugin, prep.params, release_id, release_min, release_max, release_value)?;
+        // Causa 1: sui compressori 1176-style (soglia implicita via `Input`) si spinge l'Input
+        // al massimo affinché il segmento forte generi GR e il rilascio sia misurabile.
+        if let Ok(input_id) = find_param(prep.plugin, prep.params, &["input"]) {
+            let (input_min, input_max) = param_range(prep.plugin, prep.params, &["input"])?;
+            let _ = set_parameter_by_id(prep.plugin, prep.params, input_id, input_min, input_max, input_max);
+        }
         let mut input_l: Vec<f32> = sig.iter().map(|&s| s as f32).collect();
         let mut input_r = input_l.clone();
         let mut output_l = vec![0.0_f32; n];
