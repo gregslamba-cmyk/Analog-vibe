@@ -914,3 +914,4 @@ Obiettivo: Completare al 100% la copertura di `tools/clap-signal-host` su tutte 
 
 3. **Verifica (`-j 3`) & Git Push:**
    - Esegui `cargo test --offline -j 3 -p greg-ui-layout -p clap-signal-host` e `cargo build --release -j 3 -p clap-signal-host`, aggiorna `~/.local/bin/greg-signal-gate` (`chmod 555`), verifica `cargo clippy` (0 warning), marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md` e `ARCHITECTURE.md`, fai `git commit` e `git push origin main`.
+   - **Motore Estetico Attivo (`AestheticGrammarEngine` collegato a `design_grammar.rs`):** `GuiBuilderTeam` applica automaticamente le regole estetiche della suite (`AnalogIndustrial` con luce coerente a 120° e simmetria rack; `WaWabiSabi` con spazio negativo *Ma* 45-60%, *Fukinsei* e Urushi <= 5%; `MinimalStudio` con gerarchia tipografica a 4 livelli) e `GuiApproverTeam` assegna un punteggio estetico `0..100`, bocciando qualsiasi GUI con `AestheticScore < 85`.
