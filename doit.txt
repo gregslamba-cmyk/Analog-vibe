@@ -786,3 +786,9 @@ Obiettivo: Integrare lo stadio di collaudo psicoacustico percettivo ("Virtual Mi
 4. **Potenziamento Report Grafico & Copertura Canali in `tools/clap-signal-host`:**
    - **White Noise Spectral Transfer (`acoustic_white_noise_spectrum`):** inietta rumore bianco seeded a `-18 dBFS` (`0 VU`), calcola lo spettro mediato su bande logaritmiche ordinate `20 Hz .. 20 kHz` per ingresso e uscita e genera nel report HTML (`--report`) un **grafico SVG pulito a 2 linee distinte** (**INPUT = Ciano `#3BC7E5`**, **OUTPUT = Ambra `#E5A93B`**, assi griglia `Hz` e `dB`, zero ragnatele di segmenti disordinati!).
    - **Test Esplicito Mono (`1ch`) & Multicanale (`6ch 5.1` / `8ch 7.1`):** verifica che il plugin negozii e processi senza silenzio o NaN sia in Mono (`1ch`) sia in 5.1/7.1 (`6ch / 8ch`), controllando l'isolamento del canale `.1 LFE` dal crosstalk (`acoustic_mono_and_surround_channels`).
+
+5. **4 Controlli Blindati Pre-Ascolto in `tools/clap-signal-host`:**
+   - **Anti-Zipper Automation Sweep (`acoustic_automation_smoothness`):** muove continuamente i parametri principali durante una sinusoide a `-18 dBFS` verificando assenza di click/gradini tra campioni adiacenti.
+   - **Overload Recovery & Anti-Latch (`acoustic_overload_recovery`):** inietta un picco a `+12 dBFS` seguito da silenzio e segnale `-36 dBFS`, verificando rientro istantaneo senza DC-offset residuo né blocchi di inviluppo.
+   - **Coerenza Sample Rate `44.1 kHz` vs `96 kHz` (`acoustic_samplerate_invariance`):** verifica che risposta timbrica e tempi di attacco/rilascio restino coerenti tra `44.1 kHz` e `96 kHz`.
+   - **Modalità `--compare <altro_plugin.clap>`:** permette di confrontare sullo stesso report SVG due plugin CLAP affiancati.
