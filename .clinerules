@@ -220,3 +220,6 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
   4. **Headroom Sicuro**: nessun picco d'uscita oltre `+18 dBFS` a guadagni nominali (anti auto-mute DAW).
   5. **Esecuzione `clap-signal-host`**: quando il binario release del singolo plugin è compilato (`cargo build --release -j 3 -p <plugin> -p clap-signal-host`), eseguire `./target/release/clap-signal-host target/release/lib<plugin>.so` e riportare i valori misurati nel riepilogo finale.
 
+
+## PROTEZIONE ANTI-MANOMISSIONE SU `tools/clap-signal-host`
+- È severamente vietato alterare soglie, toleranze o segnali di prova in `tools/clap-signal-host` per far passare un plugin difettoso. I test in `clap-signal-host` sono black-box e misurano differenze fisiche reali (transiente relativo, schiacciamento minimo, tilt Pink Noise, IMD polifonico e armoniche H2-H7).

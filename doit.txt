@@ -742,3 +742,21 @@ Criteri di verifica: Test unitari su `2500`, `4000G`, `1176`, `160/165` che misu
    - **Sample Rate Oversampling sull'inviluppo:** verificare che in `2x/4x/8x` gli engine di compressione ricevano `sample_rate * os_factor` nella `configure()`/`initialize()` così `Attack` e `Release` mantengono esattamente gli stessi millisecondi reali a qualsiasi oversampling.
    - **`auto_makeup` OFF di default:** impostare `auto_makeup: false` come valore iniziale su tutti i compressori affinché abbassando `Threshold` si senta immediatamente lo schiacciamento reale senza compensazioni nascoste.
    - **Telemetria GR Meter:** verificare che ogni compressore scriva `self.telemetry.set_gain_reduction_db(-gr_db as f32)` ad ogni blocco di `process()` così ago VU e barra GR si muovono sempre in sincrono con l'audio.
+
+[UNIFIED-ACOUSTIC-TEST-BENCH-01] [PENDING — COLLAUDO ACUSTICO UNIFICATO] — Unificazione `clap-signal-host` + `clap-validator-host` con Test Musicali Reali & Protezione Anti-Falsificazione
+Obiettivo: Creare un unico strumento di validazione acustica black-box in `tools/clap-signal-host` (mantenendo `tools/clap-validator-host` compatibile) con soglie differenziali flessibili ma non aggirabili (`#![forbid(unsafe_code)]`, zero `.unwrap()`/`panic!`, `-j 3`, senza lanciare `cargo build --release` dell'intero workspace):
+
+1. **Segnali di Prova Deterministici (Zero Hardcoding):**
+   - **Pink Noise (Voss-McCartney seeded a `-18 dBFS` RMS / `0 VU`):** misura l'energia nelle fasce Low (`60..250 Hz`), Mid (`1..4 kHz`) e High (`10..18 kHz`) in ingresso/uscita. Verifica che sui processori lineari/dinamici la banda High non cali oltre `-1.5 dB` rispetto a Mid (`acoustic_pink_noise_tilt`).
+   - **Impulso Percussivo tipo Drum (`1.5 ms` transiente a `-3 dBFS` + `80 ms` corpo a `-14 dBFS`):** confronta `Attack` lento (`1.0` norm) vs `Attack` veloce (`0.0` norm) e verifica `Picco_2ms(Lento) - Picco_2ms(Veloce) >= +4.0 dB` (`acoustic_drum_transient_delta`).
+   - **Schiacciamento Reale (`Threshold` minimo + `Ratio` alta):** su burst a `-12 dBFS` verifica attenuazione reale `>= 14.0 dB` (`acoustic_deep_crush`).
+   - **Segnale Polifonico (Accordo 4 note `110 + 277 + 330 + 494 Hz` a `-18 dBFS`):** misura intermodulazione IMD e verifica assenza di aliasing o impastamento sulle medie (`acoustic_polyphonic_imd`).
+   - **Tempo di Rilascio Reale (`Release` lento vs veloce):** misura il rientro del `63.2%` della Gain Reduction post-burst verificando che `Release` lento impieghi almeno `2.5x` il tempo di `Release` veloce (`acoustic_release_response`).
+   - **Scomposizione Armonica `H2..H7` & Coerenza Stereo L/R:** calcola `H2, H3, H4, H5, H6, H7` a `0 VU` (`-18 dBFS`) distinguendo carattere analogico (`THD >= 0.015%`) da trasparenza digitale (`THD < 0.005%` su `Digital-Vibe`), più integrità stereo L/R (`acoustic_harmonics_and_stereo`).
+
+2. **Flag `--report` Unificato:**
+   - Integra in `clap-signal-host` il flag `--report` per esportare CSV + HTML interattivo con grafici Bode, Armoniche `H2..H7` e risposta ai transienti in un solo comando.
+
+3. **Verifica (`-j 3`) & Git Push:**
+   - Esegui `cargo check --offline -j 3 -p clap-signal-host -p clap-validator-host` e `cargo clippy --offline -j 3 -p clap-signal-host -p clap-validator-host --all-targets -- -D warnings` (0 warning).
+   - Marca `[UNIFIED-ACOUSTIC-TEST-BENCH-01]` come `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, fai `git add -A`, `git commit -m "Unify acoustic test suite in clap-signal-host with Pink Noise, Drum Burst, Polyphonic IMD, Release timing, and H2-H7 harmonics"` e `git push origin main`.
