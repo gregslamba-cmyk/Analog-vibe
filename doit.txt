@@ -792,3 +792,6 @@ Obiettivo: Integrare lo stadio di collaudo psicoacustico percettivo ("Virtual Mi
    - **Overload Recovery & Anti-Latch (`acoustic_overload_recovery`):** inietta un picco a `+12 dBFS` seguito da silenzio e segnale `-36 dBFS`, verificando rientro istantaneo senza DC-offset residuo né blocchi di inviluppo.
    - **Coerenza Sample Rate `44.1 kHz` vs `96 kHz` (`acoustic_samplerate_invariance`):** verifica che risposta timbrica e tempi di attacco/rilascio restino coerenti tra `44.1 kHz` e `96 kHz`.
    - **Modalità `--compare <altro_plugin.clap>`:** permette di confrontare sullo stesso report SVG due plugin CLAP affiancati.
+
+6. **Test Modifica Parametri Durante il Play Continuo (`acoustic_live_play_modulation`):**
+   - Inietta un flusso continuo di burst percussivi + Pink Noise per 3 secondi e **durante la riproduzione attiva** varia in tempo reale `Input/Threshold`, `Ratio`, `Attack` e `Release`: verifica che la Gain Reduction, il picco dei transienti e il rilascio rispondano immediatamente **durante il play** senza click, salti di fase o blocchi dello stato interno.
