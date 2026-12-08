@@ -75,3 +75,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Smart Magnetic Construction Guides (`8 px` Grid & Center Snap):** Linee di costruzione magnetiche automatiche per allineamento al millimetro tra centri, bordi e spaziature dei controlli.
 - **CLAP Parameter Inspector & Visual Binder:** Elenco interattivo dei parametri reali esposti dal plugin CLAP per associare con un clic ciascun elemento grafico PNG al rispettivo parametro (`param_id`), con export diretto del layout.
 - **Automated Documentation Screenshotter (`--screenshot`):** Generazione automatica di screenshot PNG ad alta risoluzione (`MAIN` e `+ ADV`) per manuali utente e catalogo suite.
+- **Integrated Live Audio Player & Test Loop:** Riproduzione diretta di loop di batteria/voce/Pink Noise nel builder per testare suono, balistica VU e bagliore valvolare in tempo reale senza DAW.
+- **Undo/Redo (`Ctrl+Z`/`Ctrl+Y`) & Quick Duplicate (`Ctrl+D`):** Cronologia illimitata e duplicazione istantanea dei controlli allineati.
+- **Text Overlap & Bounds Linter:** Evidenziazione visiva automatica di etichette tagliate o sovrapposte ai bordi dei widget prima della compilazione.
+- **One-Click Rust Code Export:** Generazione diretta del codice Rust `LayoutCtx` / `TextureStore` pronto per il plugin senza trascrizione manuale.
