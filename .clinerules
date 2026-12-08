@@ -233,3 +233,13 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 
 ## DIVIETO DI "FILTRI TRUCCO" PER SUPERARE I TEST
 - È severamente vietato aggiungere filtri passa-basso artificiali, notch posticci o attenuazioni di comodo dentro gli engine DSP o i wrapper al solo scopo di far passare `clap-signal-host` (es. tagliare le alte per nascondere aliasing o ridurre il guadagno per nascondere IMD). Ogni correzione deve risolvere la causa fisica reale (slew anti-zipper per campione, curva di enfasi bilanciata e oversampling reale).
+
+## PROTOCOLLO RED-TEAM BLACK-BOX A 3 GIUDICI (APPROVAZIONE / BOCCIATURA SEVERA)
+Nessun plugin o modifica GUI può essere dichiarato `[✅ COMPLETATO]` né installato in `~/.clap/` senza superare **tutti e 3 i giudici indipendenti** in modalità black-box:
+1. **Giudice 1 — Integrità & Anti-Manomissione (`git diff` + `sha256sum`):**
+   - Verifica che `tools/clap-signal-host` e `crates/greg-ui-layout` NON siano stati ammorbiditi per far passare un plugin;
+   - Verifica che `sha256sum` di `target/release/lib<plugin>.so` coincida al 100% con `~/.clap/Analog-vibe/<plugin>.clap`.
+2. **Giudice 2 — Collaudo Acustico, Unity Gain & Psicoacustica (`~/.local/bin/greg-signal-gate`):**
+   - Verifica **Unity Gain a `0 VU` (`-18 dBFS`)** con controlli al default (`delta RMS = 0.0 ± 0.8 dB`, nessuna perdita di volume inaspettata), più tutti i controlli tecnici e psicoacustici (`100% PASS`, exit code 0).
+3. **Giudice 3 — Revisore Visivo Reale (`greg-ui-layout` + PNG Preview):**
+   - Misura le coordinate reali del layout contro le dimensioni native IHDR dei PNG su disco: copertura pannello `>= 95%`, deformazione aspect ratio `<= 10%`, zero intersezioni tra testo e immagini/manopole, ago VU 100% interno al quadrante, ed esporta l'anteprima composita `target/gui_render_preview.png`.

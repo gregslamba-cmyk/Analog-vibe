@@ -858,3 +858,16 @@ Obiettivo: Creare un crate dedicato di composizione visiva e critica estetica (`
    - **Compensazione Ottica del Baricentro (`OpticalAlignment`):** corregge automaticamente di `2..4 px` il centro geometrico per forme asimmetriche (manopole a punta, icone Play, VU asimmetrici *Wa*).
    - **Rapporto di Respiro (`BreathingMarginRule`):** garantisce che il margine esterno attorno a ogni blocco funzionale sia sempre superiore al *gutter* interno tra controlli adiacenti.
    - **Ritmo & Alternanza Visiva (`VisualCadenceRule`):** inserisce pause visive calibrate (scale, feritoie valvolari, spazi negativi) evitando file monotone di controlli identici.
+
+[GUI-AUDITOR-HARDENING-01] [PENDING — REVISORE VISIVO REALE & UNITY GAIN] — Rendere `greg-ui-layout` Consapevole dei PNG Reali, Bounds Vizia, Render Preview & Unity Gain `0 VU`
+Obiettivo: Applicare il Protocollo Red-Team Black-Box a 3 Giudici rendendo `crates/greg-ui-layout` consapevole dei PNG reali su disco e delle coordinate effettive di layout, e verificare il Unity Gain a `0 VU` (`-18 dBFS`) senza perdita di volume (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
+
+1. **Catalogo PNG Reali & Controlli Visivi Bloccanti (`crates/greg-ui-layout`):**
+   - Leggi le dimensioni native `(w, h)` dai header IHDR dei PNG reali in `assets/hardware_skins/`, `assets/greg_fet_comp/` e `assets/wa_skin/`.
+   - Implementa in `DesignCritiqueAuditor` i controlli bloccanti sulle coordinate effettive: copertura `BasePanel >= 95%` dell'area utile tra `TopBar` (`36 px`) e `Footer` (`28 px`), deformazione aspect ratio PNG `<= 10%`, zero collisioni tra testo (`label_bounds`/`value_bounds`) e immagini (`image_bounds`), ago VU 100% interno al quadrante, manopole primarie `>= 64 px` e secondarie `>= 48 px`.
+   - Esporta `target/gui_render_preview.png` (composizione PNG reale) e `target/gui_blueprint_audit.html` (wireframe SVG 1:1).
+
+2. **Check Unity Gain `0 VU` & Cattiveria 1176 + GUI Reale su `Greg 1176 FET`:**
+   - Verifica che a `0 VU` (`-18 dBFS`) con `Input = 0 dB` e `Output = 0 dB` il livello d'uscita resti a **Unity Gain (`0.0 ± 0.8 dB`, nessuna perdita di volume)**, mentre spingendo `Input > +6 dB` o `ALL-Buttons` emerga la saturazione asimmetrica FET + grinta armonica.
+   - Allinea la GUI di `Greg 1176 FET` (`860 x 340 px`, pannello pieno `860 x 268 px`, manopole `72 px` / `56 px` con testo sopra/sotto mai sovrapposto, VU meter orizzontale `170 x 110 px` scontornato con ago interno).
+   - Supera tutti e 3 i Giudici del Protocollo Red-Team (`greg-signal-gate` 100% PASS + `DesignCritiqueAuditor` + `sha256sum`), aggiorna `~/.clap/Analog-vibe/greg_fet_comp.clap`, `STATE.md`, `doit.txt` e fai `git commit` + `git push`.
