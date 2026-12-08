@@ -223,3 +223,10 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
 
 ## PROTEZIONE ANTI-MANOMISSIONE SU `tools/clap-signal-host`
 - È severamente vietato alterare soglie, toleranze o segnali di prova in `tools/clap-signal-host` per far passare un plugin difettoso. I test in `clap-signal-host` sono black-box e misurano differenze fisiche reali (transiente relativo, schiacciamento minimo, tilt Pink Noise, IMD polifonico e armoniche H2-H7).
+
+## STADIO OBBLIGATORIO "ORECCHIO VIRTUALE PSICOACUSTICO" (`clap-signal-host`)
+- Prima di dichiarare completato qualsiasi plugin DSP, oltre ai test tecnici deterministici, il binario deve superare lo stadio psicoacustico percettivo (`core_dsp::psychoacoustics` — ISO 226 a 78 Phon, 24 bande critiche di Bark, `SpecificLoudness` in Sone e `MaskingModel`):
+  1. **Bilanciamento Tonale di Bark:** nessuna colorazione innaturale (inscatolamento `300..800 Hz`, asprezza `2.5..5 kHz` o taglio aria `> 10 kHz` oltre `±1.8 Sone/dB` su Pink Noise a `0 VU`).
+  2. **Indice di Asprezza (`Sharpness / Harshness`):** rapporto armoniche dispari aspre (`2.5..6 kHz`) vs armoniche calde (`H2/H4`) sotto la soglia di fatica uditiva.
+  3. **Chiarezza Transiente (`Temporal Masking`):** il transiente percussivo deve restare udibile e scolpito senza essere mascherato dalla coda di rilascio.
+  4. **Protocollo 2 Fasi:** solo dopo il `100% PASS` tecnico + psicoacustico su `clap-signal-host` il `.clap` viene installato in `~/.clap/Analog-vibe/` per il collaudo finale d'ascolto umano in Reaper.

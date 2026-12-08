@@ -214,3 +214,6 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
   4. **Headroom Sicuro**: nessun picco d'uscita oltre `+18 dBFS` a guadagni nominali (anti auto-mute DAW).
   5. **Esecuzione `clap-signal-host`**: quando il binario release del singolo plugin è compilato (`cargo build --release -j 3 -p <plugin> -p clap-signal-host`), eseguire `./target/release/clap-signal-host target/release/lib<plugin>.so` e riportare i valori misurati nel riepilogo finale.
 
+
+## STADIO OBBLIGATORIO "ORECCHIO VIRTUALE PSICOACUSTICO" (`clap-signal-host`)
+- Prima di dichiarare completato qualsiasi plugin DSP, oltre ai test tecnici deterministici, il binario deve superare lo stadio psicoacustico percettivo (`core_dsp::psychoacoustics` — ISO 226 a 78 Phon, 24 bande critiche di Bark, `SpecificLoudness` in Sone e `MaskingModel`): bilanciamento tonale di Bark, assenza di asprezza/fatica uditiva e chiarezza del transiente. Solo dopo il `100% PASS` su `clap-signal-host` il `.clap` viene installato in `~/.clap/Analog-vibe/` per l'ascolto finale in Reaper.
