@@ -231,7 +231,7 @@ impl Default for GregFet76Params {
             attack: FloatParam::new(
                 "Attack",
                 0.1,
-                FloatRange::Linear { min: 0.02, max: 0.8 },
+                FloatRange::Linear { min: 0.02, max: 30.0 },
             )
             .with_unit(" ms"),
             release: FloatParam::new(
@@ -258,7 +258,7 @@ impl Default for GregFet76Params {
                 0.2,
                 FloatRange::Linear { min: 0.0, max: 1.0 },
             ),
-            oversampling: EnumParam::new("Oversampling", Oversampling::X4),
+            oversampling: EnumParam::new("Oversampling", Oversampling::X2),
             bypass: BoolParam::new("Bypass", false),
             invert_left: BoolParam::new("Invert Left Polarity", false),
             invert_right: BoolParam::new("Invert Right Polarity", false),
@@ -338,7 +338,7 @@ impl Default for GregFet76 {
             bypass_crossfades: [BypassCrossfade::default(); plugin_support::MAX_AUDIO_CHANNELS],
             dry_delays: [LatencyDelay::default(); plugin_support::MAX_AUDIO_CHANNELS],
             sample_rate: 0.0,
-            last_oversampling: Oversampling::X4,
+            last_oversampling: Oversampling::X2,
             last_revision: Revision::RevD,
             last_bypassed: false,
             bypass_ramp_samples: 1,
@@ -385,7 +385,7 @@ impl Plugin for GregFet76 {
     const AUDIO_IO_LAYOUTS: &'static [AudioIOLayout] = &plugin_support::DYNAMICS_IO_LAYOUTS;
 
     const MIDI_INPUT: MidiConfig = MidiConfig::None;
-    const SAMPLE_ACCURATE_AUTOMATION: bool = true;
+    const SAMPLE_ACCURATE_AUTOMATION: bool = false;
 
     type SysExMessage = ();
     type BackgroundTask = ();
@@ -498,26 +498,27 @@ impl Plugin for GregFet76 {
                     VStack::new(cx, move |cx| {
                         HStack::new(cx, move |cx| {
                             // INPUT / OUTPUT grandi (manopole texturate).
-                            TexturedKnob::new(cx, EditorData::params, |p| &p.input, TextureKey::KnobInput, "INPUT")
+                            TexturedKnob::new(cx, EditorData::params, |p| &p.input, TextureKey::KnobInput, "INPUT", -std::f32::consts::PI / 2.0)
                                 .width(Pixels(112.0)).height(Pixels(140.0));
-                            TexturedKnob::new(cx, EditorData::params, |p| &p.output, TextureKey::KnobOutput, "OUTPUT")
+                            TexturedKnob::new(cx, EditorData::params, |p| &p.output, TextureKey::KnobOutput, "OUTPUT", -std::f32::consts::PI / 2.0)
                                 .width(Pixels(112.0)).height(Pixels(140.0));
                             Label::new(cx, "").width(Stretch(1.0));
                             // ATTACK / RELEASE
-                            TexturedKnob::new(cx, EditorData::params, |p| &p.attack, TextureKey::KnobAttack, "ATTACK")
+                            TexturedKnob::new(cx, EditorData::params, |p| &p.attack, TextureKey::KnobAttack, "ATTACK", -std::f32::consts::PI / 2.0)
                                 .width(Pixels(96.0)).height(Pixels(124.0));
-                            TexturedKnob::new(cx, EditorData::params, |p| &p.release, TextureKey::KnobRelease, "RELEASE")
+                            TexturedKnob::new(cx, EditorData::params, |p| &p.release, TextureKey::KnobRelease, "RELEASE", -std::f32::consts::PI / 2.0)
                                 .width(Pixels(96.0)).height(Pixels(124.0));
                             // RATIO banca pulsanti (EnumSwitch cliccabile, stile 1176).
                             EnumSwitch::new(cx, EditorData::params, |p| &p.ratio).width(Pixels(120.0)).height(Pixels(44.0));
-                            // REVISION / ALL-BUTTONS (EnumSwitch cliccabile).
-                            EnumSwitch::new(cx, EditorData::params, |p| &p.revision).width(Pixels(120.0)).height(Pixels(44.0));
+                            // REVISION / ALL-BUTTONS (EnumSwitch cliccabile, larghezza
+                            // sufficiente per "Rev D (LN)" centrato senza toccare i bordi).
+                            EnumSwitch::new(cx, EditorData::params, |p| &p.revision).width(Pixels(160.0)).height(Pixels(44.0));
                             // VU METER texturizzato (peak IN).
                             TexturedVuMeter::new(tel_main.clone(), false)
                                 .build(cx, |_| {})
                                 .width(Pixels(110.0)).height(Pixels(200.0));
-                        }).height(Pixels(260.0)).child_space(Pixels(12.0)).width(Stretch(1.0)).background_color(Color::rgb(30, 27, 26)).child_space(Pixels(8.0));
-                    }).width(Stretch(1.0)).height(Stretch(1.0)).child_space(Pixels(6.0));
+                        }).height(Pixels(260.0)).child_space(Pixels(12.0)).width(Stretch(1.0)).background_color(Color::transparent()).child_space(Pixels(8.0));
+                    }).width(Stretch(1.0)).height(Stretch(1.0)).child_space(Pixels(6.0)).background_color(Color::transparent());
                 }).width(Stretch(1.0)).height(Stretch(1.0));
             },
             move |cx| {
@@ -606,7 +607,10 @@ fn process(
         let (eng_rev, all_buttons) = revision.to_engine_revision();
         let attack_ms = self.params.attack.value() as f64;
         let release_ms = self.params.release.value() as f64;
-        let out_gain = db_to_gain64(self.params.output.value());
+        // Parametri CLAP `Input` (drive/soglia di ingresso) e `Output` (makeup
+        // dell'estadio di uscita) wired al motore FET a ogni blocco di process().
+        let input_db = self.params.input.value() as f64;
+        let output_db = self.params.output.value() as f64;
         let drift_amount = (self.params.analog_drift.value() as f64).clamp(0.0, 1.0);
         let active_ch = self.routing_matrix.channel_count().min(plugin_support::MAX_AUDIO_CHANNELS);
 
@@ -615,6 +619,8 @@ fn process(
             engine.set_all_buttons(all_buttons);
             engine.set_threshold_db(threshold_db);
             engine.set_ratio(ratio);
+            engine.set_input_gain_db(input_db);
+            engine.set_output_gain_db(output_db);
             engine.set_attack_ms(attack_ms);
             engine.set_release_ms(release_ms);
         }
@@ -697,6 +703,7 @@ fn process(
                         phase_input,
                         key,
                         transformer_iron,
+                        true, // apply_output_gain: il parametro CLAP `Output` è applicato dall'engine
                     );
                     let gr_db = self.engines[channel].gain_reduction_db();
                     let auto_makeup_gain = if self.params.auto_makeup.value() { db_to_gain64(gr_db as f32) } else { 1.0 };
@@ -711,7 +718,7 @@ fn process(
                     let oversampler = &mut self.oversamplers[channel];
                     let oversampled = oversampler.process(engine_out, factor, |value| value);
 
-                    let wet = oversampled * drift * out_gain * auto_makeup_gain;
+                    let wet = oversampled * drift * auto_makeup_gain;
                     let processed = finite_f64(self.bypass_crossfades[channel].process(dry, wet));
                     let mixed = dry * (1.0 - mix) + processed * mix;
                     *sample = finite_f64(mixed) as f32;

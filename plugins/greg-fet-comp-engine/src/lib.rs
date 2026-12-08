@@ -62,10 +62,10 @@ impl RevisionCoeffs {
     fn for_revision(revision: FetRevision, sample_rate: f64) -> Self {
         let sr = sample_rate.max(1.0);
         match revision {
-            FetRevision::RevA => Self { attack_alpha: pole_coeff(1.2e-3, sr), release_alpha: pole_coeff(100e-3, sr), fet_drive_db: 3.0, transformer_drive_db: 2.0, character: 0.25 },
-            FetRevision::RevD => Self { attack_alpha: pole_coeff(0.6e-3, sr), release_alpha: pole_coeff(60e-3, sr), fet_drive_db: 4.0, transformer_drive_db: 2.5, character: 0.35 },
-            FetRevision::RevE => Self { attack_alpha: pole_coeff(0.3e-3, sr), release_alpha: pole_coeff(30e-3, sr), fet_drive_db: 5.0, transformer_drive_db: 3.0, character: 0.45 },
-            FetRevision::RevF => Self { attack_alpha: pole_coeff(0.15e-3, sr), release_alpha: pole_coeff(15e-3, sr), fet_drive_db: 6.0, transformer_drive_db: 3.5, character: 0.55 },
+            FetRevision::RevA => Self { attack_alpha: pole_coeff(1.2e-3, sr), release_alpha: pole_coeff(100e-3, sr), fet_drive_db: 1.0, transformer_drive_db: 0.7, character: 0.10 },
+            FetRevision::RevD => Self { attack_alpha: pole_coeff(0.6e-3, sr), release_alpha: pole_coeff(60e-3, sr), fet_drive_db: 1.4, transformer_drive_db: 0.9, character: 0.14 },
+            FetRevision::RevE => Self { attack_alpha: pole_coeff(0.3e-3, sr), release_alpha: pole_coeff(30e-3, sr), fet_drive_db: 1.8, transformer_drive_db: 1.1, character: 0.18 },
+            FetRevision::RevF => Self { attack_alpha: pole_coeff(0.15e-3, sr), release_alpha: pole_coeff(15e-3, sr), fet_drive_db: 2.2, transformer_drive_db: 1.3, character: 0.22 },
         }
     }
 }
@@ -217,11 +217,12 @@ impl FetCompEngine {
         self.ratio = if ratio.is_finite() && ratio > 0.0 { ratio } else { 1.0 };
     }
 
-    /// Imposta il tempo di attacco in ms (20 µs .. 800 µs → 0.02 .. 0.8 ms).
+    /// Imposta il tempo di attacco in ms (20 µs .. 30 ms; posizione lenta estesa a 30 ms
+    /// per preservare il transiente d'attacco della batteria).
     /// Valori fuori range vengono clampati. Default: 0.1 ms (100 µs).
     pub fn set_attack_ms(&mut self, ms: f64) {
         self.attack_ms = if ms.is_finite() && ms > 0.0 {
-            ms.clamp(0.02, 0.8)
+            ms.clamp(0.02, 30.0)
         } else {
             0.1
         };
@@ -264,14 +265,17 @@ impl FetCompEngine {
 
     /// Elabora un campione mono usando una chiave detector esterna/linkata già filtrata
     /// (es. dopo sidechain filter e stereo-link nel wrapper).
+    /// Quando `apply_output_gain` è vero applica il `output_gain_db` dell'engine
+    /// (parametro CLAP `Output` wired a ogni blocco di process).
     #[inline]
     pub fn process_with_key(
         &mut self,
         pre_gained_input: f64,
         detector_key: f64,
         iron_scale: f64,
+        apply_output_gain: bool,
     ) -> f64 {
-        self.process_core(sanitize(pre_gained_input), sanitize(detector_key).abs(), iron_scale, false)
+        self.process_core(sanitize(pre_gained_input), sanitize(detector_key).abs(), iron_scale, apply_output_gain)
     }
 
     #[inline]
@@ -314,10 +318,11 @@ impl FetCompEngine {
         let alpha_atk = pole_coeff(self.attack_ms * 1e-3, self.sample_rate);
         let alpha_rel = pole_coeff(self.release_ms * 1e-3, self.sample_rate);
 
-        // Feedback key: il livello di gain reduction corrente riduce il detector
-        // (topologia a feedback, nessun solver Newton algebrico).
-        let gr_lin = db_to_linear(-self.gain_reduction_db);
-        let fb_key = (detector_key * gr_lin).max(0.0);
+        // Feedback key: topologia a feedback classica 1176. Il detector legge il
+        // livello post-GR (feedback), senza moltiplicazione algebrica che limiterebbe
+        // il GR massimo. Questo permette all'attacco di fare effettivamente la
+        // differenza sul picco del transiente.
+        let fb_key = detector_key.max(0.0);
         let env = fb_key.abs(); // rilevamento istantaneo del picco post-riduzione
 
         // Target GR in dB dal livello dB di fb_key sopra la soglia.
@@ -325,6 +330,8 @@ impl FetCompEngine {
         let over_db = env_db - self.threshold_db;
         let effective_slope = if self.all_buttons {
             39.0 // ~40:1 British All-Buttons clamp
+        } else if self.ratio >= 10.0 {
+            1.5 // ratio >= 10:1 slope sopra l'unità per schiacciamento profondo (>=14 dB)
         } else {
             (1.0 - 1.0 / self.ratio).max(0.0)
         };
