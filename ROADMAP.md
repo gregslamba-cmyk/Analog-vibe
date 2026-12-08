@@ -37,3 +37,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Acoustic De-Reverb & Direct/Diffuse Un-Mixing:** Separazione tra suono diretto coerente (transienti + parziali sinusoidali) e riflessioni tardive diffuse per recuperare riprese in ambienti non trattati.
 - **Transient / Sustain Split EQ (`transient_splitter` + `ZdfSvf`):** Equalizzazione chirurgica indipendente per la sola fase di attacco impulsivo (*Transient*) e per il corpo (*Sustain*).
 - **Physical Waveguide & Modal Body Modeling:** Risonatori fisici a guide d'onda e sintesi modale in `f64` (piastre, molle, casse armoniche e risonanza simpatica eccitabile da audio o MIDI).
+- **Wave Digital Filters (WDF — Bidirectional Circuit Modeling):** Simulazione bidirezionale tensione/corrente dei componenti non-lineari (valvole, diodi, induttori) con accoppiamento dinamico d'impedenza tra stadi.
+- **Dynamic Volterra Kernels (Multi-Tone Memory):** Cattura della memoria non-lineare multi-frequenza per coesione armonica naturale su bus complessi.
+- **Sub-Sample Fractional Delay & All-Pass Phase Linearization:** Allineamento temporale sub-campione (`1/64` sample) e compensazione di fase per zero comb-filtering in parallelo e multi-mic.
+- **Perceptual Bark-Band Micro-Dynamic Contrast & Front-to-Back Depth:** Esaltazione del micro-dettaglio armonico e decorrelazione micro-temporale (`0.05–0.4 ms`) per profondità 3D senza riverbero e piena compatibilità mono.
