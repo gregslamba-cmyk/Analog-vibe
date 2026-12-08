@@ -80,3 +80,8 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Text Overlap & Bounds Linter:** Evidenziazione visiva automatica di etichette tagliate o sovrapposte ai bordi dei widget prima della compilazione.
 - **One-Click Rust Code Export:** Generazione diretta del codice Rust `LayoutCtx` / `TextureStore` pronto per il plugin senza trascrizione manuale.
 - **Live Bridge with `clap-signal-host`:** Verifica automatica che ogni widget abbinato nel builder modifichi realmente il segnale audio (`Test All Controls`), anteprima live della curva White Noise / Armoniche `H2..H7` mentre si ruotano le manopole e generazione congiunta di screenshot GUI + report tecnico.
+
+## Analizzatore Hardware Reale & Loopback I/O (`clap-signal-host --hardware-loopback`)
+- **Physical Audio Interface Loopback (PipeWire / JACK / ALSA):** Emissione dei segnali di prova (White/Pink Noise, Drum Burst, Sweep, Multi-Tone) verso uscite analogiche reali della scheda audio e registrazione simultanea degli ingressi con calibrazione automatica della latenza round-trip.
+- **Hardware vs Plugin Side-by-Side Comparison (`--compare-hw`):** Sovrapposizione diretta nei report SVG di curva di risposta, armoniche `H2..H7`, inviluppo transiente e profilo psicoacustico di Bark tra un'unità hardware reale e il corrispondente plugin CLAP.
+- **Hardware Signature Capture (`--capture-profile`):** Esportazione della risposta fisica misurata in un profilo JSON di riferimento per validazioni offline ripetibili.
