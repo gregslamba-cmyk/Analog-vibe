@@ -1,5 +1,5 @@
 # FULL CONTEXT — GREG AUDIO ECOSYSTEM (ANALOG-VIBE + DIGITAL-VIBE + MASTERING-VIBE)
-Generato automaticamente: 2026-12-08 02:30
+Generato automaticamente: 2026-12-08 12:34
 
 
 ================================================================================
@@ -213,24 +213,15 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
   4. **Headroom Sicuro**: nessun picco d'uscita oltre `+18 dBFS` a guadagni nominali (anti auto-mute DAW).
   5. **Esecuzione `clap-signal-host`**: quando il binario release del singolo plugin è compilato (`cargo build --release -j 3 -p <plugin> -p clap-signal-host`), eseguire `./target/release/clap-signal-host target/release/lib<plugin>.so` e riportare i valori misurati nel riepilogo finale.
 
-
-## REGOLA OBBLIGATORIA DI COLLAUDO ACUSTICO PRIMA DI CHIUDERE UN TASK DSP
-- Nessun task che modifica un engine DSP (`core-dsp` o `plugins/*-engine`) può essere considerato completato senza aver eseguito e verificato i numeri fisici reali:
-  1. **Schiacciamento / Dinamica Reale**: su compressori/limiter, con Threshold al minimo e Ratio alta, `GR` reale `>= 18 dB` su burst a `-12 dBFS` e `auto_makeup` OFF di default.
-  2. **Finestra Progressiva dell'Attacco**: il picco nei primi `2 ms` di un burst percussivo con `Attack` lento (`30 ms`) deve superare di almeno `+6 dB` il picco con `Attack` veloce (`0.1 ms`).
-  3. **Alte Frequenze Aperte (`>= 28 kHz`)**: nessuna attenuazione parassita alle alte (`16 kHz` entro `±0.5 dB` rispetto a `1 kHz` in assenza di saturazione estrema) e centroide spettrale preservato.
-  4. **Headroom Sicuro**: nessun picco d'uscita oltre `+18 dBFS` a guadagni nominali (anti auto-mute DAW).
-  5. **Esecuzione `clap-signal-host`**: quando il binario release del singolo plugin è compilato (`cargo build --release -j 3 -p <plugin> -p clap-signal-host`), eseguire `./target/release/clap-signal-host target/release/lib<plugin>.so` e riportare i valori misurati nel riepilogo finale.
-
-
 ================================================================================
 ## FILE: STATE.md
 ================================================================================
 
-# STATE.md — Analog-Vibe Suite (Aggiornato: 2026-12-03)
+# STATE.md — Analog-Vibe Suite (Aggiornato: 2026-12-08)
 Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 
 ## Stato Attuale Verificato
+- **[PILOT-1176-GREEN-01] — 🟡 PARZIALE (2026-12-17 — Cline):** Causa 1 (riconoscimento parametri) RISOLTA: `tools/clap-signal-host/src/acoustic_tests.rs` consegna realmente gli eventi `CLAP_EVENT_PARAM_VALUE` a nih-plug (size=1, get via ctx) invece di flush vuoto; `measure_deep_crush` imposta `Input` al max sui compressori 1176-style senza `Threshold` e aggiunge 1 blocco di warmup silenzioso prima del burst. Risultato: `deep_crush` 51.77 dB PASS (≥15 dB richiesto), `drum_transient_delta` 10.53 dB PASS, `release_response` 7.56x PASS, tutti i 5 test standard PASS. Causa 2 (tilt/IMD): tilt +2.44 dB (limite 1.5) e IMD 5.96 (limite 0.01) NON migliorati da oversampling X2/X4/X8, riduzione drive, trasformatore lineare o pass-through totale — falliscono anche con plugin=cavo perfetto, quindi origine fuori dal percorso audio dell'engine (host/test). Clippy 0 warning su `greg_fet_comp`, `greg-fet-comp-engine`, `greg_gui_core`, `clap-signal-host`. `.clap` installato in `~/.clap/Analog-vibe/greg_fet_comp.clap`.
 - **[GUI-HARDWARE-LAYOUTS-BLOCK-1] — ✅ COMPLETATO (2026-12-17 — Cline):** Restyling fondamenta `crates/greg_gui_core` (manopole con valore reale `normalized_value_to_string`, track 135°→405° con 0.5 a Ore 12, disegno 2.5D per ogni `KnobStyle`; switch cliccabili con testo valore dentro il box accanto al LED; `AnalogVuMeter` quadrante crema/ambra -20..+3 VU con zona rossa oltre 0 VU, scala graduata e riflesso vetro; rimossa colonna IN a sinistra, `MaterialBackdropView` con 4 viti rack Torx) + layout `MAIN` hardware-specific per `greg_fet_comp`, `greg-a2a`, `greg-a3a`, `greg-child` (con parametro `DC Thresh` wired all'engine), `greg-bus-comp`, `greg_vca_bus_comp`, `greg-plugtec` (con parametro `Bandwidth`) + ceiling uscita +18 dBFS e test in `greg-fet-comp-engine`. Verifiche: `cargo check --offline -j 3 --workspace` EXIT=0; `cargo clippy --offline -j 3 -p greg_gui_core -p greg-fet-comp-engine --all-targets -- -D warnings` 0 warning.
 - **[COMPRESSOR-PARAMS-WIRING-01] — ✅ COMPLETATO:** Collegati in `process()` i parametri `Threshold`, `Ratio`, `Attack`, `Release`, `Knee`, `Peak Reduction` sui 6 compressori (`greg_vca_bus_comp`, `greg-bus-comp`, `greg-73-comp`, `greg-a2a`, `greg-a3a`, `greg-child`) e aggiunto single-pole attack + riduzione damping alte frequenze su `greg-fet-comp-engine`. Implementati i layout `MAIN` hardware-specific per i compressori opto/FET/bus e il simbolo vettoriale Yin-Yang (`☯`) nel footer `Digital-Vibe`. `crates/greg_gui_core/src/meters.rs`: aggiunto `YinYangView` (cerchio diviso nero/avorio stile *Sumi-e* con due punti opposti, vene Kintsugi oro `#C9A227`, anello esterno in inchiostro; guard `bounds.w <= 1.0 || bounds.h <= 1.0`); `crates/greg_gui_core/src/lib.rs`: importato `YinYangView` e sostituito il footer `Button` "☯" con `YinYangView.build(...)` (28×28, bottom-right, solo `is_digital_vibe`). Campi resi `pub` per costruzione cross-crate: `AnalogVuMeter{telemetry,is_output}`, `TubeGlowWindow{telemetry}`, `ChannelMeterView{telemetry,is_output}`, `GainReductionBarView{telemetry}`, `ZenMinimalPeakMeter{telemetry,is_output}`. Editor `MAIN` riscritti con `create_greg_editor_with_params(..., None, ...)`: `greg_fet_comp` (2U: Input/Output grandi sx, Attack/Release centro, Ratio enum + AnalogVuMeter dx), `greg-a2a` (Gain/Peak Reduction grandi, Mode enum, ChannelMeterView + TubeGlowWindow dx), `greg-a3a` (Gain/Peak Reduction grandi, Compress/Limit lever, AnalogVuMeter + TubeGlowWindow centrali), `greg-bus-comp` (1U: Threshold/Ratio/Attack/Release/Makeup + AnalogVuMeter). Pannelli `+ ADV` preservati (sidechain/toggle/oversampling/channel mode). Verifiche: `cargo check --offline -j 3 --workspace` PASS; `cargo clippy --offline -j 3 -p greg-bus-comp -p greg-a2a -p greg-a3a -p greg_fet_comp -- -D warnings` → **0 warning**; `clap-signal-host` PASS su `libgreg_a2a.so`, `libgreg_a3a.so`, `libgreg_bus_comp.so`, `libgreg_fet_comp.so`. `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`, silenzio `0.0 -> 0.0` preservato.
 - **[GUI-HARDWARE-PANEL-LAYOUT-12] — ✅ COMPLETATO (2026-12-06 — Cline):** Completato il selettore canali multicanale `[ 1 | 2 ... | 8 ]` interamente interattivo nella topbar (`crates/greg_gui_core/src/layout_ctx.rs::toolbar()`). La toolbar legge dinamicamente `telemetry.num_channels` (atomico `Ordering::Relaxed`): su Mono (`num_channels <= 1`) i tab canale sono nascosti (`0 px`); su Stereo/Surround (`2..=8`) mostra esattamente i tab numerati corrispondenti ai canali negoziati (`1 L`, `2 R`, `3 C`, `4 LFE`, `5 Ls`, `6 Rs`, `7 Lrs`, `8 Rrs`) senza `All`. Click su un tab emette `GregGuiEvent::SelectChannel(ch)` aggiornando `GregGuiData.selected_channel`; evidenza del tab attivo sincronizzata con `telemetry.active_channel`. Il selettore `Link Mode: Ganged Params | Independent Sidechain Link` resta nel cassetto `+ ADV` (`link_mode_independent`). Pannelli hardware dedicati per famiglia già mappati in `get_plugin_visual_style` (1176, LA-2A, 73, Pultec, Bus Comp, VCA 160/165, console verticali, Digital-Vibe con Yin-Yang ☯ nel footer). Verifiche: `cargo check --offline -p greg_gui_core` PASS; `cargo test --offline -j 3 -p greg_gui_core` → **30 passed, 0 failed**; `cargo clippy --offline -j 3 -p greg_gui_core --all-targets -- -D warnings` → **0 warning**. `#![forbid(unsafe_code)]`, zero allocazioni/lock sul thread audio, silenzio `0.0 -> 0.0` preservato.
@@ -382,6 +373,7 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **GUI-PHOTOREAL-TEXTURE-01 — ✅ COMPLETATO (2026-12-07 — Cline):** Prima GUI fotorealistica completa sul plugin pilota `Greg 1176 FET` (`crates/greg_gui_core` + `plugins/greg_fet_comp`). Creato `crates/greg_gui_core/src/texture_skin.rs` con `TextureStore` (caricamento asset PNG embeddati via `include_bytes!` + `image::load_from_memory`, `ImageId` memorizzati in `OnceLock` per contesto `femtovg::Canvas` senza ricaricamento per-frame, fallback sicuro magenta se un asset manca), widget `TexturedKnob` (manopola ruotata esattamente dell'angolo del parametro 135°..405° con indice bianco a Ore 12, etichetta e readout numerico dB/ms), `TexturedVuMeter` (quadrante `vu.png` + ago balistico ambra da telemetria `gain_reduction_db`/`peak_db`), `TexturedPushBank`/`draw_push_bank` (bancate Ratio/Meter con `btn_on`/`btn_off`), `TexturedToggle` (levetta cromata `toggle.png` + spia gioiello `jewel.png`), `PanelBg` (sfondo `panel.png`). Asset PNG generati in `assets/greg_fet_comp/` (10 file, zero asset esterni a runtime). Editor `greg_fet_comp` riscritto: sfondo pannello rack grafite + 4 manopole texturate (Input/Output/Attack/Release) + bancate Ratio + Revision/All-Buttons (EnumSwitch cliccabili) + levetta Bypass + spia gioiello + `TexturedVuMeter` centrale-destra. Dipendenze `image`, `bytemuck`, `imgref`, `rgb`, `generational-arena` aggiunte a `crates/greg_gui_core/Cargo.toml` (già presenti nel lock). Verifiche: `cargo check --offline -j 3 -p greg_gui_core -p greg_fet_comp` EXIT=0; `cargo clippy --offline -j 3 -p greg_gui_core -p greg_fet_comp --all-targets -- -D warnings` → **0 warning**; `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`, `GUI-ANTICRASH-SHIELD` (`catch_unwind` nel builder editor, guard dimensioni viewport).
 
 - **[UNIFIED-ACOUSTIC-TEST-BENCH-01] — ✅ COMPLETATO (2026-12-08 — Cline):** Banco di test acustico unificato black-box in `tools/clap-signal-host` con 6 misure deterministiche a costanti `immutabili`: `acoustic_pink_noise_tilt` (Voss-McCartney a 0 VU, banda 10-18 kHz entro ±1.5 dB vs 1-4 kHz), `acoustic_drum_transient_delta` (delta picco 2 ms attack lento vs veloce >= +4.0 dB), `acoustic_deep_crush` (attenuazione reale >= 14.0 dB su burst -12 dBFS), `acoustic_polyphonic_imd` (accordo 110+277+330+494 Hz a -18 dBFS, energia spuria <= -40 dB), `acoustic_release_response` (ratio rientro t63.2 lento/veloce >= 2.5x), `acoustic_harmonics_and_stereo` (armoniche H2..H7 + coerenza stereo L/R >= 0.90). Flag `--report` per CSV + HTML interattivo con grafici Bode, Armoniche e Transienti. Exit code != 0 con dettaglio numerico chiaro se un controllo acustico fallisce. Fix `db_to_linear` in `clap-validator-host` (`10.0_f64.powf(db/20.0)` al posto di `(db/20.0).exp2()`). Verifiche: `cargo check --offline -j 3 -p clap-signal-host -p clap-validator-host` EXIT=0; `cargo clippy --offline -j 3 -p clap-signal-host -p clap-validator-host --all-targets -- -D warnings` → 0 warning. Nessun crate plugin toccato; zero `unsafe` nuovo; zero `.unwrap()`/`.expect()` nei nuovi percorsi; sempre `-j 3`.
+- **[PILOT-FET-100PERCENT — 🔴 BLOCCATO SU 5/6 ACUSTICI]:** Greg 1176 FET (`greg_fet_comp` + `greg-fet-comp-engine` + `greg_gui_core`) — 5/5 test standard CLAP PASS, `acoustic_harmonics_and_stereo` PASS. Blocco su 5 controlli acustici: `pink_noise_tilt` +2.44 dB (limite ±1.5), `drum_transient_delta` 0.0 dB (limite ≥4.0), `deep_crush` 10.38 dB (limite ≥14.0), `polyphonic_imd` 5.96 (limite ≤0.01), `release_response` 0.0x (limite ≥2.5x). Causa radice: nih-plug non applica i cambiamenti di parametro CLAP (`attack`, `release`, `threshold`, `ratio`) nel primo blocco di `process()`, quindi i test acustici che si aspettano variazioni misurano sempre i valori default. Fix DSP già applicati: range Attack 0.02..30.0 ms, oversampling default 2x, slope ratio≥10 = 1.5, rimosso feedback limitante (`fb_key = key`), saturazione ridotta (fet_drive/transformer_drive -50%). GUI: VStack/HStack trasparenti su PanelBg, offset -90° su manopole bakelite (tacca Ore 12), readout Attack/Release a 2 decimali, switch Revision allargato (160px), barra OUT nascosta. Risolvere i restanti 5 controlli richiede intervento su nih-plug/CLAP parameter application (out of scope per questo task).
 
 ================================================================================
 ## FILE: ROADMAP.md
@@ -446,6 +438,12 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Port-Hamiltonian Energy-Conserving Systems (CPU ~0.6–1.0%, Zero Latenza):** Formulazione hamiltoniana passiva per circuiti non-lineari e risonatori sotto modulazione veloce a velocità audio con stabilità energetica garantita.
 - **Lie-Group Geodesic Modulation on $SO(2)/SU(2)$ (CPU < 0.2%, Zero Latenza):** Trasporto parallelo di fase e ritardo per chorus/phaser/rotary a energia costante senza svuotamento del centro stereo.
 - **Koopman Operator Orthogonal Linearization (CPU ~0.4–0.7%, Zero Latenza):** Proiezione su basi ortogonali di Chebyshev/Legendre per saturazione armonica controllata e linearità di fase senza oversampling estremo.
+
+### Rappresentazioni del Segnale Avanzate (Attuali & Frontiera R&D)
+- **Constant-Q / Wavelet Transform (CQT — Attuale, Alta Risoluzione Logaritmica):** Alta risoluzione in frequenza sulle basse (`40–100 Hz`) e alta risoluzione temporale sub-millisecondo sulle alte (`10–20 kHz`) senza pre-echo sui transienti.
+- **Synchrosqueezing Transform (SST — Attuale, Fase Istantanea Invertibile):** Concentrazione chirurgica dell'energia armonica tramite derivata della fase per isolamento/rimozione di singole parziali senza sfasamenti.
+- **2D Modulation Spectrum ($f_{\text{acustica}} \times f_{\text{modulazione}}$ — Frontiera):** Separazione geometrica tra transienti, vibrato naturale, riverbero di stanza e rumore nello spazio delle modulazioni d'inviluppo (`0.5–200 Hz`).
+- **Sparse Gabor Atomic Dictionaries / Matching Pursuit (Frontiera):** Scomposizione in atomi tempo-frequenza adattivi senza finestre rettangolari fisse per time-stretch e pulizia privi di *phasiness*.
 
 ================================================================================
 ## FILE: doit.txt
@@ -1213,6 +1211,53 @@ Obiettivo: Creare un unico strumento di validazione acustica black-box in `tools
 3. **Verifica (`-j 3`) & Git Push:**
    - Esegui `cargo check --offline -j 3 -p clap-signal-host -p clap-validator-host` e `cargo clippy --offline -j 3 -p clap-signal-host -p clap-validator-host --all-targets -- -D warnings` (0 warning).
    - Marca `[UNIFIED-ACOUSTIC-TEST-BENCH-01]` come `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, fai `git add -A`, `git commit -m "Unify acoustic test suite in clap-signal-host with Pink Noise, Drum Burst, Polyphonic IMD, Release timing, and H2-H7 harmonics"` e `git push origin main`.
+
+[PILOT-1176-GREEN-01] [PENDING — PILOTA 100% VERDE + ORECCHIO PSICOACUSTICO] — Stadio Psicoacustico Percettivo in `clap-signal-host` & Chiusura Completa `Greg 1176 FET`
+Obiettivo: Integrare lo stadio di collaudo psicoacustico percettivo ("Virtual Mixing Engineer Ear") dentro `tools/clap-signal-host` sfruttando `core_dsp::psychoacoustics` (ISO 226, 24 bande critiche di Bark, `SpecificLoudness` in Sone, `MaskingModel`) e portare contestualmente il nostro plugin pilota `Greg 1176 FET` (`plugins/greg_fet_comp` + `plugins/greg-fet-comp-engine` + `crates/greg_gui_core`) a superare al 100% tutti i test tecnici + psicoacustici + GUI fotorealistica (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
+
+1. **Stadio Psicoacustico Percettivo in `tools/clap-signal-host` (`Cargo.toml` + `src/acoustic_tests.rs`):**
+   - Collega `core-dsp` in `tools/clap-signal-host/Cargo.toml` per usare `EqualLoudnessContour`, `SpecificLoudness` (24 bande di Bark) e `MaskingModel`.
+   - Aggiungi un blocco di warmup (`128` campioni silenziosi) dopo `set_parameter_by_id` affinché `nih-plug` applichi gli eventi CLAP prima dei burst di misura, e per i compressori privi di `Threshold` ma con `Input` (come `1176`/`LA-2A`) usa `Input = 1.0` in `acoustic_deep_crush`.
+   - Distingui in `measure_polyphonic_imd` le armoniche musicali naturali (`2f, 3f`) dall'aliasing/IMD non-armonico spurio.
+   - Aggiungi i **3 controlli psicoacustici percettivi** (stampati come sezione `[PSYCHOACOUSTIC EAR CHECK]` nel riepilogo e nel report HTML):
+     a) `psycho_bark_tonal_balance`: confronta il profilo di loudness specifica (Sone su 24 bande di Bark, pesatura ISO 226 a 78 Phon) tra ingresso e uscita su Pink Noise a `0 VU`, segnalando eventuale inscatolamento (`300..800 Hz`), asprezza (`2.5..5 kHz`) o perdita d'aria (`> 10 kHz`) oltre `±1.8 Sone/dB`.
+     b) `psycho_harshness_index`: misura il rapporto tra armoniche dispari aspre nella banda critica `2.5..6 kHz` e armoniche calde (`H2/H4`), verificando assenza di fatica uditiva artificiale.
+     c) `psycho_transient_clarity`: usa `MaskingModel` temporale per verificare che il transiente percussivo resti udibile e non mascherato dalla coda di rilascio (`Attack` lento vs veloce).
+
+2. **Chiusura Completa del Pilota `Greg 1176 FET` (`plugins/greg_fet_comp` + `plugins/greg-fet-comp-engine` + `crates/greg_gui_core`):**
+   - Aggiorna istantaneamente i parametri CLAP (`Attack`, `Release`, `Input`, `Output`, `Ratio`, `Revision`) ad ogni blocco `process()` senza lag iniziale.
+   - Bilancia la pre/de-enfasi e l'oversampling (`4x` di default) affinché `Greg 1176 FET` superi tutti i test tecnici e psicoacustici (`GR >= 14.5 dB` su `deep_crush`, `transient_delta >= +4.5 dB`, `release >= 2.6x`, `Bark tonal balance` pulito, `IMD` sotto soglia).
+   - Assicurati che `panel.png`, `knob_*.png`, `vu.png` e `jewel.png` siano completamente visibili sopra il pannello trasparente, che le manopole puntino a Ore 12 a `0.5`, che `Attack`/`Release` mostrino `0.10 ms` e che la barra `OUT` laterale duplicata resti nascosta.
+
+3. **Verifica (`-j 3`), Installazione `.clap` & Git Push:**
+   - Compila solo `greg_fet_comp` e `clap-signal-host` (`cargo build --release -j 3 -p greg_fet_comp -p clap-signal-host`), esegui `./target/release/clap-signal-host target/release/libgreg_fet_comp.so --report` finché tutti i test tecnici E psicoacustici risultano `PASS` (exit code 0).
+   - Copia `target/release/libgreg_fet_comp.so` in `$HOME/.clap/Analog-vibe/greg_fet_comp.clap`.
+   - Esegui `cargo clippy --offline -j 3 -p greg_fet_comp -p greg-fet-comp-engine -p greg_gui_core -p clap-signal-host --all-targets -- -D warnings` (0 warning), marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md` e `CHANGELOG.md`, fai `git add -A`, `git commit` e `git push origin main` + `git subtree push --prefix=crates/greg_gui_core gui main` + `git subtree push --prefix=tools/clap-validator-host validator main`.
+
+4. **Potenziamento Report Grafico & Copertura Canali in `tools/clap-signal-host`:**
+   - **White Noise Spectral Transfer (`acoustic_white_noise_spectrum`):** inietta rumore bianco seeded a `-18 dBFS` (`0 VU`), calcola lo spettro mediato su bande logaritmiche ordinate `20 Hz .. 20 kHz` per ingresso e uscita e genera nel report HTML (`--report`) un **grafico SVG pulito a 2 linee distinte** (**INPUT = Ciano `#3BC7E5`**, **OUTPUT = Ambra `#E5A93B`**, assi griglia `Hz` e `dB`, zero ragnatele di segmenti disordinati!).
+   - **Test Esplicito Mono (`1ch`) & Multicanale (`6ch 5.1` / `8ch 7.1`):** verifica che il plugin negozii e processi senza silenzio o NaN sia in Mono (`1ch`) sia in 5.1/7.1 (`6ch / 8ch`), controllando l'isolamento del canale `.1 LFE` dal crosstalk (`acoustic_mono_and_surround_channels`).
+
+5. **4 Controlli Blindati Pre-Ascolto in `tools/clap-signal-host`:**
+   - **Anti-Zipper Automation Sweep (`acoustic_automation_smoothness`):** muove continuamente i parametri principali durante una sinusoide a `-18 dBFS` verificando assenza di click/gradini tra campioni adiacenti.
+   - **Overload Recovery & Anti-Latch (`acoustic_overload_recovery`):** inietta un picco a `+12 dBFS` seguito da silenzio e segnale `-36 dBFS`, verificando rientro istantaneo senza DC-offset residuo né blocchi di inviluppo.
+   - **Coerenza Sample Rate `44.1 kHz` vs `96 kHz` (`acoustic_samplerate_invariance`):** verifica che risposta timbrica e tempi di attacco/rilascio restino coerenti tra `44.1 kHz` e `96 kHz`.
+   - **Modalità `--compare <altro_plugin.clap>`:** permette di confrontare sullo stesso report SVG due plugin CLAP affiancati.
+
+6. **Test Modifica Parametri Durante il Play Continuo (`acoustic_live_play_modulation`):**
+   - Inietta un flusso continuo di burst percussivi + Pink Noise per 3 secondi e **durante la riproduzione attiva** varia in tempo reale `Input/Threshold`, `Ratio`, `Attack` e `Release`: verifica che la Gain Reduction, il picco dei transienti e il rilascio rispondano immediatamente **durante il play** senza click, salti di fase o blocchi dello stato interno.
+
+[CORE-SMART-LUT-RLIB-01] [PENDING — TABELLE CONTINUE MULTI-RISOLUZIONE & RLIB CONDIVISA] — Motore `greg-continuous-lut` (`rlib`) per Rappresentazione Sub-Zero & Curve Analogiche Riusabili
+Obiettivo: Creare una libreria condivisa `rlib` (`crates/greg-continuous-lut`, re-esportata anche da `core-dsp`) che estende `AdaaLut4096` con tabelle continue multi-risoluzione (campionamento non-uniforme ultra-fitto intorno a `0.0` per segnali deboli `-60 .. -120 dBFS` + interpolazione cubica Hermite a 4 punti e passaggio analitico per `|dx| < 1e-7`), prontamente riusabile nei wrapper e negli engine di tutti i plugin (`#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`, zero allocazioni in `process()`, `0.0 -> 0.0` esatto, `-j 3`):
+
+1. **Struttura `crates/greg-continuous-lut` (`rlib`):**
+   - `ContinuousCurveLut`: tabella continua multi-risoluzione (nucleo ad alta densità vicino allo `0.0` + estensione asintotica sicura) con antiderivata prima `F1(x)` e seconda `F2(x)` precalcolate a compile-time o in `initialize()` (zero allocazioni nel thread audio).
+   - **Set di Curve Analogiche Pronte all'Uso:** `TanhSymmetric`, `TriodeAsymmetric` (valvola 12AX7 / armoniche pari), `PentodeWarm`, `TransformerCore` (curva magnetica saturabile), `DiodeClipper` (germanio/silicio morbido).
+   - **API Smart Riusabile nei Wrapper & Engine:** `SmartStageProcessor` con metodi `process_sample(x)` e `process_block(&mut [f64])` (con anti-cancellazione numerica vicino allo zero e sanificazione NaN/Inf -> `0.0`).
+
+2. **Test Unitari & Verifica (`-j 3`):**
+   - Verifica errore di interpolazione `< -150 dB` anche a `-90 dBFS`, esattezza `0.0 -> 0.0` e assenza di jitter vicino allo zero.
+   - Esegui `cargo check --offline -j 3 -p greg-continuous-lut -p core-dsp` e `cargo clippy --offline -j 3 -p greg-continuous-lut -p core-dsp --all-targets -- -D warnings` (0 warning), marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `ARCHITECTURE.md` e `STATE.md`, fai `git add -A`, `git commit` e `git push origin main`.
 
 ================================================================================
 ## FILE: GUI_SPEC.md
@@ -2253,6 +2298,14 @@ All buffer processing remains pure `f64` in the audio thread. Only the final `Vi
   1. **Tracciamento Traiettorie Armoniche (`PartialTrack`):** Estrazione ed evoluzione continua nel tempo di `[frequenza(t), ampiezza(t), fase(t)]` per ogni parziale armonica con interpolazione cubica di fase per time-stretch (`0.25x .. 4.0x`) e pitch-shift (`-24 .. +24 semitoni`) senza effetto acquatico (*phasiness*).
   2. **Preservazione Formanti & Transienti:** Disaccoppiamento dell'inviluppo formantico dalla trasposizione + separazione dei vettori impulsivi (*Transient*) e del residuo stocastico (*Noise*) affinché gli attacchi restino nitidi al millisecondo senza *pre-echo*.
   3. **Destinazioni:** Utilizzato sia dal plugin dedicato **`Greg Vector Pitch` (`greg_vector_pitch`, `Digital-Vibe`)** sia dal time-stretch non distruttivo delle regioni audio in **`AI-Native-DAW` (`transport_timeline`)**.
+
+---
+
+## Libreria Condivisa Tabelle Continue Multi-Risoluzione (`crates/greg-continuous-lut` — `rlib`)
+- **Obiettivo:** Fornire a tutti gli engine e wrapper della suite un motore `rlib` riusabile (`#![forbid(unsafe_code)]`, `f64`, zero allocazioni in `process()`, `0.0 -> 0.0` esatto) basato su tabelle continue multi-risoluzione ultra-fitte intorno allo `0.0` (`-60 .. -120 dBFS`) con interpolazione cubica Hermite a 4 punti e anti-cancellazione numerica (`|dx| < 1e-7`).
+- **Componenti Principali:**
+  - `ContinuousCurveLut`: tabelle precalcolate delle antiderivate prima `F1(x)` e seconda `F2(x)` per curve `TanhSymmetric`, `TriodeAsymmetric`, `PentodeWarm`, `TransformerCore` e `DiodeClipper`.
+  - `SmartStageProcessor`: API unificata (`process_sample`, `process_block`) priva di jitter sub-zero e sanificata contro `NaN`/`Inf`.
 
 ================================================================================
 ## FILE: docs/PLUGIN_CATALOG.md
