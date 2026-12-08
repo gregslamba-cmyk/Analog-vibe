@@ -57,3 +57,9 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Port-Hamiltonian Energy-Conserving Systems (CPU ~0.6–1.0%, Zero Latenza):** Formulazione hamiltoniana passiva per circuiti non-lineari e risonatori sotto modulazione veloce a velocità audio con stabilità energetica garantita.
 - **Lie-Group Geodesic Modulation on $SO(2)/SU(2)$ (CPU < 0.2%, Zero Latenza):** Trasporto parallelo di fase e ritardo per chorus/phaser/rotary a energia costante senza svuotamento del centro stereo.
 - **Koopman Operator Orthogonal Linearization (CPU ~0.4–0.7%, Zero Latenza):** Proiezione su basi ortogonali di Chebyshev/Legendre per saturazione armonica controllata e linearità di fase senza oversampling estremo.
+
+### Rappresentazioni del Segnale Avanzate (Attuali & Frontiera R&D)
+- **Constant-Q / Wavelet Transform (CQT — Attuale, Alta Risoluzione Logaritmica):** Alta risoluzione in frequenza sulle basse (`40–100 Hz`) e alta risoluzione temporale sub-millisecondo sulle alte (`10–20 kHz`) senza pre-echo sui transienti.
+- **Synchrosqueezing Transform (SST — Attuale, Fase Istantanea Invertibile):** Concentrazione chirurgica dell'energia armonica tramite derivata della fase per isolamento/rimozione di singole parziali senza sfasamenti.
+- **2D Modulation Spectrum ($f_{\text{acustica}} \times f_{\text{modulazione}}$ — Frontiera):** Separazione geometrica tra transienti, vibrato naturale, riverbero di stanza e rumore nello spazio delle modulazioni d'inviluppo (`0.5–200 Hz`).
+- **Sparse Gabor Atomic Dictionaries / Matching Pursuit (Frontiera):** Scomposizione in atomi tempo-frequenza adattivi senza finestre rettangolari fisse per time-stretch e pulizia privi di *phasiness*.
