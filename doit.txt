@@ -898,3 +898,19 @@ Obiettivo: Implementare la separazione fisica a **doppia black-box** dentro `cra
    - Compila `cargo build --release -j 3 -p greg_fet_comp -p clap-signal-host`, esegui `./target/release/clap-signal-host target/release/libgreg_fet_comp.so --report` (**100% PASS, exit code 0**).
    - Copia `target/release/libgreg_fet_comp.so` in `$HOME/.clap/Analog-vibe/greg_fet_comp.clap` e aggiorna `~/.local/bin/greg-signal-gate` (`chmod 555`).
    - Esegui `cargo clippy --offline -j 3 -p greg-ui-layout -p greg_gui_core -p greg_fet_comp -p greg-fet-comp-engine -p clap-signal-host --all-targets -- -D warnings` (0 warning), marca `[GUI-INTERTEAM-GATE-01]` come `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, `ARCHITECTURE.md` e `CHANGELOG.md`, fai `git add -A`, `git commit -m "Implement dual black-box GuiBuilderTeam <-> GuiApproverTeam gate, 0VU unity gain check, and full-panel 1176 FET GUI"` e `git push origin main` + `git subtree push --prefix=crates/greg_gui_core gui main`.
+
+[SUITE-TEST-HARDENING-02] [PENDING — PROFILO RIVERBERI/MODULAZIONI + ERGONOMIA & HIDPI GUI] — Adattamento `clap-signal-host` a Riverberi/Delay/Modulazioni & Controllo Flusso/Spaziatura/HiDPI in `greg-ui-layout`
+Obiettivo: Completare al 100% la copertura di `tools/clap-signal-host` su tutte le categorie DSP (inclusi riverberi, delay e modulazioni) e potenziare `crates/greg-ui-layout` con il controllo di flusso ergonomico, spaziatura tra ghiera manopole e scala HiDPI (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
+
+1. **Profilo Adattivo per Categoria in `tools/clap-signal-host` (`src/acoustic_tests.rs`):**
+   - Rileva automaticamente la categoria dai parametri/descrittori CLAP (`Compressor/Limiter`, `Equalizer/Filter`, `Saturator/Tape/Console`, `Reverb/Delay`, `Modulation/Chorus`, `Utility/Meter`):
+     * **Riverberi & Delay:** misura il tempo di decadimento `RT60` reale (`Decay`), la decorrelazione stereo spaziale e l'assenza di risonanze metalliche (*ringing*), senza bocciare il normale decadimento della coda.
+     * **Modulazioni (`Chorus`, `Ensemble`, `Wow/Flutter`):** verifica continuità fluida della modulazione di fase/ritardo senza click o gradini.
+
+2. **Potenziamento Ergonomia & HiDPI nel Tool GUI (`crates/greg-ui-layout`):**
+   - **`SignalFlowOrderAudit`:** verifica che i controlli principali seguano il flusso naturale da sinistra a destra (`Input/Pre -> Processing/Timing/EQ -> Output -> Metering`).
+   - **`KnobClearanceAudit`:** impone almeno `14 px` di spazio libero tra i bordi esterni di due manopole adiacenti (zero ghiera appiccicate).
+   - **`HiDpiScaleAudit`:** verifica la tenuta geometrica del `LayoutBlueprint` ai fattori di scala `1.0x`, `1.25x` e `1.5x` senza tagli né collisioni.
+
+3. **Verifica (`-j 3`) & Git Push:**
+   - Esegui `cargo test --offline -j 3 -p greg-ui-layout -p clap-signal-host` e `cargo build --release -j 3 -p clap-signal-host`, aggiorna `~/.local/bin/greg-signal-gate` (`chmod 555`), verifica `cargo clippy` (0 warning), marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md` e `ARCHITECTURE.md`, fai `git commit` e `git push origin main`.
