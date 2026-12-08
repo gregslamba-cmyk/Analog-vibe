@@ -979,3 +979,11 @@ All buffer processing remains pure `f64` in the audio thread. Only the final `Vi
   1. **Tracciamento Traiettorie Armoniche (`PartialTrack`):** Estrazione ed evoluzione continua nel tempo di `[frequenza(t), ampiezza(t), fase(t)]` per ogni parziale armonica con interpolazione cubica di fase per time-stretch (`0.25x .. 4.0x`) e pitch-shift (`-24 .. +24 semitoni`) senza effetto acquatico (*phasiness*).
   2. **Preservazione Formanti & Transienti:** Disaccoppiamento dell'inviluppo formantico dalla trasposizione + separazione dei vettori impulsivi (*Transient*) e del residuo stocastico (*Noise*) affinché gli attacchi restino nitidi al millisecondo senza *pre-echo*.
   3. **Destinazioni:** Utilizzato sia dal plugin dedicato **`Greg Vector Pitch` (`greg_vector_pitch`, `Digital-Vibe`)** sia dal time-stretch non distruttivo delle regioni audio in **`AI-Native-DAW` (`transport_timeline`)**.
+
+---
+
+## Libreria Condivisa Tabelle Continue Multi-Risoluzione (`crates/greg-continuous-lut` — `rlib`)
+- **Obiettivo:** Fornire a tutti gli engine e wrapper della suite un motore `rlib` riusabile (`#![forbid(unsafe_code)]`, `f64`, zero allocazioni in `process()`, `0.0 -> 0.0` esatto) basato su tabelle continue multi-risoluzione ultra-fitte intorno allo `0.0` (`-60 .. -120 dBFS`) con interpolazione cubica Hermite a 4 punti e anti-cancellazione numerica (`|dx| < 1e-7`).
+- **Componenti Principali:**
+  - `ContinuousCurveLut`: tabelle precalcolate delle antiderivate prima `F1(x)` e seconda `F2(x)` per curve `TanhSymmetric`, `TriodeAsymmetric`, `PentodeWarm`, `TransformerCore` e `DiodeClipper`.
+  - `SmartStageProcessor`: API unificata (`process_sample`, `process_block`) priva di jitter sub-zero e sanificata contro `NaN`/`Inf`.
