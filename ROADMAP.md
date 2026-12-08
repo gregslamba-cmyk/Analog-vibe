@@ -85,3 +85,5 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Physical Audio Interface Loopback (PipeWire / JACK / ALSA):** Emissione dei segnali di prova (White/Pink Noise, Drum Burst, Sweep, Multi-Tone) verso uscite analogiche reali della scheda audio e registrazione simultanea degli ingressi con calibrazione automatica della latenza round-trip.
 - **Hardware vs Plugin Side-by-Side Comparison (`--compare-hw`):** Sovrapposizione diretta nei report SVG di curva di risposta, armoniche `H2..H7`, inviluppo transiente e profilo psicoacustico di Bark tra un'unità hardware reale e il corrispondente plugin CLAP.
 - **Hardware Signature Capture (`--capture-profile`):** Esportazione della risposta fisica misurata in un profilo JSON di riferimento per validazioni offline ripetibili.
+
+- **Opzione `Panel Wear: Mint | Studio Aged` (`greg_gui_core`):** Layer procedurale `femtovg` disattivabile in `+ ADV` sopra i pannelli PNG per simulare patina d’uso reale (vignettatura bordi, alone dita intorno alle manopole, micro-graffi deterministici e riflesso vetro VU).
