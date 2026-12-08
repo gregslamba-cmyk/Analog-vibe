@@ -13,8 +13,11 @@ use core_dsp::core_dsp_modules::{
 };
 use greg_fet_comp_engine::{FetCompEngine, FetRevision};
 use nih_plug_vizia::vizia::prelude::*;
-use greg_gui_core::{GuiTelemetry, create_greg_editor_with_params, KnobSize};
+use greg_gui_core::{
+    create_greg_editor_with_params_sized, GuiTelemetry, KnobSize,
+};
 use greg_gui_core::prelude::*;
+use greg_ui_layout::{auto_fit_width, PanelArchetype};
 use nih_plug::prelude::*;
 use plugin_support::multichannel::ChannelSetup;
 
@@ -485,48 +488,106 @@ impl Plugin for GregFet76 {
     fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
         let params_main = self.params.clone();
         let tel = self.telemetry.clone();
-        create_greg_editor_with_params(
+        // Store delle texture per-istanza dell'editor: evita che la chiusura e
+        // riapertura della finestra GUI (es. Reaper) invalidi le ImageId caricate.
+        let store = Arc::new(TextureStore::new());
+        // Larghezza ottimale calcolata da greg-ui-layout per evitare tagli laterali:
+        // margini 36 px pieni per lato e colonna centrale Ratio+Revision compatta
+        // in VStack da 150 px dentro una finestra 820 x 360 px.
+        let knobs_w: f32 = 84.0 + 84.0 + 70.0 + 70.0; // wrapper TexturedKnob (texture + 16 px)
+        let column_w: f32 = 150.0; // colonna verticale Ratio + Revision
+        let vu_w: f32 = 170.0;     // VU meter
+        let gaps: f32 = 18.0 * 5.0; // 5 interasse tra i 6 gruppi controlli
+        let controls_width = knobs_w + column_w + vu_w + gaps;
+        let window_w = auto_fit_width(PanelArchetype::FetFastLimiter2U, controls_width, 36.0) as u32;
+        create_greg_editor_with_params_sized(
             "Greg 1176 FET",
             self.telemetry.clone(),
             move |cx| {
                 // MAIN — pannello rack fotorealistico 1176 FET con texture PNG embeddate.
                 let tel_main = tel.clone();
+                let store_main = Arc::clone(&store);
                 ZStack::new(cx, move |cx| {
                     // Sfondo pannello rack (panel.png) da TopBar a Footer: riempie tutto
                     // il pannello, zero fasce vuote sotto il contenuto.
-                    PanelBg::new().build(cx, |_| {}).width(Stretch(1.0)).height(Stretch(1.0));
+                    PanelBg::new(Arc::clone(&store_main)).build(cx, |_| {}).width(Stretch(1.0)).height(Stretch(1.0));
 
                     // Unico HStack con tutti i controlli MAIN, centrato verticalmente.
                     HStack::new(cx, move |cx| {
                         // 4 manopole texturate compatte: etichetta sopra, readout 4 px sotto.
-                        TexturedKnob::new(cx, EditorData::params, |p| &p.input, TextureKey::KnobInput, "INPUT", -std::f32::consts::PI / 2.0)
-                            .width(Pixels(68.0)).height(Pixels(68.0));
-                        TexturedKnob::new(cx, EditorData::params, |p| &p.output, TextureKey::KnobOutput, "OUTPUT", -std::f32::consts::PI / 2.0)
-                            .width(Pixels(68.0)).height(Pixels(68.0));
-                        TexturedKnob::new(cx, EditorData::params, |p| &p.attack, TextureKey::KnobAttack, "ATTACK", -std::f32::consts::PI / 2.0)
-                            .width(Pixels(54.0)).height(Pixels(54.0));
-                        TexturedKnob::new(cx, EditorData::params, |p| &p.release, TextureKey::KnobRelease, "RELEASE", -std::f32::consts::PI / 2.0)
-                            .width(Pixels(54.0)).height(Pixels(54.0));
+                        TexturedKnob::new(
+                            cx,
+                            EditorData::params,
+                            |p| &p.input,
+                            TextureKey::KnobInput,
+                            Arc::clone(&store_main),
+                            "INPUT",
+                            -std::f32::consts::PI / 2.0,
+                        )
+                        .width(Pixels(68.0))
+                        .height(Pixels(68.0));
+                        TexturedKnob::new(
+                            cx,
+                            EditorData::params,
+                            |p| &p.output,
+                            TextureKey::KnobOutput,
+                            Arc::clone(&store_main),
+                            "OUTPUT",
+                            -std::f32::consts::PI / 2.0,
+                        )
+                        .width(Pixels(68.0))
+                        .height(Pixels(68.0));
+                        TexturedKnob::new(
+                            cx,
+                            EditorData::params,
+                            |p| &p.attack,
+                            TextureKey::KnobAttack,
+                            Arc::clone(&store_main),
+                            "ATTACK",
+                            -std::f32::consts::PI / 2.0,
+                        )
+                        .width(Pixels(54.0))
+                        .height(Pixels(54.0));
+                        TexturedKnob::new(
+                            cx,
+                            EditorData::params,
+                            |p| &p.release,
+                            TextureKey::KnobRelease,
+                            Arc::clone(&store_main),
+                            "RELEASE",
+                            -std::f32::consts::PI / 2.0,
+                        )
+                        .width(Pixels(54.0))
+                        .height(Pixels(54.0));
 
-                        // Colonna centrale: Ratio + Revision (EnumSwitch 150x28 px,
+                        // Colonna centrale compatta: Ratio + Revision (EnumSwitch 150x28 px,
                         // testo centrato entro il bordo del pannello).
-                        EnumSwitch::new(cx, EditorData::params, |p| &p.ratio).width(Pixels(150.0)).height(Pixels(28.0));
-                        EnumSwitch::new(cx, EditorData::params, |p| &p.revision).width(Pixels(150.0)).height(Pixels(28.0));
+                        VStack::new(cx, move |cx| {
+                            EnumSwitch::new(cx, EditorData::params, |p| &p.ratio)
+                                .width(Pixels(150.0))
+                                .height(Pixels(28.0));
+                            EnumSwitch::new(cx, EditorData::params, |p| &p.revision)
+                                .width(Pixels(150.0))
+                                .height(Pixels(28.0));
+                        })
+                        .width(Pixels(150.0))
+                        .height(Stretch(1.0));
 
                         // VU meter a destra: quadrante crema 170x110 px con ago balistico.
-                        TexturedVuMeter::new(tel_main.clone(), false)
+                        TexturedVuMeter::new(tel_main.clone(), false, Arc::clone(&store_main))
                             .build(cx, |_| {})
-                            .width(Pixels(170.0)).height(Pixels(110.0));
+                            .width(Pixels(170.0))
+                            .height(Pixels(110.0));
                     })
                     .child_space(Stretch(1.0))
                     .col_between(Pixels(18.0))
-                    .padding_left(Pixels(28.0))
-                    .padding_right(Pixels(28.0))
+                    .padding_left(Pixels(36.0))
+                    .padding_right(Pixels(36.0))
                     .width(Stretch(1.0))
                     .height(Stretch(1.0));
                 })
                 .width(Stretch(1.0))
-                .height(Pixels(260.0));
+                .height(Stretch(1.0));
             },
             move |cx| {
                 VStack::new(cx, |cx| {
@@ -547,6 +608,7 @@ impl Plugin for GregFet76 {
             },
             None,
             move |cx| EditorData { params: params_main.clone() }.build(cx),
+            (window_w, 360),
         )
     }
 

@@ -37,6 +37,7 @@ members = [
     "plugins/greg-plugtec",
     "plugins/greg-plugtec-engine",
     "crates/greg_gui_core",
+    "crates/greg-ui-layout",
     "crates/greg_plugin_host",
     "tools/clap-signal-host",
     "tools/clap-validator-host",

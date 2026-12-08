@@ -815,7 +815,7 @@ Obiettivo: Risolvere tutti e 4 i difetti visivi emersi dagli screenshot reali di
 3. Layout proporzionato (`TexturedKnob` 76x76 / 62x62 con etichetta sopra e valore sotto senza sovrapposizioni; margine sinistro pulito `left(Pixels(36.0))` per non tagliare `Input`; colonna centrale `Ratio` + `Revision` `145x34 px`; `TexturedVuMeter` orizzontale `190x115 px` con `vu.png` crema).
 4. Clean build `greg_gui_core` + `greg_fet_comp` (`-j 3`), copia in `$HOME/.clap/Analog-vibe/greg_fet_comp.clap`, `clippy` 0 warning, `doit.txt` -> `[✅ COMPLETATO]`, `STATE.md`, `git commit` + `git push origin main` + `git subtree push --prefix=crates/greg_gui_core gui main`.
 
-[GUI-LAYOUT-ENGINE-01] [PENDING — MOTORE DI COMPOSIZIONE VISIVA & DESIGN ENGINE COMPLETO] — Libreria `greg-ui-layout` (Separata da `core-dsp`) con Scienza del Design Industriale, Tipografia, Ergonomia & Estetica *Wa / Iperrealistica / Minimale*
+[GUI-LAYOUT-ENGINE-01] [✅ COMPLETATO (2026-12-08 — Cline)] — Libreria `greg-ui-layout` (Separata da `core-dsp`) con Scienza del Design Industriale, Tipografia, Ergonomia & Estetica *Wa / Iperrealistica / Minimale*
 Obiettivo: Creare un crate dedicato di composizione visiva e critica estetica (`crates/greg-ui-layout`, zero dipendenze da `core-dsp`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`, `-j 3`) che racchiuda la conoscenza completa del design industriale e grafico professionale per tutta la suite plugin e la futura DAW:
 
 1. **Fondamenti Matematici & Ergonomici Universali (`DesignLaws`):**

@@ -1,0 +1,329 @@
+//! `DesignCritiqueAuditor`: revisore automatico di composizione visiva.
+//!
+//! Verifica overlap tra layer, bounds rispetto alla finestra, gerarchia
+//! ZOrder, spazio negativo *Ma (間)* per `WaWabiSabi` e integrita' delle
+//! intestazioni PNG. Tutti i controlli sono eseguibili nei `#[test]` prima
+//! della compilazione finale di ogni layout.
+
+#![forbid(unsafe_code)]
+
+use crate::design_grammar::DesignGrammar;
+use crate::layer_stack::{LayerError, LayerStack, Rect, ZOrder};
+#[cfg(test)]
+use crate::layer_stack::RenderLayer;
+
+/// Errore riscontrato dal revisore di design.
+#[derive(Debug, Clone, PartialEq)]
+pub enum CritiqueError {
+    /// Uno strato opaco (diverso dallo sfondo `BasePanel`) copre interamente
+    /// i bounds di un altro strato: il contenuto verrebbe nascosto.
+    Overlap { first: &'static str, second: &'static str },
+    /// I bounds di uno strato eccedono i bordi della finestra.
+    OutOfBounds { layer: &'static str },
+    /// Gerarchia ZOrder non valida.
+    HierarchyViolation { source: LayerError },
+    /// Spazio negativo *Ma* fuori dal range 45%..60% (*WaWabiSabi*).
+    NegativeSpaceMaViolation { free_ratio: f32, expected: (f32, f32) },
+    /// Intestazione PNG non valida o dati troncati.
+    PngIntegrityInvalid { reason: &'static str },
+}
+
+/// Revisore automatico di composizione visiva.
+pub struct DesignCritiqueAuditor {
+    pub window: WindowSpecAlias,
+}
+
+/// Alias locale per le dimensioni finestra usate dal revisore.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WindowSpecAlias {
+    pub width_px: f32,
+    pub height_px: f32,
+}
+
+impl DesignCritiqueAuditor {
+    pub fn new(width_px: f32, height_px: f32) -> Self {
+        Self {
+            window: WindowSpecAlias { width_px, height_px },
+        }
+    }
+
+    /// Nessuno strato opaco (eccetto `BasePanel`) deve coprire interamente
+    /// i bounds di un altro strato.
+    pub fn audit_overlap(&self, stack: &LayerStack) -> Result<(), CritiqueError> {
+        let layers = stack.layers();
+        let mut i = 0;
+        while i < layers.len() {
+            let mut j = 0;
+            while j < layers.len() {
+                if i != j {
+                    let container = &layers[i];
+                    let contained = &layers[j];
+                    if container.order != ZOrder::BasePanel
+                        && container.opaque
+                        && container.bounds.contains(&contained.bounds)
+                    {
+                        return Err(CritiqueError::Overlap {
+                            first: container.name,
+                            second: contained.name,
+                        });
+                    }
+                }
+                j += 1;
+            }
+            i += 1;
+        }
+        Ok(())
+    }
+
+    /// Ogni strato deve stare entro i bordi della finestra (tolleranza 1 px).
+    pub fn audit_bounds(&self, stack: &LayerStack) -> Result<(), CritiqueError> {
+        let limit = Rect::new(0.0, 0.0, self.window.width_px, self.window.height_px);
+        for layer in stack.layers() {
+            if !limit.contains(&layer.bounds) {
+                return Err(CritiqueError::OutOfBounds { layer: layer.name });
+            }
+        }
+        Ok(())
+    }
+
+    /// Gli strati devono essere registrati con `ZOrder` strettamente crescente.
+    pub fn audit_hierarchy(&self, stack: &LayerStack) -> Result<(), CritiqueError> {
+        stack
+            .validate_z_order()
+            .map_err(|source| CritiqueError::HierarchyViolation { source })
+    }
+
+    /// Per *WaWabiSabi* lo spazio negativo libero deve essere tra il 45% e il 60%.
+    pub fn audit_ma_space(&self, grammar: DesignGrammar, free_area_ratio: f32) -> Result<(), CritiqueError> {
+        if let DesignGrammar::WaWabiSabi(wa) = grammar {
+            if wa.ma_ratio_ok(free_area_ratio) {
+                Ok(())
+            } else {
+                Err(CritiqueError::NegativeSpaceMaViolation {
+                    free_ratio: free_area_ratio,
+                    expected: wa.ma_free_area_ratio,
+                })
+            }
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Verifica che `bytes` inizi con l'intestazione PNG valida
+    /// (`\x89PNG\r\n\x1a\n`).
+    pub fn audit_png_integrity(&self, bytes: &[u8]) -> Result<(), CritiqueError> {
+        const PNG_SIGNATURE: [u8; 8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        if bytes.len() < 8 {
+            return Err(CritiqueError::PngIntegrityInvalid {
+                reason: "dati troppo brevi per l'intestazione PNG",
+            });
+        }
+        let mut i = 0;
+        while i < 8 {
+            if bytes[i] != PNG_SIGNATURE[i] {
+                return Err(CritiqueError::PngIntegrityInvalid {
+                    reason: "magic number PNG non corrispondente",
+                });
+            }
+            i += 1;
+        }
+        Ok(())
+    }
+
+    /// Esegue tutti i controlli in sequenza.
+    pub fn audit_full(
+        &self,
+        stack: &LayerStack,
+        grammar: DesignGrammar,
+        free_area_ratio: f32,
+        png_bytes: &[u8],
+    ) -> Result<(), CritiqueError> {
+        self.audit_hierarchy(stack)?;
+        self.audit_overlap(stack)?;
+        self.audit_bounds(stack)?;
+        self.audit_ma_space(grammar, free_area_ratio)?;
+        self.audit_png_integrity(png_bytes)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn standard_stack() -> LayerStack {
+        let mut stack = LayerStack::new();
+        let width = 820.0;
+        let height = 360.0;
+        match stack.add_layer(RenderLayer::new(
+            ZOrder::BasePanel,
+            "BasePanel",
+            true,
+            Rect::new(0.0, 0.0, width, height),
+        )) {
+            Ok(()) => {}
+            Err(err) => panic!("add_layer fallito: {:?}", err),
+        }
+        match stack.add_layer(RenderLayer::new(
+            ZOrder::SilkscreenScales,
+            "SilkscreenScales",
+            false,
+            Rect::new(36.0, 36.0, width - 72.0, height - 72.0),
+        )) {
+            Ok(()) => {}
+            Err(err) => panic!("add_layer fallito: {:?}", err),
+        }
+        match stack.add_layer(RenderLayer::new(
+            ZOrder::InteractiveControls,
+            "InteractiveControls",
+            false,
+            Rect::new(72.0, 72.0, 400.0, 200.0),
+        )) {
+            Ok(()) => {}
+            Err(err) => panic!("add_layer fallito: {:?}", err),
+        }
+        match stack.add_layer(RenderLayer::new(
+            ZOrder::AdvModalOverlay,
+            "AdvModalOverlay",
+            false,
+            Rect::new(0.0, 0.0, width, height),
+        )) {
+            Ok(()) => {}
+            Err(err) => panic!("add_layer fallito: {:?}", err),
+        }
+        stack
+    }
+
+    #[test]
+    fn audit_full_valid_stack_passes() {
+        let auditor = DesignCritiqueAuditor::new(820.0, 360.0);
+        let stack = standard_stack();
+        let grammar = DesignGrammar::AnalogIndustrial(Default::default());
+        let png = [0x89u8, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        assert_eq!(
+            auditor.audit_full(&stack, grammar, 0.50, &png),
+            Ok(())
+        );
+    }
+
+
+    #[test]
+    fn audit_rejects_overlap() {
+        let mut stack = LayerStack::new();
+        let window = Rect::new(0.0, 0.0, 820.0, 360.0);
+        match stack.add_layer(RenderLayer::new(
+            ZOrder::BasePanel,
+            "BasePanel",
+            true,
+            window,
+        )) {
+            Ok(()) => {}
+            Err(err) => panic!("add_layer fallito: {:?}", err),
+        }
+        // Toolbar opaco pieno a z=1 che copre il Meter a z=2: invalido.
+        match stack.add_layer(RenderLayer::new(
+            ZOrder::HardwareBezels,
+            "Toolbar",
+            true,
+            window,
+        )) {
+            Ok(()) => {}
+            Err(err) => panic!("add_layer fallito: {:?}", err),
+        }
+        match stack.add_layer(RenderLayer::new(
+            ZOrder::InteractiveControls,
+            "Meter",
+            false,
+            Rect::new(100.0, 100.0, 200.0, 100.0),
+        )) {
+            Ok(()) => {}
+            Err(err) => panic!("add_layer fallito: {:?}", err),
+        }
+        let auditor = DesignCritiqueAuditor::new(820.0, 360.0);
+        let result = auditor.audit_overlap(&stack);
+        assert!(matches!(result, Err(CritiqueError::Overlap { .. })));
+    }
+
+    #[test]
+    fn audit_rejects_out_of_bounds() {
+        let mut stack = LayerStack::new();
+        match stack.add_layer(RenderLayer::new(
+            ZOrder::BasePanel,
+            "BasePanel",
+            true,
+            Rect::new(0.0, 0.0, 820.0, 360.0),
+        )) {
+            Ok(()) => {}
+            Err(err) => panic!("add_layer fallito: {:?}", err),
+        }
+        match stack.add_layer(RenderLayer::new(
+            ZOrder::InteractiveControls,
+            "Meter",
+            false,
+            Rect::new(700.0, 0.0, 200.0, 100.0),
+        )) {
+            Ok(()) => {}
+            Err(err) => panic!("add_layer fallito: {:?}", err),
+        }
+        let auditor = DesignCritiqueAuditor::new(820.0, 360.0);
+        let result = auditor.audit_bounds(&stack);
+        assert!(matches!(result, Err(CritiqueError::OutOfBounds { .. })));
+    }
+
+    #[test]
+    fn audit_rejects_bad_hierarchy() {
+        // `add_layer` ordina automaticamente: costruisco lo stack a mano con
+        // strati fuori ordine per esercitare `LayerOutOfOrder`.
+        let stack = LayerStack {
+            layers: vec![
+                RenderLayer::new(
+                    ZOrder::InteractiveControls,
+                    "Meter",
+                    false,
+                    Rect::new(0.0, 0.0, 100.0, 100.0),
+                ),
+                RenderLayer::new(
+                    ZOrder::BasePanel,
+                    "BasePanel",
+                    true,
+                    Rect::new(0.0, 0.0, 820.0, 360.0),
+                ),
+            ],
+        };
+        let auditor = DesignCritiqueAuditor::new(820.0, 360.0);
+        let result = auditor.audit_hierarchy(&stack);
+        assert!(matches!(result, Err(CritiqueError::HierarchyViolation { .. })));
+    }
+
+    #[test]
+    fn audit_ma_space_wa_wabi_sabi() {
+        let auditor = DesignCritiqueAuditor::new(820.0, 360.0);
+        let grammar = DesignGrammar::WaWabiSabi(Default::default());
+        assert_eq!(auditor.audit_ma_space(grammar, 0.50), Ok(()));
+        let result = auditor.audit_ma_space(grammar, 0.40);
+        assert!(matches!(
+            result,
+            Err(CritiqueError::NegativeSpaceMaViolation { .. })
+        ));
+        // Grammatiche non WaWabiSabi non impongono Ma.
+        let other = DesignGrammar::AnalogIndustrial(Default::default());
+        assert_eq!(auditor.audit_ma_space(other, 0.10), Ok(()));
+    }
+
+    #[test]
+    fn audit_png_integrity() {
+        let auditor = DesignCritiqueAuditor::new(820.0, 360.0);
+        let valid = [0x89u8, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        assert_eq!(auditor.audit_png_integrity(&valid), Ok(()));
+        assert!(matches!(
+            auditor.audit_png_integrity(&[0x89, 0x50]),
+            Err(CritiqueError::PngIntegrityInvalid { .. })
+        ));
+        let mut invalid = valid;
+        invalid[0] = 0x00;
+        assert!(matches!(
+            auditor.audit_png_integrity(&invalid),
+            Err(CritiqueError::PngIntegrityInvalid { .. })
+        ));
+    }
+}
+

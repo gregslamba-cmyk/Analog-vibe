@@ -14,4 +14,5 @@ greg-fet-comp-engine = { path = "../greg-fet-comp-engine" }
 nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", default-features = false, features = ["assert_process_allocs"] }
 nih_plug_vizia = { git = "https://github.com/robbert-vdh/nih-plug.git" }
 greg_gui_core = { path = "../../crates/greg_gui_core" }
+greg-ui-layout = { path = "../../crates/greg-ui-layout" }
 num-traits = "0.2"

@@ -1,0 +1,12 @@
+[package]
+name = "greg-ui-layout"
+version = "0.1.0"
+edition = "2024"
+description = "Libreria di composizione visiva e conoscenza grafica per la suite Analog-Vibe. Layer stack Z-Order, grammatiche di design (AnalogIndustrial, WaWabiSabi, MinimalStudio), enciclopedia archetipi PanelArchetype (zero marchi), auto-fit finestra e DesignCritiqueAuditor. Zero dipendenze da core-dsp e dal thread audio reale."
+license = "GPL-3.0-or-later"
+repository = "https://github.com/gregslamba-cmyk/Analog-vibe"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]

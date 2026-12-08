@@ -1815,6 +1815,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "greg-ui-layout"
+version = "0.1.0"
+
+[[package]]
 name = "greg_bay"
 version = "0.1.0"
 dependencies = [
@@ -1835,6 +1839,7 @@ version = "0.1.0"
 dependencies = [
  "core-dsp",
  "greg-fet-comp-engine",
+ "greg-ui-layout",
  "greg_gui_core",
  "nih_plug",
  "nih_plug_vizia",

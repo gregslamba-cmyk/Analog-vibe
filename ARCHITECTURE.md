@@ -987,3 +987,25 @@ All buffer processing remains pure `f64` in the audio thread. Only the final `Vi
 - **Componenti Principali:**
   - `ContinuousCurveLut`: tabelle precalcolate delle antiderivate prima `F1(x)` e seconda `F2(x)` per curve `TanhSymmetric`, `TriodeAsymmetric`, `PentodeWarm`, `TransformerCore` e `DiodeClipper`.
   - `SmartStageProcessor`: API unificata (`process_sample`, `process_block`) priva di jitter sub-zero e sanificata contro `NaN`/`Inf`.
+
+---
+
+## Libreria di Composizione Visiva e Conoscenza Grafica (`crates/greg-ui-layout` — `rlib`)
+
+Crate dedicato, totalmente separato da `core-dsp` e dal thread audio reale, che racchiude la conoscenza completa del design industriale e grafico professionale per tutta la suite plugin e la futura DAW.
+
+- **Garanzie real-time e sicurezza:** `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`, zero allocazioni heap e zero lock sul thread audio, silenzio/niente stato DSP. Dipendenze std-only.
+- **Gestione livelli e Z-Order PNG (`LayerStack` / `RenderLayer` / `ZOrder`):** stack ordinato `BasePanel (0) -> SilkscreenScales (1) -> HardwareBezels (2) -> DynamicNeedlesGraphs (3) -> InteractiveControls (4) -> TypographyReadouts (5) -> AdvModalOverlay (6)`. `LayerStack::validate_z_order` valida automaticamente che: (a) gli `ZOrder` siano strettamente crescenti e senza duplicati, (b) nessuno strato superiore venga coperto da uno sfondo opaco inferiore (eccetto lo sfondo di base `BasePanel`). `Rect` modella i bounds in pixel con test di contenimento e area.
+- **Scienza del design e grammatiche (`DesignGrammar`):**
+  - `AnalogIndustrial`: griglia `4/8 px`, margine viti rack `36 px`, gerarchia manopole primarie `68–84 px` vs secondarie `52–62 px`, legge di Fitts (`>= 44 px` controlli primari), allineamento ottico assi, luce `120°`.
+  - `WaWabiSabi`: spazio negativo *Ma (間)* imposto matematicamente (`45%..60%` area libera su Washi/Sumi-e), asimmetria *Fukinsei*, accento Rosso Mattone *Urushi* (`#C8523B`, `<= 5%` area), zero cornici chiuse (solo angoli `⌜` `⌟`).
+  - `MinimalStudio`: gerarchia tipografica a 4 livelli con cifre tabulari monospace e contrasto riposante.
+- **Enciclopedia archetipi (`PanelArchetype` — 0 marchi commerciali):** `FetFastLimiter2U`, `OptoTubeLeveler2U`, `VariMuDual3U`, `VcaBusComp1U`, `PassiveProgramEq2U`, `ConsoleStrip500`, `ReelToReelTape3U`, `ConsoleChannelStrip`, `SurgicalSpectrumEq`, `MultibandRack`, `Spatial3DRadar`, `PadSampler4x4`, `ModularSynthFlow` più le viste DAW (`DawTransportBar`, `DawArrangeTimeline`, `DawMixerConsole`, `DawPianoRoll`). Ogni archetipo espone nome, dimensioni default, grammatica suggerita e stack di livelli tipico.
+- **Calcolo dimensione finestra e revisore (`WindowSpec`, `auto_fit_width`, `auto_fit_height`, `DesignCritiqueAuditor`):** `auto_fit_width` calcola la larghezza ottimale (controlli + margini, arrotondato alla griglia 8 px, mai inferiore al default dell'archetipo) per evitare tagli laterali. `DesignCritiqueAuditor` esegue su `#[test]` i controlli di overlap, bounds, gerarchia ZOrder, spazio negativo *Ma* e integrità dell'intestazione PNG.
+- **Test e qualità:** 27 unit test (tutti PASS), `cargo clippy --all-targets -- -D warnings` → 0 warning.
+
+### Integrazione sul pilota `Greg 1176 FET` (`plugins/greg_fet_comp`)
+- **Fix riapertura finestra:** la cache delle `ImageId` (`TextureStore` in `crates/greg_gui_core/src/texture_skin.rs`) è ora associata all'istanza dell'editor (`Arc<TextureStore>` per-istanza) attraverso `PanelBg`, `TexturedKnob`, `TexturedVuMeter`, `TexturedToggle`, `PushBankButton` e helper `draw_*`, invece del `OnceLock` globale che invalidava le texture quando Reaper chiude e riapre la GUI.
+- Aggiunto `create_greg_editor_with_params_sized(..., window_size: (u32, u32))` per finestre a dimensione esplicita (affianca `create_greg_editor_full` a `820×360`).
+- L'editor `Greg 1176 FET` adotta `greg-ui-layout`: finestra `820 × 360 px` calcolata con `auto_fit_width(PanelArchetype::FetFastLimiter2U, ...)`, margini sinistro/destro `36 px` pieni, colonna centrale `Ratio`+`Revision` compatta in `VStack` da `150 px`, tutti i controlli e la scritta `INPUT` interamente dentro il pannello con zero tagli.
+- Verifiche: `cargo test --offline -j 3 -p greg-ui-layout -p greg_gui_core` → **61 PASS, 0 failed**; `cargo clippy --offline -j 3 -p greg-ui-layout -p greg_gui_core -p greg_fet_comp --all-targets -- -D warnings` → **0 warning**; `cargo build --release -j 3 -p greg_fet_comp` PASS, `.so` installato in `~/.clap/Analog-vibe/greg_fet_comp.clap`. DSP e `tools/clap-signal-host` NON toccati.
