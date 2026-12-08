@@ -243,3 +243,15 @@ Nessun plugin o modifica GUI può essere dichiarato `[✅ COMPLETATO]` né insta
    - Verifica **Unity Gain a `0 VU` (`-18 dBFS`)** con controlli al default (`delta RMS = 0.0 ± 0.8 dB`, nessuna perdita di volume inaspettata), più tutti i controlli tecnici e psicoacustici (`100% PASS`, exit code 0).
 3. **Giudice 3 — Revisore Visivo Reale (`greg-ui-layout` + PNG Preview):**
    - Misura le coordinate reali del layout contro le dimensioni native IHDR dei PNG su disco: copertura pannello `>= 95%`, deformazione aspect ratio `<= 10%`, zero intersezioni tra testo e immagini/manopole, ago VU 100% interno al quadrante, ed esporta l'anteprima composita `target/gui_render_preview.png`.
+
+## FLUSSO INTER-TEAM GUI INTEGRATO (`GuiBuilderTeam` <-> `GuiApproverGate`)
+Dentro `crates/greg-ui-layout` (eseguito automaticamente in fase di build/test di ogni plugin) opera una separazione netta tra due team black-box:
+1. **Team A — `GuiBuilderTeam` (Costruzione & Rendering):**
+   - Costruisce il `LayoutBlueprint` del plugin e renderizza l'immagine composita reale (`target/gui_render_<plugin>.png`) usando i PNG effettivi su disco alle coordinate calcolate.
+2. **Team B — `GuiApproverGate` (Approver Black-Box Severo):**
+   - Ispeziona in modo cieco (`black-box`) solo il render composito + le coordinate effettive vs header IHDR dei PNG reali su disco e emette un verdetto vincolante (`GuiVerdict::Approved` oppure `GuiVerdict::Rejected(Vec<RejectionReason>)`):
+     * **Bocciatura immediata** se `BasePanel < 95%` dell'area centrale (fasce vuote sotto il pannello);
+     * **Bocciatura immediata** se un'immagine PNG (pannello, VU meter, manopola) è deformata oltre il `10%` rispetto al suo aspect ratio nativo;
+     * **Bocciatura immediata** se qualsiasi testo (`label_bounds` / `value_bounds`) interseca una manopola, un VU meter o un pulsante;
+     * **Bocciatura immediata** se l'ago del VU esce dal quadrante o se le manopole non puntano a Ore 12 al valore neutro.
+3. **Sub-Agent Audit & Unity Gain:** ogni plugin deve inoltre superare il check di **Unity Gain a `0 VU` (`-18 dBFS`, `delta RMS = 0.0 ± 0.8 dB`)** e il binario esterno `~/.local/bin/greg-signal-gate` (`100% PASS`).

@@ -871,3 +871,23 @@ Obiettivo: Applicare il Protocollo Red-Team Black-Box a 3 Giudici rendendo `crat
    - Verifica che a `0 VU` (`-18 dBFS`) con `Input = 0 dB` e `Output = 0 dB` il livello d'uscita resti a **Unity Gain (`0.0 ± 0.8 dB`, nessuna perdita di volume)**, mentre spingendo `Input > +6 dB` o `ALL-Buttons` emerga la saturazione asimmetrica FET + grinta armonica.
    - Allinea la GUI di `Greg 1176 FET` (`860 x 340 px`, pannello pieno `860 x 268 px`, manopole `72 px` / `56 px` con testo sopra/sotto mai sovrapposto, VU meter orizzontale `170 x 110 px` scontornato con ago interno).
    - Supera tutti e 3 i Giudici del Protocollo Red-Team (`greg-signal-gate` 100% PASS + `DesignCritiqueAuditor` + `sha256sum`), aggiorna `~/.clap/Analog-vibe/greg_fet_comp.clap`, `STATE.md`, `doit.txt` e fai `git commit` + `git push`.
+
+[GUI-INTERTEAM-GATE-01] [PENDING — FLUSSO INTER-TEAM GUI + UNITY GAIN 0VU] — `GuiBuilderTeam` <-> `GuiApproverGate` dentro `greg-ui-layout` & Fix Finale `Greg 1176 FET`
+Obiettivo: Implementare dentro `crates/greg-ui-layout` il flusso inter-team black-box (`GuiBuilderTeam` che costruisce il layout e renderizza `target/gui_render_<plugin>.png` -> `GuiApproverGate` che approva o boccia su PNG reali e bounds effettivi) collegato al ciclo di test/compilazione dei plugin, e applicarlo al `Greg 1176 FET` insieme al check di Unity Gain `0 VU` (`-18 dBFS`) (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
+
+1. **Motore Inter-Team in `crates/greg-ui-layout` (`src/interteam_gate.rs`):**
+   - **`GuiBuilderTeam`:** riceve il `LayoutBlueprint`, legge gli header IHDR reali dei PNG in `assets/hardware_skins/`, `assets/greg_fet_comp/` e `assets/wa_skin/`, e renderizza l'anteprima composita reale `target/gui_render_<plugin>.png` (usando il crate `image` già nel workspace) + `target/gui_blueprint_audit.html`.
+   - **`GuiApproverGate::review_blind(...) -> GuiVerdict`:** revisore black-box indipendente che ispeziona solo `LayoutBlueprint` + `target/gui_render_<plugin>.png` + dimensioni IHDR reali e restituisce `Approved` oppure `Rejected(reasons)` se:
+     * `BasePanel` copre `< 95%` dell'area utile tra `TopBar` (`36 px`) e `Footer` (`28 px`);
+     * Aspect ratio renderizzato di qualsiasi PNG devia `> 10%` dal PNG reale su disco (niente VU orizzontali schiacciati in verticale!);
+     * Qualsiasi testo (`INPUT`, `24 dB`, `0.10 ms`, `Rev D`) interseca una manopola, VU o switch;
+     * L'ago del VU sborda dal quadrante oppure manopole primarie `< 64 px` / secondarie `< 48 px`.
+   - Integra `GuiApproverGate::review_blind` nei test di build/verifica del plugin (`cargo test -p greg_fet_comp`) così una GUI bocciata fa fallire la compilazione dei test!
+
+2. **Check Unity Gain `0 VU` (`-18 dBFS`) & Cattiveria 1176 (`tools/clap-signal-host` + `plugins/greg-fet-comp-engine`):**
+   - Aggiungi in `acoustic_tests.rs` il check `acoustic_unity_gain_0vu`: a `0 VU` (`-18 dBFS`) con parametri default (`Input = 0 dB`, `Output = 0 dB`), `delta RMS` deve restare entro `0.0 ± 0.8 dB` (nessuna perdita di volume!).
+   - Verifica che su `Greg 1176 FET` il default a `0 VU` resti a Unity Gain (`±0.8 dB`), mentre spingendo `Input > +6 dB` o `ALL-Buttons` emerga la grinta armonica FET + trasformatore.
+
+3. **Allineamento GUI `Greg 1176 FET` (`860 x 340 px`) & Verifica (`-j 3`):**
+   - Pannello pieno `860 x 268 px` (zero spazi vuoti sotto), manopole `72 px` / `56 px` con etichetta sopra e valore sotto (mai sovrapposti), VU meter orizzontale `170 x 110 px` scontornato con ago interno.
+   - Supera `GuiApproverGate::review_blind` (`Approved`), `cargo test --offline -j 3 -p greg-ui-layout -p greg_gui_core -p greg_fet_comp`, `clap-signal-host` `100% PASS` (incluso Unity Gain `0 VU`), copia `.clap` in `$HOME/.clap/Analog-vibe/greg_fet_comp.clap`, aggiorna `~/.local/bin/greg-signal-gate`, marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, fai `git commit` e `git push origin main` + `git subtree push --prefix=crates/greg_gui_core gui main`.
