@@ -760,3 +760,24 @@ Obiettivo: Creare un unico strumento di validazione acustica black-box in `tools
 3. **Verifica (`-j 3`) & Git Push:**
    - Esegui `cargo check --offline -j 3 -p clap-signal-host -p clap-validator-host` e `cargo clippy --offline -j 3 -p clap-signal-host -p clap-validator-host --all-targets -- -D warnings` (0 warning).
    - Marca `[UNIFIED-ACOUSTIC-TEST-BENCH-01]` come `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, fai `git add -A`, `git commit -m "Unify acoustic test suite in clap-signal-host with Pink Noise, Drum Burst, Polyphonic IMD, Release timing, and H2-H7 harmonics"` e `git push origin main`.
+
+[PILOT-1176-GREEN-01] [PENDING — PILOTA 100% VERDE] — Fix Acustici & GUI Fotorealistica su `Greg 1176 FET` (6/6 PASS su `clap-signal-host`)
+Obiettivo: Portare il nostro unico plugin pilota `Greg 1176 FET` (`plugins/greg_fet_comp` + `plugins/greg-fet-comp-engine` + `crates/greg_gui_core`) a superare tutti e 6 i controlli acustici reali di `./target/release/clap-signal-host target/release/libgreg_fet_comp.so --report` E mostrare al 100% la sua GUI fotorealistica (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`, zero alloc/lock in `process()`, NON modificare alcuna soglia in `tools/clap-signal-host`):
+
+1. **Aggiornamento Istantaneo Parametri & Schiacciamento Reale (`plugins/greg_fet_comp` + `plugins/greg-fet-comp-engine`):**
+   - Assicurati che `Attack`, `Release`, `Input`, `Output`, `Ratio` e `Revision` vengano letti ad ogni blocco in `process()` (e su `reset()`/`initialize()`) aggiornando istantaneamente l'engine senza lag di smoothing sul primo blocco.
+   - Verifica che su `Greg 1176 FET`, con `Input` spinto al massimo (`+24 dB`) e `Ratio = 20:1`, la Gain Reduction reale superi `15.0 dB` su burst `-12 dBFS`.
+   - Verifica che `Attack` lento (`30 ms`) vs veloce (`0.02 ms`) lasci passare almeno `+5.0 dB` di picco transiente in più nei primi `2 ms`, e che `Release` lento (`1100 ms`) vs veloce (`50 ms`) dia un tempo di rientro `>= 3.0x`.
+   - *(Unico adeguamento host permesso: in `tools/clap-signal-host/src/acoustic_tests.rs`, se un compressore non espone `Threshold` ma espone `Input` come `1176`/`LA-2A`, per testare la compressione massima imposta `Input = 1.0` invece di `0.0`.)*
+
+2. **Bilanciamento Alte Frequenze (`±1.2 dB`) & Zero Aliasing su Accordi Polifonici (`IMD <= 0.01`):**
+   - Riequilibra la curva di pre/de-enfasi del trasformatore affinché su Pink Noise a `0 VU` (`-18 dBFS`) il delta `10..18 kHz` vs `1..4 kHz` rientri entro `±1.2 dB`.
+   - Imposta oversampling default `4x` con filtro anti-aliasing pulito e tara il drive a `0 VU` affinché sull'accordo polifonico a 4 note l'energia spuria IMD/aliasing scenda sotto `0.008`.
+
+3. **GUI Fotorealistica Visibile al 100% (`crates/greg_gui_core` + `plugins/greg_fet_comp`):**
+   - Verifica che `panel.png`, `knob_*.png`, `vu.png` e `jewel.png` siano completamente visibili sopra il `VStack` trasparente, che le manopole puntino a Ore 12 a `0.5`, che `Attack`/`Release` mostrino `0.10 ms` (2 decimali) e che la barra `OUT` laterale duplicata resti nascosta.
+
+4. **Verifica (`-j 3`), Installazione `.clap` & Git Push:**
+   - Compila solo `greg_fet_comp` e `clap-signal-host` (`cargo build --release -j 3 -p greg_fet_comp -p clap-signal-host`), esegui `./target/release/clap-signal-host target/release/libgreg_fet_comp.so --report` finché tutti i test standard + 6/6 controlli acustici sono `PASS` (exit code 0).
+   - Copia `target/release/libgreg_fet_comp.so` in `$HOME/.clap/Analog-vibe/greg_fet_comp.clap`.
+   - Esegui `cargo clippy --offline -j 3 -p greg_fet_comp -p greg-fet-comp-engine -p greg_gui_core -p clap-signal-host --all-targets -- -D warnings` (0 warning), marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, fai `git add -A`, `git commit` e `git push origin main` + `git subtree push --prefix=crates/greg_gui_core gui main` + `git subtree push --prefix=tools/clap-validator-host validator main`.
