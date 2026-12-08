@@ -79,3 +79,4 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Undo/Redo (`Ctrl+Z`/`Ctrl+Y`) & Quick Duplicate (`Ctrl+D`):** Cronologia illimitata e duplicazione istantanea dei controlli allineati.
 - **Text Overlap & Bounds Linter:** Evidenziazione visiva automatica di etichette tagliate o sovrapposte ai bordi dei widget prima della compilazione.
 - **One-Click Rust Code Export:** Generazione diretta del codice Rust `LayoutCtx` / `TextureStore` pronto per il plugin senza trascrizione manuale.
+- **Live Bridge with `clap-signal-host`:** Verifica automatica che ogni widget abbinato nel builder modifichi realmente il segnale audio (`Test All Controls`), anteprima live della curva White Noise / Armoniche `H2..H7` mentre si ruotano le manopole e generazione congiunta di screenshot GUI + report tecnico.
