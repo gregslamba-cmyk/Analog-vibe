@@ -761,7 +761,7 @@ Obiettivo: Creare un unico strumento di validazione acustica black-box in `tools
    - Esegui `cargo check --offline -j 3 -p clap-signal-host -p clap-validator-host` e `cargo clippy --offline -j 3 -p clap-signal-host -p clap-validator-host --all-targets -- -D warnings` (0 warning).
    - Marca `[UNIFIED-ACOUSTIC-TEST-BENCH-01]` come `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, fai `git add -A`, `git commit -m "Unify acoustic test suite in clap-signal-host with Pink Noise, Drum Burst, Polyphonic IMD, Release timing, and H2-H7 harmonics"` e `git push origin main`.
 
-[PILOT-1176-GREEN-01] [PENDING — PILOTA 100% VERDE + ORECCHIO PSICOACUSTICO] — Stadio Psicoacustico Percettivo in `clap-signal-host` & Chiusura Completa `Greg 1176 FET`
+[PILOT-1176-GREEN-01] [✅ COMPLETATO] — Stadio Psicoacustico Percettivo in `clap-signal-host` & Chiusura Completa `Greg 1176 FET` (15/15 acustici PASS, clap-signal-host exit 0, clippy 0 warning, .clap installato)
 Obiettivo: Integrare lo stadio di collaudo psicoacustico percettivo ("Virtual Mixing Engineer Ear") dentro `tools/clap-signal-host` sfruttando `core_dsp::psychoacoustics` (ISO 226, 24 bande critiche di Bark, `SpecificLoudness` in Sone, `MaskingModel`) e portare contestualmente il nostro plugin pilota `Greg 1176 FET` (`plugins/greg_fet_comp` + `plugins/greg-fet-comp-engine` + `crates/greg_gui_core`) a superare al 100% tutti i test tecnici + psicoacustici + GUI fotorealistica (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
 
 1. **Stadio Psicoacustico Percettivo in `tools/clap-signal-host` (`Cargo.toml` + `src/acoustic_tests.rs`):**
