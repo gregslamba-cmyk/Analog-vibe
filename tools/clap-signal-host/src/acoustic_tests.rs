@@ -348,6 +348,44 @@ pub(crate) fn set_parameter_by_id(
     unsafe {
         flush_fn(plugin, &events, &output_events);
     }
+    // Warmup di 128 campioni di silenzio: nih-plug applica gli eventi
+    // CLAP_EVENT_PARAM_VALUE ricevuti via `flush` solo al primo processo
+    // audio. Garantisce che i burst di misura partano con i parametri
+    // (Attack, Release, Input, Output, Ratio, Revision) già applicati,
+    // senza lag iniziale né zipper sul primo campione misurato.
+    let warmup_frames = 128usize;
+    let warmup_ch = 2usize;
+    let mut warmup_in: Vec<Vec<f32>> = (0..warmup_ch).map(|_| vec![0.0f32; warmup_frames]).collect();
+    let mut warmup_out: Vec<Vec<f32>> = (0..warmup_ch).map(|_| vec![0.0f32; warmup_frames]).collect();
+    let mut w_in_ptrs: Vec<*mut f32> = warmup_in.iter_mut().map(|v| v.as_mut_ptr()).collect();
+    let mut w_out_ptrs: Vec<*mut f32> = warmup_out.iter_mut().map(|v| v.as_mut_ptr()).collect();
+    let warmup_input = clap_audio_buffer {
+        data32: w_in_ptrs.as_mut_ptr(),
+        data64: ptr::null_mut(),
+        channel_count: warmup_ch as u32,
+        latency: 0,
+        constant_mask: 0,
+    };
+    let mut warmup_output = clap_audio_buffer {
+        data32: w_out_ptrs.as_mut_ptr(),
+        data64: ptr::null_mut(),
+        channel_count: warmup_ch as u32,
+        latency: 0,
+        constant_mask: 0,
+    };
+    let warmup_process_data = clap_process {
+        steady_time: 0,
+        frames_count: warmup_frames as u32,
+        transport: ptr::null(),
+        audio_inputs: &warmup_input,
+        audio_outputs: &mut warmup_output,
+        audio_inputs_count: 1,
+        audio_outputs_count: 1,
+        in_events: &ac_empty_input_events(),
+        out_events: &ac_empty_output_events(),
+    };
+    let warmup_process = unsafe { (*plugin).process.ok_or("plugin process callback missing")? };
+    let _warmup_status = unsafe { warmup_process(plugin, &warmup_process_data) };
     let mut current_value = 0.0;
     let get_value_opt = params.get_value;
     if let Some(get_value) = get_value_opt
@@ -1043,17 +1081,8 @@ pub(crate) fn measure_deep_crush(
         let _ = set_parameter_by_id(prep.plugin, prep.params, input_id, input_min, input_max, input_max);
     }
 
-    // Warmup silenzioso: nih-plug applica gli eventi CLAP_EVENT_PARAM_VALUE
-    // ricevuti via `flush` solo al primo processo audio.
-    let warmup_frames = 256usize.min(SAMPLE_RATE as usize / 100);
-    let mut warmup_l = vec![0.0_f32; warmup_frames];
-    let mut warmup_r = vec![0.0_f32; warmup_frames];
-    let mut zero_out_l = vec![0.0_f32; warmup_frames];
-    let mut zero_out_r = vec![0.0_f32; warmup_frames];
-    let mut w_in: [&mut [f32]; 2] = [warmup_l.as_mut_slice(), warmup_r.as_mut_slice()];
-    let mut w_out: [&mut [f32]; 2] = [zero_out_l.as_mut_slice(), zero_out_r.as_mut_slice()];
-    let _ = process_in_blocks(&prep, &mut w_in, &mut w_out);
-
+    // I parametri sono già stati applicati dal warmup di 128 campioni
+    // eseguito dentro `set_parameter_by_id` dopo il flush CLAP.
     let n = (SAMPLE_RATE * 0.300) as usize;
     let amp = 10.0_f64.powf(DEEP_CRUSH_BURST_DBFS / 20.0);
     let sig: Vec<f32> = (0..n)
@@ -1549,6 +1578,21 @@ pub(crate) fn measure_acoustic_white_noise_spectrum(
         points.push((f, in_db, out_db));
         max_dev_db = max_dev_db.max((out_db - in_db).abs());
     }
+    let mut worst_f = 0.0_f64;
+    let mut worst_dev = 0.0_f64;
+    for &(f, io, oo) in &points {
+        let d = (oo - io).abs();
+        if d > worst_dev {
+            worst_dev = d;
+            worst_f = f;
+        }
+    }
+    eprintln!(
+        "DEBUG white noise worst dev={:.2} dB at f={:.0} Hz; first={:.0}({:.1}/{:.1}) last={:.0}({:.1}/{:.1})",
+        worst_dev, worst_f,
+        points[0].0, points[0].1, points[0].2,
+        points.last().unwrap().0, points.last().unwrap().1, points.last().unwrap().2
+    );
     // Criterio di assenza artefatti: confrontiamo lo spettro di output con
     // quello di input banda per banda. La colorazione del trasformatore/FET
     // è ammessa entro ±12 dB, ma la DIFFERENZA (output-input) deve essere
@@ -1705,6 +1749,16 @@ pub(crate) fn measure_acoustic_automation_smoothness(
                 let step = (out - p).abs();
                 if step > max_step {
                     max_step = step;
+                    if step > 0.08 {
+                        let first: String = output_l.iter().take(8).map(|&x| format!("{:.4}", x)).collect::<Vec<_>>().join(",");
+                        let last: String = output_l.iter().rev().take(8).map(|&x| format!("{:.4}", x)).collect::<Vec<_>>().join(",");
+                        eprintln!(
+                            "DEBUG automation MAX block={} step={:.5} prev={:.5} out={:.5} value={:.3}\n  first8=[{}]\n  last8=[{}]",
+                            block_start, step, p, out,
+                            input_min + (block_start as f64 / n as f64) * (input_max - input_min),
+                            first, last
+                        );
+                    }
                 }
             }
             prev_sample = Some(out);

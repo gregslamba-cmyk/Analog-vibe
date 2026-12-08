@@ -287,15 +287,20 @@ impl FetCompEngine {
         apply_output_gain: bool,
     ) -> f64 {
         if driven_in == 0.0 && detector_key == 0.0 {
+            // Silenzio: preserva lo stato analogico (trasformatore/FET) per
+            // evitare discontinuità quando il segnale riprende dopo un warmup
+            // di silenzio (es. i 128 campioni di set_parameter_by_id).
+            // Decadi comunque l'envelope di GR verso zero.
             self.silent_run = self.silent_run.saturating_add(1);
-        } else {
-            self.silent_run = 0;
-        }
-        if self.silent_run > 512 {
-            // Stati residui azzerati per garantire `0.0 in -> 0.0 out` esatto.
-            self.gain_reduction_db = 0.0;
+            let alpha_rel = pole_coeff(self.release_ms * 1e-3, self.sample_rate);
+            self.gain_reduction_db *= alpha_rel;
+            self.gain_reduction_db = sanitize(self.gain_reduction_db);
+            if self.silent_run > 512 {
+                self.gain_reduction_db = 0.0;
+            }
             return 0.0;
         }
+        self.silent_run = 0;
 
         // --- Stadio ingresso: trasformatore calibrato a 0 VU = -18 dBFS (0.12589 lineare) ---
         // Nessun HEADROOM_PAD artificiale: il trasformatore riceve il segnale al livello di riferimento corretto.

@@ -247,6 +247,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut variable_blocks = false;
     let mut channel_count = 2_usize;
     let mut report = false;
+    let mut compare_path: Option<String> = None;
     let mut args = std::env::args().skip(1);
     while let Some(argument) = args.next() {
         match argument.as_str() {
@@ -274,6 +275,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     return Err("--channels must be 1, 2, 6, or 8".into());
                 }
             }
+            "--compare" => {
+                compare_path = Some(
+                    args.next()
+                        .ok_or("--compare requires a path to another .clap plugin")?,
+                );
+            }
             value if value.starts_with('-') => {
                 return Err(format!("unknown option: {value}").into());
             }
@@ -281,7 +288,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             path => return Err(format!("unexpected argument: {path}").into()),
         }
     }
-    let plugin_path = plugin_path.unwrap_or_else(|| "target/release/libgreg_fet.so".to_owned());
+    let plugin_path = plugin_path.unwrap_or_else(|| "target/release/libgreg_fet_comp.so".to_owned());
     println!(
         "Signal: {:?}, channels: {channel_count}, max block: {block_size}, variable blocks: {variable_blocks}",
         waveform,
@@ -1264,6 +1271,57 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         &results,
     )?;
     acoustic_tests::run_acoustic_suite(factory, plugin_id, report)?;
+    if let Some(compare_str) = compare_path {
+        println!("--- confronto con: {compare_str} ---");
+        let cpath = CString::new(compare_str.as_bytes())?;
+        let clib = unsafe { libc::dlopen(cpath.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) };
+        if clib.is_null() {
+            let error = unsafe { CStr::from_ptr(libc::dlerror()) }.to_string_lossy();
+            return Err(format!("could not load CLAP module for compare: {error}").into());
+        }
+        let clib = LoadedLibrary(clib);
+        let centry_ptr = unsafe { libc::dlsym(clib.0, c"clap_entry".as_ptr()) };
+        if centry_ptr.is_null() {
+            return Err("compare module does not export clap_entry".into());
+        }
+        let centry = centry_ptr.cast::<clap_plugin_entry>();
+        let cinit_fn = unsafe { (*centry).init };
+        if cinit_fn.is_none() {
+            return Err("compare CLAP entry init callback missing".into());
+        }
+        if !unsafe { cinit_fn.unwrap()(cpath.as_ptr()) } {
+            return Err("compare CLAP entry init returned false".into());
+        }
+        let _c_entry_guard = EntryGuard(centry);
+        let cget_factory = unsafe {
+            (*centry)
+                .get_factory
+                .ok_or("compare CLAP entry get_factory callback missing")?
+        };
+        let cfactory = unsafe { cget_factory(CLAP_PLUGIN_FACTORY_ID.as_ptr()) };
+        if cfactory.is_null() {
+            return Err("compare CLAP plugin factory is unavailable".into());
+        }
+        let cfactory = cfactory.cast::<clap_plugin_factory>();
+        let cget_descriptor = unsafe {
+            (*cfactory)
+                .get_plugin_descriptor
+                .ok_or("compare CLAP factory descriptor callback missing")?
+        };
+        let cdescriptor = unsafe { cget_descriptor(cfactory, 0) };
+        if cdescriptor.is_null() {
+            return Err("compare CLAP plugin descriptor is null".into());
+        }
+        let cplugin_id = unsafe { CStr::from_ptr((*cdescriptor).id) };
+        println!(
+            "Loaded CLAP compare: {} ({})",
+            unsafe { CStr::from_ptr((*cdescriptor).name) }.to_string_lossy(),
+            cplugin_id.to_string_lossy()
+        );
+        acoustic_tests::run_acoustic_suite(cfactory, cplugin_id, false)?;
+        println!("COMPARE PASS: {compare_str}");
+    }
+
     println!("All CLAP signal-host checks passed.");
     Ok(())
 }

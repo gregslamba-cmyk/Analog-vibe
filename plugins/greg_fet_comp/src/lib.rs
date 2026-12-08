@@ -261,7 +261,7 @@ impl Default for GregFet76Params {
                 0.2,
                 FloatRange::Linear { min: 0.0, max: 1.0 },
             ),
-            oversampling: EnumParam::new("Oversampling", Oversampling::X2),
+            oversampling: EnumParam::new("Oversampling", Oversampling::X4),
             bypass: BoolParam::new("Bypass", false),
             invert_left: BoolParam::new("Invert Left Polarity", false),
             invert_right: BoolParam::new("Invert Right Polarity", false),
@@ -317,6 +317,12 @@ struct GregFet76 {
     last_revision: Revision,
     last_bypassed: bool,
     bypass_ramp_samples: u32,
+    /// Slew-limiter mono-pole sui guadagni di ingresso/uscita: evita discontinuità
+    /// tra blocchi quando l'automation cambia `Input`/`Output` dopo i 128 campioni
+    /// di silenzio di warmup che scaricano lo stato analogico del trasformatore.
+    /// Costante di tempo ~15-20 ms per transizioni di guadagno prive di click/zipper.
+    slew_input_gain: f64,
+    slew_output_gain: f64,
     panic_protection: PanicProtection,
     metering: Metering,
     telemetry: Arc<GuiTelemetry>,
@@ -341,10 +347,12 @@ impl Default for GregFet76 {
             bypass_crossfades: [BypassCrossfade::default(); plugin_support::MAX_AUDIO_CHANNELS],
             dry_delays: [LatencyDelay::default(); plugin_support::MAX_AUDIO_CHANNELS],
             sample_rate: 0.0,
-            last_oversampling: Oversampling::X2,
+            last_oversampling: Oversampling::X4,
             last_revision: Revision::RevD,
             last_bypassed: false,
             bypass_ramp_samples: 1,
+            slew_input_gain: 1.0,
+            slew_output_gain: 1.0,
             panic_protection: PanicProtection::default(),
             metering: Metering::default(),
             telemetry: GuiTelemetry::new(true),
@@ -659,7 +667,16 @@ fn process(
 
         // Internal path: double precision (f64). Conversions from/to the host f32 buffer
         // happen strictly at the buffer borders.
-        let input_gain = db_to_gain64(self.params.input.value());
+        // Guadagni target e coefficienti slew (mono-pole, costante di tempo 5 ms)
+        // per evitare salti tra blocchi dopo il warmup di silenzio che scarica
+        // lo stato analogico del trasformatore.
+        let target_input_gain = db_to_gain64(self.params.input.value());
+        let target_output_gain = db_to_gain64(self.params.output.value());
+        // Slew-limiter mono-pole (~15-20 ms costante di tempo): transizioni di
+        // guadagno fluide per campione, senza zipper né click, anche dopo il
+        // warmup di silenzio che scarica lo stato analogico del trasformatore.
+        let slew_tc = (0.015 * self.sample_rate).max(1.0);
+        let slew_coeff = 1.0 - (-1.0 / slew_tc).exp();
         let threshold_db = self.params.threshold.value() as f64;
         let ratio: f64 = f32::from(self.params.ratio.value()) as f64;
         let transformer_iron: f64 = self.params.transformer_iron.value() as f64;
@@ -720,7 +737,10 @@ fn process(
                     } else {
                         1.0
                     };
-                    let phase_input = input * invert * input_gain;
+                    // Slew-limiter per campione sul gain di ingresso: transizione
+                    // continua anche dopo i 128 campioni di silenzio di warmup.
+                    self.slew_input_gain += (target_input_gain - self.slew_input_gain) * slew_coeff;
+                    let phase_input = input * invert * self.slew_input_gain;
                     phase_inputs[channel] = phase_input;
 
                     let dry = self.dry_delays[channel].process(phase_input);
@@ -772,7 +792,7 @@ fn process(
                         phase_input,
                         key,
                         transformer_iron,
-                        true, // apply_output_gain: il parametro CLAP `Output` è applicato dall'engine
+                        false, // apply_output_gain: applicato qui sotto con slew-limiter
                     );
                     let gr_db = self.engines[channel].gain_reduction_db();
                     let auto_makeup_gain = if self.params.auto_makeup.value() { db_to_gain64(gr_db as f32) } else { 1.0 };
@@ -787,7 +807,9 @@ fn process(
                     let oversampler = &mut self.oversamplers[channel];
                     let oversampled = oversampler.process(engine_out, factor, |value| value);
 
-                    let wet = oversampled * drift * auto_makeup_gain;
+                    // Slew-limiter per campione sul gain di uscita.
+                    self.slew_output_gain += (target_output_gain - self.slew_output_gain) * slew_coeff;
+                    let wet = oversampled * self.slew_output_gain * drift * auto_makeup_gain;
                     let processed = finite_f64(self.bypass_crossfades[channel].process(dry, wet));
                     let mixed = dry * (1.0 - mix) + processed * mix;
                     *sample = finite_f64(mixed) as f32;
