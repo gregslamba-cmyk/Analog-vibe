@@ -31,3 +31,9 @@ Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.
 - **Greg Culture-Tube (`greg_culture_sat`)**: Saturatore valvolare triodo/pentodo con controllo *Bias* e armoniche pari/dispari.
 - **Greg Shadow-Bus (`greg_shadow_comp`)**: Compressore dual-stage (Opto + Discrete VCA) con 3 trasformatori (*Nickel / Iron / Steel*).
 - **Greg SPL-Transient (`greg_transient_shaper`)**: Transient designer differenziale (`Attack` + `Sustain`) indipendente dalla soglia.
+
+## Ricerca & Tecnologie Game-Changer v2.0 (Post-Suite v1.0)
+- **Vector Timbral Morphing & Formant Transfer (`vector_sms`):** Interpolazione continua delle traiettorie armoniche `[freq(t), amp(t), phase(t)]` e trasferimento dell'inviluppo formantico tra sorgenti diverse senza latenza neurale.
+- **Acoustic De-Reverb & Direct/Diffuse Un-Mixing:** Separazione tra suono diretto coerente (transienti + parziali sinusoidali) e riflessioni tardive diffuse per recuperare riprese in ambienti non trattati.
+- **Transient / Sustain Split EQ (`transient_splitter` + `ZdfSvf`):** Equalizzazione chirurgica indipendente per la sola fase di attacco impulsivo (*Transient*) e per il corpo (*Sustain*).
+- **Physical Waveguide & Modal Body Modeling:** Risonatori fisici a guide d'onda e sintesi modale in `f64` (piastre, molle, casse armoniche e risonanza simpatica eccitabile da audio o MIDI).
