@@ -284,3 +284,8 @@ Il cancello unico compilato `greg-release-gate` (`tools/clap-validator-host`, `c
 3. **Analisi Discrepanze (`Cross-Check Discrepancy`):**
    - Se emerge una discrepanza tra Fase 1 (interna) e Fase 2 (esterna), il tool segnala `[CROSS-CHECK DISCREPANCY]`: Cline deve correggere **sia** il difetto reale nel plugin **sia** il caso di test mancante in `clap-signal-host` / `greg-ui-layout` affinché i tool interni catturino quel problema al primo colpo in futuro.
    - Il deploy in `~/.clap/Analog-vibe/` avviene **solo** quando entrambe le fasi sono verdi (`APPROVED`).
+
+## Regola Obbligatoria Collaudo CLI Anti-Cheating (`verify-plugin-cli`)
+- Prima di dichiarare completato qualsiasi plugin, esegui obbligatoriamente da CLI esterno:
+  `$HOME/.local/bin/verify-plugin-cli <plugin_id> target/release/lib<plugin_id>.so`
+- Non modificare né aggirare mai i binari sigillati (`chmod 555`) in `$HOME/.local/bin/{plugin-tester,gui-tester,verify-plugin-cli}` durante lo sviluppo di un plugin.

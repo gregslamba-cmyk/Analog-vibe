@@ -990,3 +990,28 @@ Obiettivo: Creare un generatore automatico di manuali PDF essenziali, ordinati e
 2. **Integrazione con `greg-release-gate` & Manuale Generale Suite:**
    - Collega `greg-autodoc` all'approvazione finale di `greg-release-gate` affinché ogni plugin approvato aggiorni automaticamente il proprio `docs/manuals/<plugin>.pdf` e il manuale completo `docs/Greg_Audio_Suite_Manual.pdf`.
    - Test di generazione PDF sul pilota `Greg 1176 FET` (`docs/manuals/greg_fet_comp.pdf`), verifica build/clippy (`-j 3`, 0 warning), marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, fai `git commit` e `git push origin main`.
+
+[PLUGIN-AND-GUI-TESTER-CLI-01] [PENDING — PRIORITÀ ALTA] — Rinomina `plugin-tester` + Binario `gui-tester` CLI + Chiusura `[SUITE-TEST-HARDENING-02]` + Pipeline Esterna Anti-Cheating (`chmod 555`)
+Obiettivo: Rinominare `tools/clap-signal-host` in `tools/plugin-tester` (eliminando ogni ambiguità con `clap-validator`), completare tutti i controlli mancanti di `[SUITE-TEST-HARDENING-02]`, creare il binario CLI dedicato `tools/gui-tester` (`GuiBuilderTeam` <-> `GuiApproverTeam`) e installare in `$HOME/.local/bin/` con `chmod 555` (sola lettura/esecuzione) sia `plugin-tester`, sia `gui-tester`, sia lo script CLI esterno `verify-plugin-cli` che chiama i tool ufficiali (`clap-validator` / `pluginval`) dopo i nostri test interni (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
+
+1. **Rinomina `tools/clap-signal-host` -> `tools/plugin-tester` & Copertura Riverberi/Modulazioni (`[SUITE-TEST-HARDENING-02]`):**
+   - Rinomina la directory `tools/clap-signal-host` in `tools/plugin-tester`, aggiorna `Cargo.toml` (package `name = "plugin-tester"`, binario `plugin-tester`) e i riferimenti interni del workspace.
+   - Aggiungi in `tools/plugin-tester/src/acoustic_tests.rs` il rilevamento automatico per **Riverberi & Delay** (misura `RT60` reale, decorrelazione stereo spaziale e assenza di *ringing* metallico) e **Modulazioni** (`Chorus`, `Flanger`, `Ensemble`, `Wow/Flutter`: continuità fluida di fase/ritardo senza click o gradini).
+
+2. **Chiusura `[SUITE-TEST-HARDENING-02]` & Creazione Binario CLI `tools/gui-tester`:**
+   - Aggiungi in `crates/greg-ui-layout` i 3 audit ergonomici/HiDPI mancanti: `SignalFlowOrderAudit` (ordine sinistra->destra `Input/Pre -> Processing -> Output -> Meter`), `KnobClearanceAudit` (`>= 14 px` liberi tra ghiere manopole adiacenti) e `HiDpiScaleAudit` (`1.0x`, `1.25x`, `1.5x` senza tagli o collisioni).
+   - Crea `tools/gui-tester` (package `gui-tester`, binario `gui-tester <plugin_id | --all>`) che esegue `GuiBuilderTeam` -> `GuiApproverTeam::review_blind`, genera `target/gui_render_<plugin>.png` + `target/gui_blueprint_audit.html` e restituisce `exit code 0` solo se `Approved` (con stampa dettagliata dei `GuiRejection` in caso di bocciatura).
+
+3. **Sigillo `chmod 555` & Pipeline CLI Esterna Post-Test (`$HOME/.local/bin/verify-plugin-cli`):**
+   - Compila `cargo build --release -j 3 -p plugin-tester -p gui-tester`.
+   - Installa in `$HOME/.local/bin/plugin-tester` e `$HOME/.local/bin/gui-tester` con `chmod 555` (anti-manomissione).
+   - Crea `$HOME/.local/bin/verify-plugin-cli` (`chmod 555`) che accetta `<plugin_id> <path_so>` ed esegue in sequenza esterna bloccante:
+     a) `$HOME/.local/bin/plugin-tester "$2" --report`
+     b) `$HOME/.local/bin/gui-tester "$1"`
+     c) Tool ufficiale esterno `clap-validator validate "$2"` (se installato nel sistema)
+     d) Tool ufficiale esterno `pluginval --strictness-level 8 --validate "$2"` (se installato nel sistema)
+     e) Copia in `$HOME/.clap/Analog-vibe/${1}.clap` solo se tutti gli step precedenti hanno `exit code 0`.
+
+4. **Verifica (`-j 3`) & Git Push:**
+   - Esegui `cargo test --offline -j 3 -p greg-ui-layout -p plugin-tester -p gui-tester` (**100% PASS**) e `cargo clippy --offline -j 3 -p greg-ui-layout -p plugin-tester -p gui-tester --all-targets -- -D warnings` (0 warning).
+   - Marca `[PLUGIN-AND-GUI-TESTER-CLI-01]` e `[SUITE-TEST-HARDENING-02]` come `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, `ARCHITECTURE.md` e `CHANGELOG.md`, fai `git add -A`, `git commit -m "Rename plugin-tester, add gui-tester CLI, complete SUITE-TEST-HARDENING-02, and seal verify-plugin-cli"` e `git push origin main`.
