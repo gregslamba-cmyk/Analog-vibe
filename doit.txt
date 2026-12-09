@@ -1043,8 +1043,8 @@ Obiettivo: Potenziare `crates/greg-ui-layout` (e il binario sigillato `tools/gui
    - Ricompila `cargo build --release -j 3 -p gui-tester` e aggiorna `$HOME/.local/bin/gui-tester` con `chmod 555`.
    - Marca `[GUI-CRAFT-AND-INSTRUMENT-ATLAS-01]` come `[✅ COMPLETATO]` in `doit.txt`, aggiorna `GUI_DESIGN_SYSTEM.md`, `ARCHITECTURE.md` e `STATE.md`, quindi esegui `git add -A`, `git commit -m "Add OKLCH color composition rules, Squint hierarchy, and full Studio/Synth/Sampler Atlas to greg-ui-layout"` e `git push origin main`.
 
-[PLUGIN-TESTER-QUALITY-SUITE-01] [PENDING — DOPO GUI-CRAFT-AND-INSTRUMENT-ATLAS-01] — Giudice Qualità Attacco/Punch, Equalizzazione (Nyquist/Phase/Pre-Ringing) & Saturazione (Harmonic-to-Aliasing Ratio & Soft-Knee) in `tools/plugin-tester`
-Obiettivo: Potenziare `tools/plugin-tester` (`src/acoustic_tests.rs` + report HTML `--report`) con un motore di valutazione qualitativa reale su **Dinamica/Punch**, **Equalizzazione** e **Saturazione**, assegnando punteggi `0..100` e soglie bloccanti oggettive (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
+[PLUGIN-TESTER-QUALITY-SUITE-01] [PENDING — DOPO GUI-CRAFT-AND-INSTRUMENT-ATLAS-01] — Giudice Qualità Attacco/Punch, Equalizzazione, Saturatori, Gain & Non-Linearità in `tools/plugin-tester`
+Obiettivo: Potenziare `tools/plugin-tester` (`src/acoustic_tests.rs` + report HTML `--report`) con un motore di valutazione qualitativa reale su **Dinamica/Punch**, **Equalizzazione**, **Saturatori**, **Stadi Gain/Preamp** e **Non-Linearità Fisiche**, assegnando punteggi `0..100` e soglie bloccanti oggettive (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
 
 1. **Giudice Qualità Attacco & Punch (`acoustic_attack_and_punch_quality`):**
    - Campiona `Attack` su 4 step progressivi (`0%`, `25%`, `60%`, `100%`) su impulso percussivo verificando monotonicità del picco `0..2.5 ms` (zero gradini o zone morte).
@@ -1054,10 +1054,15 @@ Obiettivo: Potenziare `tools/plugin-tester` (`src/acoustic_tests.rs` + report HT
    - Impulso di Dirac per verificare assenza di pre-ringing spurio su EQ a fase minima e simmetria su fase lineare.
    - Verifica simmetria campana ad alta frequenza (`12..16 kHz`, controllo anti-cramping Nyquist), risposta piatta entro `±0.05 dB` a `0 dB` su EQ lineari e sweep continuo `Freq/Gain` senza click né instabilità di polo.
 
-3. **Giudice Qualità Saturazione (`acoustic_saturation_quality`):**
-   - **Harmonic-to-Aliasing Ratio (HAR):** sinusoide a `6.5 kHz` e `11 kHz` (`0 VU` e `+6 VU`) con separazione tra armoniche coerenti (`H2..H7`) e foldback non-armonico sotto Nyquist (bocciatura se aliasing `> -75 dBFS`).
-   - Verifica bilanciamento pari (`H2/H4`) vs dispari (`H3/H5`), continuità $C^1$ della curva di saturazione (`-36 .. +6 dBFS`, no hard-clip accidentale), disaccoppiamento DC (`< -90 dBFS`) e pulizia `IMD2/IMD3`.
+3. **Giudice Qualità Gain & Linearità (`acoustic_gain_and_linearity_quality`):**
+   - **Gain Tracking Accuracy:** varia `Input / Gain / Trim` su 5 punti (`-12, -6, 0, +6, +12 dB`) verificando precisione `±0.10 dB` sui guadagni lineari/digitali e tracking monotono calibrato sui preamp analogici.
+   - **Continuità Sub-Zero (`-60 .. -110 dBFS`):** verifica assenza di gradini di quantizzazione, gate involontari o jitter vicino allo zero sulle tabelle `AdaaLut` / `ContinuousCurveLut`.
 
-4. **Report HTML (`--report`), Sigillo `chmod 555` & Git Push:**
-   - Aggiungi nel report HTML le 3 schede punteggio (`Punch Score`, `EQ Score`, `Saturation Score`) con grafico della curva di trasferimento e spettro aliasing.
+4. **Giudice Qualità Saturatori & Non-Linearità Fisiche (`acoustic_saturation_and_nonlinearity_quality`):**
+   - **Harmonic-to-Aliasing Ratio (HAR):** sinusoide a `6.5 kHz` e `11 kHz` (`0 VU` e `+6 VU`) con separazione tra armoniche coerenti (`H2..H7`) e foldback non-armonico sotto Nyquist (bocciatura se aliasing `> -75 dBFS`).
+   - **Bilanciamento Armonico & Continuità $C^1$:** verifica firma pari (`H2/H4` valvole/Classe A) vs dispari (`H3/H5` nastro/trasformatori), curva di trasferimento `-36 .. +6 dBFS` continua $C^1$ (nessun hard-clip digitale accidentale) e disaccoppiamento DC (`< -90 dBFS` via `AcCoupling`).
+   - **Isteresi Magnetica & PSU Sag Recovery:** verifica ispessimento armonico coerente alle basse frequenze (`60..120 Hz`) nei trasformatori/nastri e recupero fluido del `PsuSag` dopo picchi energetici senza modulazioni spurie né latch-up.
+
+5. **Report HTML (`--report`), Sigillo `chmod 555` & Git Push:**
+   - Aggiungi nel report HTML le 4 schede punteggio (`Punch Score`, `EQ Score`, `Gain Linearity Score`, `Saturation & Nonlinearity Score`) con curve di trasferimento, isteresi e spettro aliasing.
    - Esegui `cargo test --offline -j 3 -p plugin-tester` e `cargo clippy --offline -j 3 -p plugin-tester --all-targets -- -D warnings` (0 warning), ricompila `cargo build --release -j 3 -p plugin-tester`, aggiorna `$HOME/.local/bin/plugin-tester` con `chmod 555`, marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md` e `ARCHITECTURE.md`, quindi esegui `git commit` e `git push origin main`.
