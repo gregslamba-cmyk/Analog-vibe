@@ -975,3 +975,18 @@ Obiettivo: Implementare dentro `tools/clap-validator-host` il motore autonomo a 
 
 2. **Build Release, Sigillo (`chmod 555`) & Test sul Pilota `Greg 1176 FET`:**
    - Compila `cargo build --release -j 3 -p clap-validator-host -p clap-signal-host`, installa `$HOME/.local/bin/greg-release-gate` (`chmod 555`), eseguilo su `greg_fet_comp`, marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md` e `ARCHITECTURE.md`, fai `git commit` e `git push origin main` + `git subtree push --prefix=tools/clap-validator-host validator main`.
+
+[AUTODOC-PDF-MANUALS-01] [PENDING — MANUALI UTENTE PDF CON RENDER GUI & DATI MISURATI] — Generatore `greg-autodoc` (`docs/manuals/<plugin>.pdf` + `docs/Greg_Audio_Suite_Manual.pdf`)
+Obiettivo: Creare un generatore automatico di manuali PDF essenziali, ordinati e professionali (2 pagine per plugin, stile scheda tecnica SSL/Neve/UA, zero papiri superflui), alimentato dai dati reali estratti dal codice, dal `PluginHardwareManifest` e dal banco di collaudo `clap-signal-host` (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
+
+1. **Struttura a 2 Pagine Pulite (`docs/manuals/<plugin>.pdf`):**
+   - **Pagina 1 — Panoramica & Controlli:**
+     * Nome ufficiale del plugin, suite (`Analog-Vibe` / `Digital-Vibe` / `Mastering-Vibe`), descrizione sintetica in 3 righe e **render PNG reale ad alta risoluzione della GUI** (`target/gui_render_<plugin>.png`, con pannello, manopole PNG e VU meter);
+     * **Tabella Parametri (`MAIN` + `+ ADV`):** sole colonne essenziali (`Controllo`, `Range / Valori`, `Default`, `Funzione pratica`), ordinate seguendo il flusso del segnale da sinistra a destra.
+   - **Pagina 2 — Specifiche Tecniche & Misure Reali di Laboratorio:**
+     * **Tabella Specifiche Essenziali:** Sample Rate (`44.1..192 kHz`), Oversampling (`1x / 2x / 4x / 8x`), Latenza (`samples / ms`), Canali (`Mono`, `Stereo`, `5.1`, `7.1`, `Sidechain Aux`);
+     * **Misure Reali da `clap-signal-host`:** THD & armoniche `H2/H3` a `0 VU` (`-18 dBFS`), risposta spettrale su **Pink Noise** e **White Noise** (`20 Hz..20 kHz` con curva compatta IN/OUT) e parametri dinamici misurati (finestra transiente `Attack`, `Release`, attenuazione massima per compressori/limiter).
+
+2. **Integrazione con `greg-release-gate` & Manuale Generale Suite:**
+   - Collega `greg-autodoc` all'approvazione finale di `greg-release-gate` affinché ogni plugin approvato aggiorni automaticamente il proprio `docs/manuals/<plugin>.pdf` e il manuale completo `docs/Greg_Audio_Suite_Manual.pdf`.
+   - Test di generazione PDF sul pilota `Greg 1176 FET` (`docs/manuals/greg_fet_comp.pdf`), verifica build/clippy (`-j 3`, 0 warning), marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, fai `git commit` e `git push origin main`.
