@@ -155,14 +155,14 @@ impl LayoutBlueprint {
         for elem in &self.elements {
             if let Some(label) = elem.label_bounds {
                 if let Some(image) = elem.image_bounds {
-                    if label.si_sovrappone(image) {
+                    if label.si_sovrappone(&image) {
                         return Err(LayoutBlueprintError::TextImageCollisionError);
                     }
                 }
             }
             if let Some(value) = elem.value_bounds {
                 if let Some(image) = elem.image_bounds {
-                    if value.si_sovrappone(image) {
+                    if value.si_sovrappone(&image) {
                         return Err(LayoutBlueprintError::TextImageCollisionError);
                     }
                 }
@@ -186,12 +186,12 @@ impl LayoutBlueprint {
                         h: img.h - 2.0 * margin,
                     };
                     if let Some(label) = elem.label_bounds {
-                        if !contained.contains(label) {
+                        if !contained.contains(&label) {
                             return Err(LayoutBlueprintError::NeedleContainmentError);
                         }
                     }
                     if let Some(value) = elem.value_bounds {
-                        if !contained.contains(value) {
+                        if !contained.contains(&value) {
                             return Err(LayoutBlueprintError::NeedleContainmentError);
                         }
                     }

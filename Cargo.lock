@@ -607,16 +607,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "clap-signal-host"
-version = "0.1.0"
-dependencies = [
- "clap-sys",
- "clap-sys-wrapper",
- "core-dsp",
- "libc",
-]
-
-[[package]]
 name = "clap-sys"
 version = "0.5.0"
 source = "git+https://github.com/micahrj/clap-sys.git?rev=25d7f53fdb6363ad63fbd80049cb7a42a97ac156#25d7f53fdb6363ad63fbd80049cb7a42a97ac156"
@@ -1957,6 +1947,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "gui-tester"
+version = "0.1.0"
+
+[[package]]
 name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2821,6 +2815,16 @@ dependencies = [
  "core-dsp",
  "nih_plug",
  "num-traits",
+]
+
+[[package]]
+name = "plugin-tester"
+version = "0.1.0"
+dependencies = [
+ "clap-sys",
+ "clap-sys-wrapper",
+ "core-dsp",
+ "libc",
 ]
 
 [[package]]

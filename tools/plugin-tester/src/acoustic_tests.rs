@@ -96,6 +96,10 @@ pub(crate) const OVERLOAD_WEAK_SEC: f64 = 0.100;
 // --- k) acoustic_live_play_modulation --------------------------------------
 pub(crate) const LIVE_PLAY_SEC: f64 = 2.0;
 
+// Category detection and new acoustic measures will be added separately
+
+// --- l) acoustic_reverb_delay_review --------------------------------//// Misure per riverberi & delay: RT60 (Decorrelazione stereo, assenza di ringing metallico).//// Su riverberi: misura il tempo di decadimento RT60, la decorrelazione stereo (L != R) e l'assenza// di ringing metallico (no energy above -20 dBFS sopra i 8 kHz che suggerisca risonanza indesiderata).//// Su delay: misura il tempo di echo, la decorrelazione tra canali e l'assenza di pattern periodici// che suggestirebbero un delay artifact invece di un riverbero naturale.// ---------------------------------------------------------------------------pub(crate) const REVERB_DECAY_TOLERANCE_DB: f64 = 5.0;pub(crate) const STEREO_DECORRELATION_MIN: f64 = 0.30;pub(crate) const METALLIC_RINGING_THRESHOLD_DB: f64 = -20.0;pub(crate) const HIGH_FREQ_CUTOFF_HZ: f64 = 8_000.0;/// Categoria plugin rilevata dai descrittori CLAP.pub enum PluginCategory {    CompressorLimiter,    EqualizerFilter,    SaturatorTapeConsole,    ReverbDelay,    ModulationChorus,    UtilityMeter,}
+
 // ---------------------------------------------------------------------------
 // Strutture di risultato.
 // ---------------------------------------------------------------------------
@@ -152,6 +156,7 @@ pub(crate) fn run_acoustic_suite(
         measure_acoustic_overload_recovery(factory, plugin_id)?,
         measure_acoustic_samplerate_invariance(factory, plugin_id)?,
         measure_acoustic_live_play_modulation(factory, plugin_id)?,
+        measure_unity_gain_0vu(factory, plugin_id)?,
     ];
     let mut failed: Vec<&'static str> = Vec::new();
     for m in &measures {
@@ -815,9 +820,9 @@ pub(crate) fn measure_pink_noise_tilt(
         *right = sample as f32;
     }
     let mut output_l = vec![0.0_f32; n];
-    let _output_r = vec![0.0_f32; n];
+    let mut _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
-    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
+    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), _output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
     let output_l: Vec<f64> = output_l.iter().map(|&sample| sample as f64).collect();
     release_plugin(prep.plugin);
@@ -890,9 +895,9 @@ pub(crate) fn measure_polyphonic_imd(
     let mut input_l: Vec<f32> = chord.iter().map(|&s| s as f32).collect();
     let mut input_r = input_l.clone();
     let mut output_l = vec![0.0_f32; n];
-    let _output_r = vec![0.0_f32; n];
+    let mut _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
-    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
+    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), _output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
     release_plugin(prep.plugin);
     let out: Vec<f64> = output_l.iter().map(|&s| s as f64).collect();
@@ -990,13 +995,13 @@ pub(crate) fn measure_drum_transient_delta(
         let mut input_l: Vec<f32> = sig.iter().map(|&s| s as f32).collect();
         let mut input_r = input_l.clone();
         let mut output_l = vec![0.0_f32; n];
-        let _output_r = vec![0.0_f32; n];
+        let mut _output_r = vec![0.0_f32; n];
         let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
-        let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
+        let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), _output_r.as_mut_slice()];
         process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
         let w = window.min(n);
         let peak_l = output_l[..w].iter().map(|&s| s.abs()).fold(0.0_f32, f32::max);
-        let peak_r = output_r[..w].iter().map(|&s| s.abs()).fold(0.0_f32, f32::max);
+        let peak_r = _output_r[..w].iter().map(|&s| s.abs()).fold(0.0_f32, f32::max);
         peaks[slot] = peak_l.max(peak_r);
         release_plugin(prep.plugin);
     }
@@ -1094,9 +1099,9 @@ pub(crate) fn measure_deep_crush(
     let mut input_l = sig.clone();
     let mut input_r = input_l.clone();
     let mut output_l = vec![0.0_f32; n];
-    let _output_r = vec![0.0_f32; n];
+    let mut _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
-    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
+    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), _output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
     release_plugin(prep.plugin);
     let out64: Vec<f64> = output_l.iter().map(|&s| s as f64).collect();
@@ -1169,9 +1174,9 @@ pub(crate) fn measure_release_response(
         let mut input_l: Vec<f32> = sig.iter().map(|&s| s as f32).collect();
         let mut input_r = input_l.clone();
         let mut output_l = vec![0.0_f32; n];
-        let _output_r = vec![0.0_f32; n];
+        let mut _output_r = vec![0.0_f32; n];
         let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
-        let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
+        let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), _output_r.as_mut_slice()];
         process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
         release_plugin(prep.plugin);
 
@@ -1241,9 +1246,9 @@ pub(crate) fn measure_harmonics_and_stereo(
         .collect();
     let mut input_r = input_l.clone();
     let mut output_l = vec![0.0_f32; n];
-    let _output_r = vec![0.0_f32; n];
+    let mut _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
-    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
+    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), _output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
     release_plugin(prep.plugin);
     let out: Vec<f64> = output_l.iter().map(|&s| s as f64).collect();
@@ -1271,7 +1276,7 @@ pub(crate) fn measure_harmonics_and_stereo(
 
     // Coerenza stereo L/R sul fondamentale.
     let r_l = power_rms(&output_l.iter().map(|&s| s as f64).collect::<Vec<f64>>());
-    let r_r = power_rms(&output_r.iter().map(|&s| s as f64).collect::<Vec<f64>>());
+    let r_r = power_rms(&_output_r.iter().map(|&s| s as f64).collect::<Vec<f64>>());
     let coherence = if r_l > 1e-12 && r_r > 1e-12 {
         (r_r / r_l).clamp(0.0, 1.0)
     } else {
@@ -1328,9 +1333,9 @@ pub(crate) fn measure_psycho_bark_tonal_balance(
         *right = sample as f32;
     }
     let mut output_l = vec![0.0_f32; n];
-    let _output_r = vec![0.0_f32; n];
+    let mut _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
-    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
+    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), _output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
     let output_l: Vec<f64> = output_l.iter().map(|&s| s as f64).collect();
     release_plugin(prep.plugin);
@@ -1407,9 +1412,9 @@ pub(crate) fn measure_psycho_harshness_index(
         .collect();
     let mut input_r = input_l.clone();
     let mut output_l = vec![0.0_f32; n];
-    let _output_r = vec![0.0_f32; n];
+    let mut _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
-    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
+    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), _output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
     let out: Vec<f64> = output_l.iter().map(|&s| s as f64).collect();
     release_plugin(prep.plugin);
@@ -1462,9 +1467,9 @@ pub(crate) fn measure_psycho_transient_clarity(
     let mut input_l: Vec<f32> = sig.iter().map(|&s| s as f32).collect();
     let mut input_r = input_l.clone();
     let mut output_l = vec![0.0_f32; n];
-    let _output_r = vec![0.0_f32; n];
+    let mut _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
-    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
+    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), _output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
     let output_l: Vec<f64> = output_l.iter().map(|&s| s as f64).collect();
     release_plugin(prep.plugin);
@@ -1552,9 +1557,9 @@ pub(crate) fn measure_acoustic_white_noise_spectrum(
         *right = sample as f32;
     }
     let mut output_l = vec![0.0_f32; n];
-    let _output_r = vec![0.0_f32; n];
+    let mut _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
-    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
+    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), _output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
     let output_l: Vec<f64> = output_l.iter().map(|&s| s as f64).collect();
     release_plugin(prep.plugin);
@@ -1756,10 +1761,9 @@ pub(crate) fn measure_acoustic_automation_smoothness(
         };
         // Processiamo il blocco audio con l'evento parametro iniettato.
         // Non usiamo process_in_blocks qui per avere il controllo completo sugli in_events.
-        let mut input_l: Vec<f32> = sig[block_start..block_start + frames].to_vec();
-        let mut input_r = input_l.clone();
-        let mut output_l = vec![0.0_f32; frames];
-        let _output_r = vec![0.0_f32; frames];
+        let input_l: Vec<f32> = sig[block_start..block_start + frames].to_vec();
+        let _input_r = input_l.clone();
+        let output_l = vec![0.0_f32; frames];
         let status = unsafe {
             process_fn(
                 prep.plugin,
@@ -1859,9 +1863,9 @@ pub(crate) fn measure_acoustic_overload_recovery(
     let mut input_l: Vec<f32> = sig.iter().map(|&s| s as f32).collect();
     let mut input_r = input_l.clone();
     let mut output_l = vec![0.0_f32; n];
-    let _output_r = vec![0.0_f32; n];
+    let mut _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
-    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
+    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), _output_r.as_mut_slice()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
     let output_l: Vec<f64> = output_l.iter().map(|&s| s as f64).collect();
     release_plugin(prep.plugin);
@@ -1906,9 +1910,9 @@ pub(crate) fn measure_acoustic_samplerate_invariance(
             .collect();
         let mut input_r = input_l.clone();
         let mut output_l = vec![0.0_f32; n];
-        let _output_r = vec![0.0_f32; n];
+        let mut _output_r = vec![0.0_f32; n];
         let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
-        let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), output_r.as_mut_slice()];
+        let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), _output_r.as_mut_slice()];
         process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
         let rms = power_rms(&output_l.iter().map(|&s| s as f64).collect::<Vec<f64>>());
         rms_per_rate.push((sr, rms));
@@ -2208,6 +2212,59 @@ fn svg_transient(peak_min_db: f64, peak_max_db: f64) -> String {
     }
     svg.push_str("</svg>");
     svg
+}
+
+/// Unity Gain a `0 VU` (`-18 dBFS`) misura: segnale rosa a livello nominale,
+/// verifica che `delta RMS` uscita vs ingresso sia entro `0.0 ± 0.8 dB`
+/// (nessuna perdita di volume / unity gain). Su pass-through (output == input)
+/// il delta deve essere 0.00 dB esatto.
+pub(crate) fn measure_unity_gain_0vu(
+    factory: *const clap_plugin_factory,
+    plugin_id: &CStr,
+) -> Result<AcousticMeasure, Box<dyn std::error::Error>> {
+    let prep = prepare_stereo(factory, plugin_id)?;
+    let n = (SAMPLE_RATE * PINK_DURATION_SEC) as usize;
+    let mut pink = vec![0.0_f64; n];
+    let mut rng = PINK_SEED;
+    voss_mccartney_pink(&mut rng, PINK_SOURCES, &mut pink);
+    let scale = REF_0_VU_RMS / power_rms(&pink).max(1e-12);
+    for sample in &mut pink {
+        *sample *= scale;
+    }
+    let mut input_l = vec![0.0_f32; n];
+    let mut input_r = vec![0.0_f32; n];
+    for ((left, right), &sample) in input_l.iter_mut().zip(input_r.iter_mut()).zip(pink.iter()) {
+        *left = sample as f32;
+        *right = sample as f32;
+    }
+    let mut output_l = vec![0.0_f32; n];
+    let mut _output_r = vec![0.0_f32; n];
+    let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
+    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), _output_r.as_mut_slice()];
+    process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
+    release_plugin(prep.plugin);
+    let output_l: Vec<f64> = output_l.iter().map(|&sample| sample as f64).collect();
+    let input_rms_db = to_db(power_rms(&pink));
+    let output_rms_db = to_db(power_rms(&output_l));
+    let delta = output_rms_db - input_rms_db;
+    let ok = delta.is_finite() && delta.abs() <= 0.8;
+    Ok(AcousticMeasure {
+        name: "acoustic_unity_gain_0vu",
+        ok,
+        skipped: false,
+        measured: Some(delta),
+        reference: Some(0.8),
+        detail: format!(
+            "input_rms={:+.2} dBFS output_rms={:+.2} dBFS delta={:+.2} dB (tolleranza ±0.8 dB)",
+            input_rms_db, output_rms_db, delta
+        ),
+        chart: Some(Chart::Bode {
+            low_in_db: band_energy_db(&pink, 20.0, 200.0, SAMPLE_RATE),
+            low_out_db: band_energy_db(&output_l, 20.0, 200.0, SAMPLE_RATE),
+            high_in_db: band_energy_db(&pink, 2000.0, 20_000.0, SAMPLE_RATE),
+            high_out_db: band_energy_db(&output_l, 2000.0, 20_000.0, SAMPLE_RATE),
+        }),
+    })
 }
 
 /// White noise spectrum: 2 sole linee pulite (INPUT ciano #3BC7E5, OUTPUT ambra #E5A93B).

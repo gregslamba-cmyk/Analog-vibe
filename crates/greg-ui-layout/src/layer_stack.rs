@@ -77,6 +77,15 @@ impl Rect {
             && other.x + other.w <= self.x + self.w
             && other.y + other.h <= self.y + self.h
     }
+
+    /// Restituisce `true` se questo rettangolo si sovrappone a `other`
+    pub fn si_sovrappone(&self, other: &Rect) -> bool {
+        !self.is_empty() && !other.is_empty()
+            && other.x < self.x + self.w
+            && other.x + other.w > self.x
+            && other.y < self.y + self.h
+            && other.y + other.h > self.y
+    }
 }
 
 /// Uno strato dello stack: ordine di rendering, nome, opacita' e bounds.
