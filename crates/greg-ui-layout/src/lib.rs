@@ -18,6 +18,7 @@
 #![forbid(unsafe_code)]
 
 pub mod blueprint;
+pub mod color_and_craft_science;
 pub mod design_critique;
 pub mod design_grammar;
 pub mod layer_stack;

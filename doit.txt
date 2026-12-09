@@ -1016,7 +1016,7 @@ Obiettivo: Rinominare `tools/clap-signal-host` in `tools/plugin-tester` (elimina
    - Esegui `cargo test --offline -j 3 -p greg-ui-layout -p plugin-tester -p gui-tester` (**100% PASS**) e `cargo clippy --offline -j 3 -p greg-ui-layout -p plugin-tester -p gui-tester --all-targets -- -D warnings` (0 warning).
    - Marca `[PLUGIN-AND-GUI-TESTER-CLI-01]` e `[SUITE-TEST-HARDENING-02]` come `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, `ARCHITECTURE.md` e `CHANGELOG.md`, fai `git add -A`, `git commit -m "Rename plugin-tester, add gui-tester CLI, complete SUITE-TEST-HARDENING-02, and seal verify-plugin-cli"` e `git push origin main`.
 
-[GUI-CRAFT-AND-INSTRUMENT-ATLAS-01] [PENDING — NEXT STEP DOPO PLUGIN-AND-GUI-TESTER-CLI-01] — Scienza Completa del Colore & Composizione Cromatica + Atlante Totale Hardware, Synth, Campionatori & Strumenti in `greg-ui-layout` / `gui-tester`
+[GUI-CRAFT-AND-INSTRUMENT-ATLAS-01] [✅ COMPLETATO — Completato Cline] — Scienza Completa del Colore & Composizione Cromatica + Atlante Totale Hardware, Synth, Campionatori & Strumenti in `greg-ui-layout` / `gui-tester`
 Obiettivo: Potenziare `crates/greg-ui-layout` (e il binario sigillato `tools/gui-tester`) affinché rappresenti una garanzia matematica ed estetica di prodotto commerciale di altissimo livello, integrando **tutte le regole di composizione cromatica percettiva**, la **gerarchia visiva & Legge di Miller** e l'**Atlante Completo degli Archetipi di Strumenti Musicali, Synth, Campionatori e Hardware da Studio** (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
 
 1. **Modulo `crates/greg-ui-layout/src/color_and_craft_science.rs` — Tutte le Regole di Composizione Cromatica & Percezione:**
