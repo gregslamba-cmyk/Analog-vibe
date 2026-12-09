@@ -1043,7 +1043,7 @@ Obiettivo: Potenziare `crates/greg-ui-layout` (e il binario sigillato `tools/gui
    - Ricompila `cargo build --release -j 3 -p gui-tester` e aggiorna `$HOME/.local/bin/gui-tester` con `chmod 555`.
    - Marca `[GUI-CRAFT-AND-INSTRUMENT-ATLAS-01]` come `[✅ COMPLETATO]` in `doit.txt`, aggiorna `GUI_DESIGN_SYSTEM.md`, `ARCHITECTURE.md` e `STATE.md`, quindi esegui `git add -A`, `git commit -m "Add OKLCH color composition rules, Squint hierarchy, and full Studio/Synth/Sampler Atlas to greg-ui-layout"` e `git push origin main`.
 
-[PLUGIN-TESTER-QUALITY-SUITE-01] [PENDING — DOPO GUI-CRAFT-AND-INSTRUMENT-ATLAS-01] — Giudice Qualità Attacco/Punch, Equalizzazione, Saturatori, Gain & Non-Linearità in `tools/plugin-tester`
+[PLUGIN-TESTER-QUALITY-SUITE-01] [✅ COMPLETATO — Cline] — Giudice Qualità Attacco/Punch, Equalizzazione, Saturatori, Gain & Non-Linearità in `tools/plugin-tester`
 Obiettivo: Potenziare `tools/plugin-tester` (`src/acoustic_tests.rs` + report HTML `--report`) con un motore di valutazione qualitativa reale su **Dinamica/Punch**, **Equalizzazione**, **Saturatori**, **Stadi Gain/Preamp** e **Non-Linearità Fisiche**, assegnando punteggi `0..100` e soglie bloccanti oggettive (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
 
 1. **Giudice Qualità Attacco & Punch (`acoustic_attack_and_punch_quality`):**
