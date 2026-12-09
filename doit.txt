@@ -1086,3 +1086,31 @@ Obiettivo: Aggiungere in `tools/plugin-tester` (`src/acoustic_tests.rs` + `--rep
    - Esegui `cargo test --offline -j 3 -p plugin-tester -p gui-tester -p greg-ui-layout` e `cargo clippy --offline -j 3 -p plugin-tester -p gui-tester -p greg-ui-layout --all-targets -- -D warnings` (0 warning).
    - Ricompila `cargo build --release -j 3 -p plugin-tester -p gui-tester`, aggiorna `$HOME/.local/bin/plugin-tester` e `$HOME/.local/bin/gui-tester` ri-sigillando entrambi con `chmod 555`.
    - Marca `[TESTER-EXCITER-SUB-CREATIVE-01]` come `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md` e `GUI_DESIGN_SYSTEM.md`, quindi esegui `git add -A`, `git commit -m "Add dedicated audio and GUI quality judges for Exciter, Low Enhancer, and Creative FX"` e `git push origin main`.
+
+[TESTER-FULL-SUITE-COVERAGE-01] [PENDING — DOPO TESTER-EXCITER-SUB-CREATIVE-01] — Copertura Finale 100% Audio & GUI per Routing/Patchbay/Crossover, Console/Mixer, Limiter/Gate, Restauro e Strumenti (`plugin-tester` + `gui-tester`)
+Obiettivo: Completare definitivamente la matrice di collaudo in `tools/plugin-tester` (`src/acoustic_tests.rs` + `--report`) e in `crates/greg-ui-layout` (`hardware_manifest.rs` + `GuiApproverTeam`) includendo le ultime 5 categorie di processori e strumenti (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
+
+1. **Routing, Patchbay & Crossover Multibanda (`acoustic_routing_and_xover_quality` + GUI):**
+   - **Audio (`plugin-tester`):** somma parallela `ParallelSum` di 2 rami identici a `+6.02 dB`, cancellazione `Invert` a `<= -120 dBFS`, somma piatta `Low + Mid + High` dei crossover (`greg_multiband_rack`, `greg_analog_xover`, `greg_digital_xover`) entro `±0.05 dB` a unità e roundtrip Mid/Side `Enc -> Dec` entro `±0.001 dB`.
+   - **GUI (`gui-tester`):** presenza cavi/matrice anti-collisione, flusso leggibile `IN -> SLOT -> SUM -> OUT` e curve di crossover visibili.
+
+2. **Console, Channel Strip & Sommatori (`acoustic_console_and_summing_quality` + GUI):**
+   - **Audio (`plugin-tester`):** diafonia adiacente fisicamente coerente (`-75 .. -95 dB` su Ch2 vs `< -115 dB` su Ch16 con roll-off reale), headroom sommatore `16/32ch` senza clipping digitale, Mute/Solo click-free e cambio risposta dinamica reale all'inversione ordine catena `Pre -> EQ -> Dyn` vs `Pre -> Dyn -> EQ`.
+   - **GUI (`gui-tester`):** strisce verticali `ChannelColumn` con fader `100 mm` per mixer/canali, rack 2U orizzontale (`~1040x340 px`) per Channel Strip e aggiornamento tema/manopole al cambio profilo console (`8078`, `4000`, `2520`, `32C`).
+
+3. **Limiter Brickwall & Noise Gate / Expander / De-Esser (`acoustic_limiter_and_gate_quality` + GUI):**
+   - **Audio (`plugin-tester`):** tenuta True-Peak `<= Ceiling + 0.05 dBTP` su picchi intersample `+6 dBFS` (`greg-limiter`), isteresi anti-chattering su segnale attorno alla soglia (`Threshold ± 1 dB`) con rispetto `Range/Hold` (`greg-gate` / `greg_expander`) e riduzione selettiva sibilanti `5..9 kHz` preservando `150..500 Hz` entro `±0.2 dB` (`greg_deesser`).
+   - **GUI (`gui-tester`):** LED di stato `OPEN / HOLD / CLOSED`, meter `GR / True Peak` rapido e curva soglia/ginocchio leggibile.
+
+4. **Restauro Audio & Riparazione (`acoustic_restoration_quality` + GUI):**
+   - **Audio (`plugin-tester`):** miglioramento `SNR >= 12 dB` senza *musical noise* nei silenzi (`greg_denoiser`), abbattimento hum `50/60 Hz + armoniche >= 25 dB` senza scavare lo spettro (`greg_dehummer`) e ricostruzione liscia dei picchi tosati (`declipper` / `declicker`).
+   - **GUI (`gui-tester`):** presenza obbligatoria del pulsante **`Delta / Listen Diff`** e visualizzatore spettrale/onda prima-dopo.
+
+5. **Synth, Campionatori & Drum Machine (`acoustic_instrument_quality` + GUI):**
+   - **Audio (`plugin-tester`):** Note-On / Note-Off MIDI polifonici senza note bloccate (*zero stuck notes*) né click su voice-stealing, tracking intonazione `C1..C7` entro `±1 cent` e aliasing `< -80 dBFS` sulle note acute.
+   - **GUI (`gui-tester`):** flusso sinistra -> destra (`Osc -> Filter -> Env -> LFO -> FX`) per synth sottrattivi, griglia `4x4` per sampler e sequencer `16-step` per drum machine.
+
+6. **Verifica (`-j 3`), Sigillo `chmod 555` & Git Push:**
+   - Esegui `cargo test --offline -j 3 -p plugin-tester -p gui-tester -p greg-ui-layout` e `cargo clippy --offline -j 3 -p plugin-tester -p gui-tester -p greg-ui-layout --all-targets -- -D warnings` (0 warning).
+   - Ricompila `cargo build --release -j 3 -p plugin-tester -p gui-tester`, aggiorna `$HOME/.local/bin/plugin-tester` e `$HOME/.local/bin/gui-tester` ri-sigillando entrambi con `chmod 555`.
+   - Marca `[TESTER-FULL-SUITE-COVERAGE-01]` come `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, `ARCHITECTURE.md` e `GUI_DESIGN_SYSTEM.md`, quindi esegui `git add -A`, `git commit -m "Add full suite coverage (Routing, Console, Limiter/Gate, Restoration, Instruments) to plugin-tester and gui-tester"` e `git push origin main`.
