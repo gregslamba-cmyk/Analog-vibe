@@ -1066,3 +1066,23 @@ Obiettivo: Potenziare `tools/plugin-tester` (`src/acoustic_tests.rs` + report HT
 5. **Report HTML (`--report`), Sigillo `chmod 555` & Git Push:**
    - Aggiungi nel report HTML le 4 schede punteggio (`Punch Score`, `EQ Score`, `Gain Linearity Score`, `Saturation & Nonlinearity Score`) con curve di trasferimento, isteresi e spettro aliasing.
    - Esegui `cargo test --offline -j 3 -p plugin-tester` e `cargo clippy --offline -j 3 -p plugin-tester --all-targets -- -D warnings` (0 warning), ricompila `cargo build --release -j 3 -p plugin-tester`, aggiorna `$HOME/.local/bin/plugin-tester` con `chmod 555`, marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md` e `ARCHITECTURE.md`, quindi esegui `git commit` e `git push origin main`.
+
+[TESTER-EXCITER-SUB-CREATIVE-01] [PENDING — DOPO PLUGIN-TESTER-QUALITY-SUITE-01] — Giudici Audio & GUI Dedicati per Exciter, Low-End Enhancer & Effetti Creativi (`plugin-tester` + `gui-tester`)
+Obiettivo: Aggiungere in `tools/plugin-tester` (`src/acoustic_tests.rs` + `--report`) e in `crates/greg-ui-layout` (`hardware_manifest.rs` + `color_and_craft_science.rs`) le metriche audio e le regole estetiche/ergonomiche dedicate a **Exciter Armonici**, **Subharmonic Low Enhancer** ed **Effetti Creativi** (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
+
+1. **Test Audio Dedicati in `tools/plugin-tester/src/acoustic_tests.rs`:**
+   - **Exciter (`acoustic_exciter_quality`):** sorgente low-passed `@ 3 kHz` -> verifica generazione armonica coerente `4..16 kHz` senza aliasing (`< -75 dBFS`), assenza di comb-filtering in `Dry/Wet = 50%` e controllo sibilanza `5..8 kHz` (`psycho_harshness_index`).
+   - **Low-End Enhancer (`acoustic_low_enhancer_quality`):** burst a `80 Hz` e `110 Hz` -> verifica sintesi sub-ottava reale a `-1 oct` (`40/55 Hz`) e `-2 oct` (`20/27.5 Hz`), pulizia della banda vocale `> 250 Hz`, monocompatibilità rigorosa sotto `90 Hz` (`corr >= 0.99`) e decay controllato.
+   - **Effetti Creativi (`acoustic_creative_fx_quality`):**
+     * *Destroyer / Wavefolder / Bitcrusher:* progressione stadi non-lineari, disaccoppiamento DC (`< -90 dBFS`) e controllo `Dry/Wet`.
+     * *Transient Shaper:* incremento picco `0..3 ms` (`Attack +`) e modifica coda `15..80 ms` (`Sustain +/-`).
+     * *Pitch/Formant & Stereo Imager:* tracking intonazione `±12 st` e monocompatibilità `L+R` (`perdita <= 3 dB`).
+
+2. **Regole GUI Dedicate in `crates/greg-ui-layout` (`hardware_manifest.rs` + `GuiApproverTeam`):**
+   - **Exciter & Low Enhancer:** obbligo di indicatori attività dedicati (armonica HF per Exciter; `-1 Oct / -2 Oct` per Low Enhancer), separazione `Tune/Crossover` vs `Synthesis Level` e schema cromatico `60-30-10`.
+   - **Effetti Creativi:** obbligo di visualizzatore centrale funzionale (transfer curve, transient envelope, goniometro/correlazione, tap-delay grid), blocchi sequenziali secondo Legge di Miller (`<= 7` controlli per stadio) e controllo `Dry/Wet` sempre ancorato a destra.
+
+3. **Verifica (`-j 3`), Sigillo `chmod 555` & Git Push:**
+   - Esegui `cargo test --offline -j 3 -p plugin-tester -p gui-tester -p greg-ui-layout` e `cargo clippy --offline -j 3 -p plugin-tester -p gui-tester -p greg-ui-layout --all-targets -- -D warnings` (0 warning).
+   - Ricompila `cargo build --release -j 3 -p plugin-tester -p gui-tester`, aggiorna `$HOME/.local/bin/plugin-tester` e `$HOME/.local/bin/gui-tester` ri-sigillando entrambi con `chmod 555`.
+   - Marca `[TESTER-EXCITER-SUB-CREATIVE-01]` come `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md` e `GUI_DESIGN_SYSTEM.md`, quindi esegui `git add -A`, `git commit -m "Add dedicated audio and GUI quality judges for Exciter, Low Enhancer, and Creative FX"` e `git push origin main`.
