@@ -274,3 +274,13 @@ Dentro `crates/greg-ui-layout` (eseguito automaticamente in fase di build/test d
   - Esegui `cargo test --offline -j 3 -p greg-ui-layout -p greg_gui_core` (100% PASS) e `cargo clippy --offline -j 3 -p greg-ui-layout -p greg_gui_core --all-targets -- -D warnings` (0 warning).
   - Aggiorna `.clinerules` imponendo l'uso obbligatorio di `LayoutBlueprint` + `DesignCritiqueAuditor::audit_blueprint()` su ogni GUI.
   - Aggiorna `ARCHITECTURE.md` e `STATE.md`, fai `git add -A`, `git commit -m "Harden greg-ui-layout with LayoutBlueprint, PNG aspect-ratio lock, text-image collision check, and panel coverage audit"` e `git push origin main` + `git subtree push --prefix=crates/greg_gui_core gui main`.
+
+## PIPELINE DI COLLAUDO A 2 FASI (`Fase 1 Interna` -> `Fase 2 Esterna` + `Cross-Check Discrepanze`)
+Il cancello unico compilato `greg-release-gate` (`tools/clap-validator-host`, `chmod 555`) esegue internamente in autonomia:
+1. **Fase 1 — Giudici Interni (`clap-signal-host` + `GuiApproverTeam`):**
+   - Esegue per primi tutti i test acustici/psicoacustici (inclusi Unity Gain `0 VU` e profili categoria) e la Doppia Black-Box GUI (`GuiBuilderTeam` <-> `GuiApproverTeam` con PNG reali obbligatori).
+2. **Fase 2 — Validatori Open-Source Esterni (`clap-validator` & `pluginval`):**
+   - Subito dopo la Fase 1, un modulo interno del tool invoca direttamente `clap-validator` (conformità protocollo CLAP) e `pluginval` (stress test buffer/thread, se installati sul sistema) con gli argomenti calibrati per l'archetipo del plugin.
+3. **Analisi Discrepanze (`Cross-Check Discrepancy`):**
+   - Se emerge una discrepanza tra Fase 1 (interna) e Fase 2 (esterna), il tool segnala `[CROSS-CHECK DISCREPANCY]`: Cline deve correggere **sia** il difetto reale nel plugin **sia** il caso di test mancante in `clap-signal-host` / `greg-ui-layout` affinché i tool interni catturino quel problema al primo colpo in futuro.
+   - Il deploy in `~/.clap/Analog-vibe/` avviene **solo** quando entrambe le fasi sono verdi (`APPROVED`).

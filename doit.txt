@@ -872,7 +872,7 @@ Obiettivo: Applicare il Protocollo Red-Team Black-Box a 3 Giudici rendendo `crat
    - Allinea la GUI di `Greg 1176 FET` (`860 x 340 px`, pannello pieno `860 x 268 px`, manopole `72 px` / `56 px` con testo sopra/sotto mai sovrapposto, VU meter orizzontale `170 x 110 px` scontornato con ago interno).
    - Supera tutti e 3 i Giudici del Protocollo Red-Team (`greg-signal-gate` 100% PASS + `DesignCritiqueAuditor` + `sha256sum`), aggiorna `~/.clap/Analog-vibe/greg_fet_comp.clap`, `STATE.md`, `doit.txt` e fai `git commit` + `git push`.
 
-[GUI-INTERTEAM-GATE-01] [✅ COMPLETATO] — `GuiBuilderTeam` <-> `GuiApproverTeam` (`gate_contract.rs`, `builder_team.rs`, `approver_team.rs`) & Fix Finale `Greg 1176 FET`
+[GUI-INTERTEAM-GATE-01] [✅ COMPLETATO CODE CHANGES] — `GuiBuilderTeam` <-> `GuiApproverTeam` (`gate_contract.rs`, `builder_team.rs`, `approver_team.rs`) & Fix Finale `Greg 1176 FET`
 Obiettivo: Implementare la separazione fisica a **doppia black-box** dentro `crates/greg-ui-layout` (e `crates/greg_gui_core`), collegata al ciclo di test/compilazione dei plugin, e applicarla subito per rifare e approvare la GUI del `Greg 1176 FET` + il check di Unity Gain `0 VU` (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`, zero alloc/lock in `process()`):
 
 1. **Separazione Fisica a Doppia Black-Box in `crates/greg-ui-layout`:**
@@ -963,3 +963,15 @@ Obiettivo: Dotare `crates/greg-ui-layout` della conoscenza completa, esplicita e
 
 [DOCS-TOOLS-READMES-01] [PENDING — DOCUMENTAZIONE DEDICATA STRUMENTI] — Creare `README.md` autonomi per `tools/clap-signal-host`, `crates/greg-ui-layout`, `crates/greg_gui_core` e `core-dsp`
 Obiettivo: Scrivere un `README.md` completo, tecnico e pronto per pubblicazione indipendente in ciascuno dei 4 strumenti principali (`tools/clap-signal-host/README.md`, `crates/greg-ui-layout/README.md`, `crates/greg_gui_core/README.md`, `core-dsp/README.md`) documentando architettura, API, comandi CLI (`--report`, `--compare`), regole black-box e criteri di validazione (`-j 3`), poi aggiornare `STATE.md`, marca `[✅ COMPLETATO]` in `doit.txt`, fai `git commit` e `git push origin main` + `git subtree push` sui rispettivi repo.
+
+[UNIFIED-RELEASE-GATE-01] [PENDING — PIPELINE A 2 FASI: FASE 1 INTERNA -> FASE 2 ESTERNA + CROSS-CHECK] — Modulo di Orchestrazione Interna in `tools/clap-validator-host` (`greg-release-gate`)
+Obiettivo: Implementare dentro `tools/clap-validator-host` il motore autonomo a 2 fasi (eseguito direttamente dal codice Rust senza che Cline lanci comandi sparsi) che orchestra prima i nostri tool interni e poi i validatori open-source esterni (`clap-validator` / `pluginval`), rilevando eventuali discrepanze tra i due (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
+
+1. **Modulo Interno `external_cross_check.rs` in `tools/clap-validator-host`:**
+   - **Fase 1 (Tool Interni):** esegue `clap-signal-host` completo (`100% PASS`) + il gate visivo `GuiBuilderTeam` <-> `GuiApproverTeam` (`Approved`).
+   - **Fase 2 (Validatori Open-Source Esterni):** invoca direttamente via `std::process::Command` `clap-validator validate` e `pluginval --strictness-level 8 --validate` (quando presenti nel `PATH` o in `~/.local/bin/`) configurando automaticamente timeout e parametri in base alla categoria del plugin (es. canali mono/stereo/surround, bypass, stato).
+   - **Rilevamento Discrepanze (`CrossCheckVerdict`):** se Fase 1 passa ma Fase 2 fallisce (o viceversa), stampa un report strutturato `[CROSS-CHECK DISCREPANCY]` con l'output esatto affinché vengano aggiornati sia il codice del plugin sia il test interno corrispondente.
+   - **Deploy Automatico Sigillato:** copia `target/release/lib<plugin>.so` in `$HOME/.clap/Analog-vibe/<plugin>.clap` **solo** quando Fase 1 e Fase 2 sono entrambe `PASS/APPROVED`.
+
+2. **Build Release, Sigillo (`chmod 555`) & Test sul Pilota `Greg 1176 FET`:**
+   - Compila `cargo build --release -j 3 -p clap-validator-host -p clap-signal-host`, installa `$HOME/.local/bin/greg-release-gate` (`chmod 555`), eseguilo su `greg_fet_comp`, marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md` e `ARCHITECTURE.md`, fai `git commit` e `git push origin main` + `git subtree push --prefix=tools/clap-validator-host validator main`.
