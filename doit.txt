@@ -991,7 +991,7 @@ Obiettivo: Creare un generatore automatico di manuali PDF essenziali, ordinati e
    - Collega `greg-autodoc` all'approvazione finale di `greg-release-gate` affinché ogni plugin approvato aggiorni automaticamente il proprio `docs/manuals/<plugin>.pdf` e il manuale completo `docs/Greg_Audio_Suite_Manual.pdf`.
    - Test di generazione PDF sul pilota `Greg 1176 FET` (`docs/manuals/greg_fet_comp.pdf`), verifica build/clippy (`-j 3`, 0 warning), marca `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, fai `git commit` e `git push origin main`.
 
-[PLUGIN-AND-GUI-TESTER-CLI-01] [PENDING — PRIORITÀ ALTA] — Rinomina `plugin-tester` + Binario `gui-tester` CLI + Chiusura `[SUITE-TEST-HARDENING-02]` + Pipeline Esterna Anti-Cheating (`chmod 555`)
+[PLUGIN-AND-GUI-TESTER-CLI-01] [IN PROGRESS — PRIORITÀ ALTA] — Rinomina `plugin-tester` + Binario `gui-tester` CLI + Chiusura `[SUITE-TEST-HARDENING-02]` + Pipeline Esterna Anti-Cheating (`chmod 555`)
 Obiettivo: Rinominare `tools/clap-signal-host` in `tools/plugin-tester` (eliminando ogni ambiguità con `clap-validator`), completare tutti i controlli mancanti di `[SUITE-TEST-HARDENING-02]`, creare il binario CLI dedicato `tools/gui-tester` (`GuiBuilderTeam` <-> `GuiApproverTeam`) e installare in `$HOME/.local/bin/` con `chmod 555` (sola lettura/esecuzione) sia `plugin-tester`, sia `gui-tester`, sia lo script CLI esterno `verify-plugin-cli` che chiama i tool ufficiali (`clap-validator` / `pluginval`) dopo i nostri test interni (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
 
 1. **Rinomina `tools/clap-signal-host` -> `tools/plugin-tester` & Copertura Riverberi/Modulazioni (`[SUITE-TEST-HARDENING-02]`):**
@@ -1015,3 +1015,30 @@ Obiettivo: Rinominare `tools/clap-signal-host` in `tools/plugin-tester` (elimina
 4. **Verifica (`-j 3`) & Git Push:**
    - Esegui `cargo test --offline -j 3 -p greg-ui-layout -p plugin-tester -p gui-tester` (**100% PASS**) e `cargo clippy --offline -j 3 -p greg-ui-layout -p plugin-tester -p gui-tester --all-targets -- -D warnings` (0 warning).
    - Marca `[PLUGIN-AND-GUI-TESTER-CLI-01]` e `[SUITE-TEST-HARDENING-02]` come `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, `ARCHITECTURE.md` e `CHANGELOG.md`, fai `git add -A`, `git commit -m "Rename plugin-tester, add gui-tester CLI, complete SUITE-TEST-HARDENING-02, and seal verify-plugin-cli"` e `git push origin main`.
+
+[GUI-CRAFT-AND-INSTRUMENT-ATLAS-01] [PENDING — NEXT STEP DOPO PLUGIN-AND-GUI-TESTER-CLI-01] — Scienza Completa del Colore & Composizione Cromatica + Atlante Totale Hardware, Synth, Campionatori & Strumenti in `greg-ui-layout` / `gui-tester`
+Obiettivo: Potenziare `crates/greg-ui-layout` (e il binario sigillato `tools/gui-tester`) affinché rappresenti una garanzia matematica ed estetica di prodotto commerciale di altissimo livello, integrando **tutte le regole di composizione cromatica percettiva**, la **gerarchia visiva & Legge di Miller** e l'**Atlante Completo degli Archetipi di Strumenti Musicali, Synth, Campionatori e Hardware da Studio** (`-j 3`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`):
+
+1. **Modulo `crates/greg-ui-layout/src/color_and_craft_science.rs` — Tutte le Regole di Composizione Cromatica & Percezione:**
+   - **Spazio Percettivo `OKLCH` & Distanza `Δ E₀₀` (CIEDE2000):** conversione `sRGB -> Linear -> Oklab -> OKLCH` e verifica dello scarto percettivo reale `Δ E₀₀` tra sfondo, pannelli, incisioni serigrafate e scale graduate (contrasto minimo `>= 4.5:1` per testi e `>= 3.0:1` per tacche).
+   - **Regola Proporzionale del Colore `60% - 30% - 10%`:** scansione pixel del render `target/gui_render_<plugin>.png` verificando che `>= 55%` sia superficie dominante neutra/telaio, `~25–35%` aree funzionali secondarie e **`<= 12%`** colori saturi d'accento (`<= 5%` per Rosso *Urushi* nelle GUI *Wa / Wabi-Sabi*).
+   - **I 6 Schemi di Armonia Cromatica Verificati (`ColorHarmonyRule`):**
+     1. *Monocromatico Caldo/Freddo* (variazioni `L/C` su tinta unica);
+     2. *Complementare (`180°`)* e *Complementare Diviso (`150° / 210°`)*;
+     3. *Analogo* (tinte adiacenti entro `30°`, es. Washi / Sabbia / Oro Kintsugi);
+     4. *Triadico (`120°`)* e *Tetradico (`90°`)* ammessi **solo** con croma calibrato (`Chroma <= 0.14` in OKLCH) per evitare saturazione giocattolo.
+   - **Contrasto Simultaneo, Coerenza Termica & Daltonismo (`ColorBlindnessAudit`):** divieto di affiancare due colori complementari ad alta saturazione su testi/bordi; coerenza temperatura colore (Calda vs Fredda); simulazione Deuteranopia, Protanopia e Tritanopia garantendo che stati critici (`Bypass`, `Clip/Peak`, `Controfase`, `Mute/Solo`) abbiano sempre ridondanza di forma/icona oltre al colore.
+   - **Test dello "Squint" (Gerarchia Visiva & Legge di Miller):** sfocatura gaussiana simulata sul PNG renderizzato verificando che emergano al massimo **3 punti focali gerarchici** (1. Meter/Display, 2. Controlli Primari, 3. Controlli Secondari) e massimo **`7 ± 2` controlli per gruppo funzionale** senza separatore o spazio di respiro *Ma*.
+
+2. **Espansione `crates/greg-ui-layout/src/hardware_manifest.rs` — Atlante Completo Hardware da Studio, Synth, Campionatori & Strumenti:**
+   - Aggiungere le regole topologiche, cromatiche ed ergonomiche complete per tutte le famiglie di strumenti e processori della suite:
+     * **Outboard & Console:** 1176 FET (2U), LA-2A Opto (2U + valvola), Fairchild 670 Vari-Mu (3U oliva), SSL G-Bus (1U), Tube-Tech CL-1B (2U cobalto), Neve 33609 (2U), Pultec EQP-1A / MEQ-5 (simmetria Boost/Atten), Neve 1073/1081 (concentriche doppie), API 550A/560, Manley Massive Passive (2U ottone), UA 610 (preamp valvolare), Studer A800 / Ampex ATR-102 (3U bobine + doppio VU + Bias Ore 12), Banco Summing 32ch (fader 100mm + Mute rosso / Solo ambra / Cue verde).
+     * **Sintetizzatori Analogici & Digitali:** *Subtractive Poly-Synth* (flusso sinistra→destra `Controller → VCO → Mixer → VCF → VCA → ADSR → LFO` + Pitch/Mod wheel), *FM & Wavetable Synth* (display centrale algoritmo/wavetable 3D + macro-encoder + ring di modulazione), *Modular & Semi-Modular* (griglia HP + jack patch codificati Audio/CV/Gate con cavi Bezier fisici).
+     * **Campionatori, Drum Machine & Elettromeccanici:** *Pad Sampler 4x4* (16 pad retroilluminati + display waveform/slice + 4 encoder Q-Link + trasporti), *Step Sequencer / Drum Machine* (16 step a 4 gruppi cromatici + colonne voce `Tune/Decay/Snappy/Level`), *Drawbar Organ* (9 tiranti `16'..1'` marroni/bianchi/neri + Leslie Slow/Fast), *Stompbox Pedal* & *Tape Echo / Plate Reverb*.
+     * **Plugin Digitali di Alto Livello & Mastering (`Digital-Vibe` / `Mastering-Vibe` / `AI-Native-DAW`):** analizzatore spettrale/CQT dominante (`60–75%`) con nodi interattivi, radar polare 3D Ambisonics, spettrogramma tempo-frequenza e vista DAW Transport/Arrange/Mixer/PianoRoll.
+
+3. **Integrazione nel Gate Cieco `GuiApproverTeam`, Ricompilazione `gui-tester` (`chmod 555`) & Git Push:**
+   - Collega tutti i nuovi audit in `GuiApproverTeam::review_blind` e nel CLI `tools/gui-tester`.
+   - Esegui `cargo test --offline -j 3 -p greg-ui-layout -p gui-tester` (**100% PASS**) e `cargo clippy --offline -j 3 -p greg-ui-layout -p gui-tester --all-targets -- -D warnings` (0 warning).
+   - Ricompila `cargo build --release -j 3 -p gui-tester` e aggiorna `$HOME/.local/bin/gui-tester` con `chmod 555`.
+   - Marca `[GUI-CRAFT-AND-INSTRUMENT-ATLAS-01]` come `[✅ COMPLETATO]` in `doit.txt`, aggiorna `GUI_DESIGN_SYSTEM.md`, `ARCHITECTURE.md` e `STATE.md`, quindi esegui `git add -A`, `git commit -m "Add OKLCH color composition rules, Squint hierarchy, and full Studio/Synth/Sampler Atlas to greg-ui-layout"` e `git push origin main`.
