@@ -299,7 +299,7 @@ task PACKAGING-ALL-FORMATS-01 — Eseguire scripts/package_all_formats.sh per ge
 
 task MOD-DYNA-EXP-01 — Implementare greg-dyna-exp-engine (MonoEngine rlib) e plugin greg_dyna_exp (Vintage Analog Expander & Un-Compressor) [BIANCO / NUOVO MODULO — DOPO PDAW] [Cline]
 
-[WIRE-EMBEDDED-ASSETS-TO-VIZIA-01] [COMPLETATO — 2026-12-12 — Cline]
+[WIRE-EMBEDDED-ASSETS-TO-VIZIA-01] [PENDING — BLOCCATO DAL TEST wiring_check.rs — 2026-12-12 — Cline]
 Obiettivo: Collegare davvero embedded_assets e gui_layout.json dentro create_greg_editor_with_params + plugin-support, compila in --release -j 3 greg_fet_comp, greg-a2a e greg_vca_bus_comp, e lancia bash scripts/install_clap.sh.
 Azioni eseguite:
 - Generato embedded_assets.rs via build.rs che scansiona ../../assets/hardware_skins/ e crea include_bytes! costanti per tutti i PNG
