@@ -69,3 +69,8 @@ use std::path::Path;
         println!("cargo:rerun-if-changed=../../assets/hardware_skins/{}", png_name);
     }
 }
+fn sanitize_ident(s: &str) -> String {
+    let mut out: String = s.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_uppercase() } else { '_' }).collect();
+    if out.chars().next().map(|c| c.is_ascii_digit()).unwrap_or(true) { out.insert(0, '_'); }
+    out
+}
