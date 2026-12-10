@@ -5,6 +5,7 @@ use std::{array, sync::Arc};
 
 use core_dsp::core_dsp_modules::{
     analog_variance::AnalogVariance,
+    level_units::FET_1176_NOMINAL_THRESHOLD_DBFS,
     metering::Metering,
     panic_protection::{PanicProtection, ProtectionResult},
     realtime_controls::{BypassCrossfade, LatencyDelay},
@@ -227,7 +228,7 @@ impl Default for GregFet76Params {
             revision: EnumParam::new("Revision", Revision::RevD),
             threshold: FloatParam::new(
                 "Threshold",
-                -4.0,
+                FET_1176_NOMINAL_THRESHOLD_DBFS as f32,
                 FloatRange::Linear { min: -40.0, max: 20.0 },
             )
             .with_unit(" dB"),
