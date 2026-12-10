@@ -1,0 +1,89 @@
+{
+  "window_width": 920.0,
+  "window_height": 360.0,
+  "background_hex": "#0A0A0A",
+  "accent_hex": "#888888",
+  "elements": [
+    {
+      "param_id": "threshold",
+      "label": "THRESHOLD",
+      "widget_type": "knob",
+      "x": 40.0,
+      "y": 80.0,
+      "width": 80.0,
+      "height": 80.0
+    },
+    {
+      "param_id": "ratio",
+      "label": "RATIO",
+      "widget_type": "knob",
+      "x": 140.0,
+      "y": 80.0,
+      "width": 80.0,
+      "height": 80.0
+    },
+    {
+      "param_id": "attack",
+      "label": "ATTACK",
+      "widget_type": "knob",
+      "x": 240.0,
+      "y": 80.0,
+      "width": 80.0,
+      "height": 80.0
+    },
+    {
+      "param_id": "release",
+      "label": "RELEASE",
+      "widget_type": "knob",
+      "x": 340.0,
+      "y": 80.0,
+      "width": 80.0,
+      "height": 80.0
+    },
+    {
+      "param_id": "makeup",
+      "label": "MAKEUP",
+      "widget_type": "knob",
+      "x": 440.0,
+      "y": 80.0,
+      "width": 80.0,
+      "height": 80.0
+    },
+    {
+      "param_id": "analog_vu_meter",
+      "label": "Analog Vu Meter",
+      "widget_type": "meter",
+      "x": 540.0,
+      "y": 40.0,
+      "width": 220.0,
+      "height": 145.0
+    },
+    {
+      "param_id": "thrust",
+      "label": "THRUST",
+      "widget_type": "button",
+      "x": 40.0,
+      "y": 200.0,
+      "width": 80.0,
+      "height": 40.0
+    },
+    {
+      "param_id": "link",
+      "label": "LINK",
+      "widget_type": "button",
+      "x": 140.0,
+      "y": 200.0,
+      "width": 80.0,
+      "height": 40.0
+    },
+    {
+      "param_id": "type",
+      "label": "TYPE",
+      "widget_type": "button",
+      "x": 240.0,
+      "y": 200.0,
+      "width": 80.0,
+      "height": 40.0
+    }
+  ]
+}

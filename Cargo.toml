@@ -47,7 +47,6 @@ members = [
     "plugins/greg_nl_mixer",
     "plugins/greg_pre_610",
     "plugins/greg_space",
-    "plugins/greg_tape",
     "plugins/greg_vca_bus_comp",
     "plugins/greg_vca_comp_160",
     "plugins/greg_vca_comp_165",
@@ -55,6 +54,7 @@ members = [
     "tools/clap-validator-host",
     "tools/gui-tester",
     "tools/plugin-tester",
+    "crates/greg-asset-studio",
 ]
 
 [workspace.package]

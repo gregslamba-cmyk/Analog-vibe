@@ -1,6 +1,6 @@
 {
   "window_width": 920.0,
-  "window_height": 380.0,
+  "window_height": 360.0,
   "background_hex": "#1A1B1D",
   "accent_hex": "#E5A93B",
   "elements": [
@@ -9,7 +9,7 @@
       "label": "INPUT",
       "widget_type": "knob",
       "x": 36.0,
-      "y": 120.0,
+      "y": 60.0,
       "width": 84.0,
       "height": 84.0
     },
@@ -18,7 +18,7 @@
       "label": "OUTPUT",
       "widget_type": "knob",
       "x": 144.0,
-      "y": 120.0,
+      "y": 60.0,
       "width": 84.0,
       "height": 84.0
     },
@@ -27,7 +27,7 @@
       "label": "ATTACK",
       "widget_type": "knob",
       "x": 36.0,
-      "y": 220.0,
+      "y": 160.0,
       "width": 72.0,
       "height": 72.0
     },
@@ -35,91 +35,37 @@
       "param_id": "release",
       "label": "RELEASE",
       "widget_type": "knob",
-      "x": 120.0,
-      "y": 220.0,
+      "x": 144.0,
+      "y": 160.0,
       "width": 72.0,
       "height": 72.0
-    },
-    {
-      "param_id": "mix",
-      "label": "MIX",
-      "widget_type": "knob",
-      "x": 204.0,
-      "y": 220.0,
-      "width": 62.0,
-      "height": 62.0
     },
     {
       "param_id": "ratio",
       "label": "RATIO",
       "widget_type": "enum",
       "x": 300.0,
-      "y": 120.0,
+      "y": 60.0,
       "width": 180.0,
-      "height": 100.0
+      "height": 80.0
     },
     {
-      "param_id": "revision",
-      "label": "REVISION",
-      "widget_type": "enum",
-      "x": 300.0,
-      "y": 230.0,
-      "width": 180.0,
-      "height": 100.0
-    },
-    {
-      "param_id": "show_gr_meter",
-      "label": "GR/OUT",
-      "widget_type": "toggle",
+      "param_id": "meter",
+      "label": "Meter",
+      "widget_type": "meter",
       "x": 500.0,
-      "y": 120.0,
-      "width": 80.0,
-      "height": 40.0
+      "y": 60.0,
+      "width": 200.0,
+      "height": 100.0
     },
     {
-      "param_id": "gr_db",
+      "param_id": "gr_meter",
       "label": "GR",
       "widget_type": "meter",
-      "x": 560.0,
-      "y": 120.0,
+      "x": 500.0,
+      "y": 180.0,
       "width": 220.0,
       "height": 145.0
-    },
-    {
-      "param_id": "oversampling",
-      "label": "Oversampling",
-      "widget_type": "enum",
-      "x": 300.0,
-      "y": 340.0,
-      "width": 150.0,
-      "height": 30.0
-    },
-    {
-      "param_id": "bypass",
-      "label": "Bypass",
-      "widget_type": "toggle",
-      "x": 460.0,
-      "y": 340.0,
-      "width": 80.0,
-      "height": 30.0
-    },
-    {
-      "param_id": "transformer_iron",
-      "label": "Transformer Iron",
-      "widget_type": "knob",
-      "x": 300.0,
-      "y": 380.0,
-      "width": 80.0,
-      "height": 30.0
-    },
-    {
-      "param_id": "analog_drift",
-      "label": "Analog Drift",
-      "widget_type": "knob",
-      "x": 390.0,
-      "y": 380.0,
-      "width": 80.0,
-      "height": 30.0
     }
   ]
 }

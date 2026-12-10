@@ -1,0 +1,11 @@
+[package]
+name = "gui_validate"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+greg-ui-layout = { path = "/home/greg/Documenti/analog-vibes/crates/greg-ui-layout" }
+greg-asset-studio = { path = "/home/greg/Documenti/analog-vibes/crates/greg-asset-studio" }
+serde_json = "1"

@@ -1,0 +1,62 @@
+{
+  "window_width": 920.0,
+  "window_height": 360.0,
+  "background_hex": "#F5F1EC",
+  "accent_hex": "#B8432E",
+  "elements": [
+    {
+      "param_id": "gain",
+      "label": "GAIN",
+      "widget_type": "knob",
+      "x": 40.0,
+      "y": 80.0,
+      "width": 100.0,
+      "height": 100.0
+    },
+    {
+      "param_id": "peak_reduction",
+      "label": "PEAK REDUCTION",
+      "widget_type": "knob",
+      "x": 160.0,
+      "y": 80.0,
+      "width": 100.0,
+      "height": 100.0
+    },
+    {
+      "param_id": "analog_vu_meter",
+      "label": "Analog Vu Meter",
+      "widget_type": "meter",
+      "x": 300.0,
+      "y": 40.0,
+      "width": 220.0,
+      "height": 145.0
+    },
+    {
+      "param_id": "tube_glow_window",
+      "label": "Tube Glow Window",
+      "widget_type": "toggle",
+      "x": 540.0,
+      "y": 80.0,
+      "width": 100.0,
+      "height": 80.0
+    },
+    {
+      "param_id": "compress_limit",
+      "label": "Compress/Limit",
+      "widget_type": "enum",
+      "x": 660.0,
+      "y": 80.0,
+      "width": 120.0,
+      "height": 40.0
+    },
+    {
+      "param_id": "t4_cell",
+      "label": "T4 Cell",
+      "widget_type": "toggle",
+      "x": 800.0,
+      "y": 80.0,
+      "width": 100.0,
+      "height": 40.0
+    }
+  ]
+}

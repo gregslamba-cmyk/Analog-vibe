@@ -1583,6 +1583,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "greg-asset-studio"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "greg-bus-comp"
 version = "0.1.0"
 dependencies = [
@@ -1782,18 +1791,6 @@ version = "0.1.0"
 dependencies = [
  "core-dsp",
  "num-traits",
- "plugin-support",
-]
-
-[[package]]
-name = "greg-tape"
-version = "0.1.0"
-dependencies = [
- "core-dsp",
- "greg-tape-engine",
- "greg_gui_core",
- "nih_plug",
- "nih_plug_vizia",
  "plugin-support",
 ]
 
