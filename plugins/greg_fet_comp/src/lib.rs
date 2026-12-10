@@ -696,8 +696,12 @@ fn process(
         let release_ms = self.params.release.value() as f64;
         // Parametri CLAP `Input` (drive/soglia di ingresso) e `Output` (makeup
         // dell'estadio di uscita) wired al motore FET a ogni blocco di process().
-        let input_db = self.params.input.value() as f64;
-        let output_db = self.params.output.value() as f64;
+        // input_db is no longer passed to engine.set_input_gain_db() to prevent
+        // double application - the wrapper handles input gain via slew_input_gain at line 744.
+        // output_db is no longer passed to engine.set_output_gain_db() (set to 0.0 instead)
+        // to prevent double application - the wrapper handles output gain via slew_output_gain.
+        let _input_db = self.params.input.value() as f64;
+        let _output_db = self.params.output.value() as f64;
         let drift_amount = (self.params.analog_drift.value() as f64).clamp(0.0, 1.0);
         let active_ch = self.routing_matrix.channel_count().min(plugin_support::MAX_AUDIO_CHANNELS);
 
@@ -706,8 +710,12 @@ fn process(
             engine.set_all_buttons(all_buttons);
             engine.set_threshold_db(threshold_db);
             engine.set_ratio(ratio);
-            engine.set_input_gain_db(input_db);
-            engine.set_output_gain_db(output_db);
+            // IMPORTANT: set_input_gain_db(0.0) and set_output_gain_db(0.0) prevent double
+            // application of gain. The wrapper handles input/output gain via slew-limiters
+            // (slew_input_gain at line 750-751, slew_output_gain at line 819), so the engine
+            // gains are set to 0.0 to avoid reapplying gain that's already managed by the wrapper.
+            engine.set_input_gain_db(0.0);
+            engine.set_output_gain_db(0.0);
             engine.set_attack_ms(attack_ms);
             engine.set_release_ms(release_ms);
         }
