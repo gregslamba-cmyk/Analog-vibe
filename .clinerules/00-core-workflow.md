@@ -1,17 +1,28 @@
-# Workflow Operativo, Lingua & Sicurezza Execution
+# Indice Normativo & Smistatore Operativo (Analog-Vibe / Digital-Vibe)
 
-## Lingua & Proprietà Intellettuale
-- **Lingua Italiana Obbligatoria:** Rispondi sempre ed esclusivamente in italiano in ogni messaggio, ragionamento, riepilogo e aggiornamento di `STATE.md` / `doit.txt`. Mantieni in inglese solo gli identificatori del codice Rust, i comandi da terminale e i percorsi file.
-- **Proprietà & Licenza:** Ogni file è di proprietà di **Alberto Gregorio Ferraris** (`Copyright (c) 2026 Alberto Gregorio Ferraris. All rights reserved.`) sotto Dual Licensing (**GNU GPLv3 or later** + Licenza Commerciale Proprietaria). Zero marchi registrati nei metadati o nei parametri (solo sigle modelli).
+## 1. Regole Universali Obbligatorie
+- **Lingua & Proprietà:** Rispondi sempre in **italiano** (identificatori Rust, comandi e path in inglese). Copyright: **Alberto Gregorio Ferraris** (Dual License GPLv3+ / Commerciale). **Zero marchi registrati** nei metadati, parametri o UI.
+- **Sicurezza & Build (`-j 3`):** `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()` nel percorso audio, zero allocazioni heap in `process()`, moduli `< 250` righe. Compila/testa per singolo crate con `--offline -j 3`.
+- **Zero Bypass:** Severamente vietato superare i test forzando `Ratio = 1:1`, bypass di default o modificando `tools/` e binari sigillati (`chmod 555`) in `$HOME/.local/bin/`.
 
-## Esecuzione Rapida & Directory Canonica
-- Lavora sempre in `$HOME/Documenti/analog-vibes`.
-- Compila e testa in modo chirurgico per singolo crate con `--offline -j 3` (evita `--workspace` completo per velocità e spazio disco).
-- Dividi moduli complessi in file piccoli e coesi (`< 250` righe per file).
+## 2. Mappa Documenti Reali del Progetto (Consulta Solo Ciò Che Serve)
 
-## Protocollo Autonomo Test-and-Correct (Max 5 Iterazioni)
-Quando validi o ripari un plugin (`plugins/*`), esegui autonomamente il ciclo **Build -> `verify-plugin-cli` -> Root-Cause Fix** fino a **`EXIT=0`**:
-1. **Massimo 5 iterazioni:** se dopo 5 cicli completi `verify-plugin-cli` non esce con `EXIT=0`, fermati e riporta i log esatti.
-2. **Diagnosi prima del codice:** leggi sempre il messaggio diagnostico esatto del giudice fallito e risali alla causa fisica/matematica nel sorgente.
-3. **Zero trucchi / zero bypass:** severamente vietato passare i test forzando `Ratio = 1:1`, bypass di default, filtri artificiali o modificando `tools/` e i binari sigillati (`chmod 555`) in `$HOME/.local/bin/`.
-4. **Chiusura pulita:** solo dopo `EXIT=0`, esegui `cargo clippy --offline -j 3 -p <plugin_crate> --all-targets -- -D warnings`, aggiorna `STATE.md`, fai `git commit` e `git push origin main` (+ `git subtree push` per `core-dsp`, `crates/greg_gui_core`, `tools/clap-validator-host` e `suites/digital-vibes` se modificati).
+| Ambito | File Canonici da Leggere |
+| :--- | :--- |
+| **Norme & Agenti** | `vcinst.md` (guida primaria), `AGENTS.md`, `ARCHITECTURE.md`, `ROADMAP.md` |
+| **Coda & Stato** | `doit.txt`, `TODO.md`, `STATE.md`, `CHANGELOG.md`, `docs/DONE_ARCHIVE.md` |
+| **GUI & Controlli** | `GUI_SPEC.md`, `GUI_DESIGN_SYSTEM.md`, `docs/REFERENCE_GUI.md`, `docs/DUAL_KNOB_SPEC.md`, `docs/PARAM_MAIN_ADVANCED_SPEC.md` |
+| **Catalogo & Schede** | `docs/PLUGIN_CATALOG.md`, `docs/plugins/<plugin>.md` / `.txt`, `docs/modules/<modulo>.txt` |
+| **DSP, Fisica & Test** | `docs/MonoEngine_Specifications.md`, `docs/CORE_DSP_AUDIT.md`, `docs/specs/outboard_hardware_research.md`, `docs/specs/Guida_Componenti_Audio_Fisica_Acustica.pdf`, `docs/testing/clap_signal_host.txt` |
+
+## 3. Smistamento Regole On-Demand (`.clinerules/10..48` — caricate via `paths:`)
+- **DSP & Motore Audio:** `.clinerules/10-dsp-audio.md`
+- **GUI, Asset Studio & Layout JSON:** `.clinerules/20-gui-layout.md`
+- **Quality Gate (`verify-plugin-cli`) & Failure Rules:** `.clinerules/30-quality-gates.md`, `.clinerules/40-test-scripts-and-failure-rules.md`
+- **Famiglie Plugin:** Compressori (`41`), EQ (`42`), Matrici M/S (`43`), Console/Patchbay (`44`), Reverberi/Spaziali (`45`), Enhancer/Compander (`46`), Saturatori/Preamp (`47`), Gain/Utility (`48`).
+
+## 4. Ciclo di Chiusura Task (Max 5 Iterazioni)
+1. `cargo test --offline -j 3 -p <crate>` -> PASS;
+2. `cargo clippy --offline -j 3 -p <crate> --all-targets -- -D warnings` -> 0 warning;
+3. Se plugin: `verify-plugin-cli` -> `EXIT=0`, copia `.so` in `~/.clap/Analog-vibe/`;
+4. Aggiorna `doit.txt` e `STATE.md`, poi `git commit` e `git push origin main` (+ `git subtree push` se toccati subtree).

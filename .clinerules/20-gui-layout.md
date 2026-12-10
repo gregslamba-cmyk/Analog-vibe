@@ -2,6 +2,8 @@
 paths:
   - "crates/greg_gui_core/**"
   - "crates/greg-ui-layout/**"
+  - "crates/greg-asset-studio/**"
+  - "assets/hardware_skins/**"
   - "plugins/**/src/editor*"
   - "plugins/**/src/gui*"
 ---
@@ -11,3 +13,9 @@ paths:
 - **Hardware Reale vs `+ ADV` (`MAIN-STRICT-HARDWARE-ONLY`):** Il pannello `MAIN` ospita esclusivamente i controlli fisici dell'unità hardware originale; parametri moderni (`Oversampling`, `Mix`, `Sidechain HPF/LPF`, `External SC`, `M/S`, `Link`, `Drift`, `Iron`, `Auto Make-Up`) vanno sempre nel pannello overlay `+ ADV`.
 - **Toolbar & Footer:** Barra superiore sottile (`34..38 px`) con `A/B`, `Copy`, `Paste`, `Save`, `< Preset >`, `+ ADV`; footer (`28 px`) con letture numeriche in tempo reale e barra correlazione fase `-1.0 .. 0.0 .. +1.0` (simbolo `☯` solo sui plugin `Digital-Vibe`).
 - **Anti-Crash GUI:** Proteggi sempre i callback UI/FFI con `std::panic::catch_unwind`, verifica `bounds.w > 1.0 && bounds.h > 1.0` prima di disegnare e non usare `.unwrap()` / `.expect()`.
+- **Asset Studio & Skin Cataloger (SKIN-STUDIO-INTEGRATION-01):**
+  - **Smart Background Removal**: Pure Rust flood-fill guided by gradient magnitudes, preserving 100% white reflections, 12 o'clock ticks, and VU meter quadrants.
+  - **HSL Selective Color Editor**: Tolerance, Hue Shift (±180°), Saturation, Lightness, Contrast sliders with micro-granularity and shadow preservation.
+  - **Quick Actions**: Ripristina Originale, Ruota 90°, Cerchio 256x256, Trim Bordi, Esporta Variante Colore.
+  - **Canonical Catalogation**: Assets organized in `assets/hardware_skins/{panels,knobs,buttons,meters,switches,faders,reels}/` with `manifest.json` containing `type`, `style`, `width`, `height`, `mode` per asset.
+  - **Integrity Verification**: `knob` must be square `RGBA`, `meter` must be horizontal (`width > height`).
