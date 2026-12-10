@@ -1144,3 +1144,26 @@ Obiettivo: Migliorare la misura di `acoustic_unity_gain_0vu` in `tools/clap-sign
 3. **Verifica (`-j 3`):**
    - Aggiungi unit test con zeri intercalati, latenza simulata, impulso isolato e segnale continuo;
    - Esegui `cargo test --offline -j 3 -p clap-signal-host` e `cargo clippy --offline -j 3 -p clap-signal-host --all-targets -- -D warnings` (0 warning), marca entrambi i task come completati in `doit.txt` e fai `git commit` + `git push origin main`.
+
+[AUTO-WIRE-DEDICATED-GUIS-CENTRALLY-01] [PENDING — AUTO-CARICAMENTO CENTRALE GUI_LAYOUT.JSON & PNG]
+Obiettivo: Automatizzare una volta per tutte a livello centrale (`crates/greg_gui_core` + `plugin-support`) il caricamento di `gui_layout.json` e delle skin PNG di `assets/hardware_skins/` per TUTTI i plugin dell'ecosistema (#![forbid(unsafe_code)], zero .unwrap()/.expect(), -j 3):
+1. **Genera `assets/hardware_skins/manifest.json` Reale:**
+   - Esegui `generate_manifest()` di `crates/greg-asset-studio` sulle sottocartelle canoniche (`panels`, `knobs`, `buttons`, `meters`, `switches`, `faders`, `tubes`, `reels`) affinché `assets/hardware_skins/manifest.json` contenga davvero i metadati (`path`, `type`, `style`, `width`, `height`, `mode`) dei PNG presenti (non `{'assets': []}`) e superi `verify_manifest_integrity()`.
+2. **Registro Skin Centrale + Auto-Discovery `gui_layout.json` (`crates/greg_gui_core` + `plugin-support`):**
+   - Aggiungi un `build.rs` in `crates/greg_gui_core` che legge `../../assets/hardware_skins/manifest.json` e genera automaticamente un lookup table statico (`include_bytes!`) di tutti gli asset PNG referenziabili per nome da qualsiasi `gui_layout.json`;
+   - Modifica `plugin-support` (`export_greg_plugin!`) affinché ogni plugin rilevi automaticamente al compile-time (`CARGO_MANIFEST_DIR/gui_layout.json`) se ha un layout dedicato e lo passi automaticamente a `greg_gui_core` con **priorità assoluta** sul vecchio renderer procedurale, **zero modifiche richieste in `plugins/*/src/`**;
+   - Verifica che `greg_gui_core` renderizzi realmente i PNG di pannello, manopole rotanti, VU meter, valvole e pulsanti alle coordinate del `gui_layout.json`.
+3. **Deploy Pulito `.clap` (`scripts/install_clap.sh`) & Verifica (`-j 3`):**
+   - Crea `scripts/install_clap.sh` che copia `target/release/lib<crate>.so` in `~/.clap/Analog-vibe/<crate>.clap` (rimuovendo eventuali `.so` spuri) ed eseguilo per `greg_fet_comp`, `greg-a2a` e `greg_vca_bus_comp`;
+   - Esegui `cargo test --offline -j 3 -p greg-asset-studio -p greg_gui_core -p plugin-support -p greg_fet_comp -p greg-a2a -p greg_vca_bus_comp`, `cargo clippy --offline -j 3 --all-targets -- -D warnings` (0 warning), aggiorna `STATE.md`, fai `git commit` e `git push origin main`.
+
+[SMART-UNITY-GAIN-TEST-LOGIC-01] [PENDING — CONFRONTO DIRETTO PICCO IN/OUT ALLINEATO & IMPULSO/CONTINUO]
+Obiettivo: Migliorare la misura di `acoustic_unity_gain_0vu` in `tools/clap-signal-host/src/` calcolando il picco dell'ingresso prima del processing (`peak_in`) e confrontandolo direttamente con il picco dell'uscita (`peak_out`, allineato alla latenza dichiarata), mantenendo intatte tutte le soglie rigorose di accettazione (#![forbid(unsafe_code)], zero .unwrap()/.expect(), -j 3):
+1. **Confronto Diretto `peak_in` vs `peak_out` Allineato:**
+   - Prima del processing misura `peak_in` (escludendo campioni `|in| <= 1e-6`), poi misura `peak_out` allineato a `latency_samples` e calcola `20.0 * (peak_out / peak_in).log10()` (affiancato all'RMS attivo sui soli campioni dove `|in[n]| > 1e-6`), senza modificare o allentare le soglie dB di superamento del test.
+2. **Ramificazione Logica Esplicita (`Impulse` vs `Continuous`):**
+   - `if is_impulse_signal`: confronta `peak_in` nella finestra attiva dell'impulso con `peak_out` nella finestra corrispondente `[t_onset + latency .. t_onset + latency + active_window]`;
+   - `else` (segnale continuo): scarta il transitorio iniziale (`warmup`) e confronta `peak_in` / RMS attivo a regime.
+3. **Verifica (`-j 3`):**
+   - Aggiungi unit test su segnale con zeri intercalati, latenza simulata, impulso isolato e segnale continuo;
+   - Esegui `cargo test --offline -j 3 -p clap-signal-host` e `cargo clippy --offline -j 3 -p clap-signal-host --all-targets -- -D warnings` (0 warning), marca entrambi i task come completati in `doit.txt` e fai `git commit` + `git push origin main`.
