@@ -204,3 +204,10 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
   3. **Alte Frequenze Aperte (`>= 28 kHz`)**: nessuna attenuazione parassita alle alte (`16 kHz` entro `±0.5 dB` rispetto a `1 kHz` in assenza di saturazione estrema) e centroide spettrale preservato.
   4. **Headroom Sicuro**: nessun picco d'uscita oltre `+18 dBFS` a guadagni nominali (anti auto-mute DAW).
   5. **Esecuzione `clap-signal-host`**: quando il binario release del singolo plugin è compilato (`cargo build --release -j 3 -p <plugin> -p clap-signal-host`), eseguire `./target/release/clap-signal-host target/release/lib<plugin>.so` e riportare i valori misurati nel riepilogo finale.
+
+## REGOLA INVALICABILE DI VALIDAZIONE CLI (`verify-plugin-cli`)
+- Prima di chiudere qualsiasi task su un plugin (`plugins/*`), Cline DEVE compilare il binario release (`cargo build --release --offline -j 3 -p <plugin_crate>`) ed eseguire obbligatoriamente dal terminale:
+  `$HOME/.local/bin/verify-plugin-cli <plugin_id> target/release/lib<plugin_crate>.so`
+- Nessun plugin può essere dichiarato completato finché `$HOME/.local/bin/verify-plugin-cli` non esce con `EXIT=0` (superando `plugin-tester --report`, `gui-tester`, `clap-validator`, `pluginval` e installando automaticamente `<plugin_id>.clap` in `$HOME/.clap/Analog-vibe/`).
+- È severamente vietato modificare o ricompilare i binari sigillati `$HOME/.local/bin/plugin-tester`, `$HOME/.local/bin/gui-tester` e `$HOME/.local/bin/verify-plugin-cli` per far passare un plugin: si corregge esclusivamente il codice DSP o GUI del plugin sotto esame.
+
