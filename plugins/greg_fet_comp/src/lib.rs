@@ -227,7 +227,7 @@ impl Default for GregFet76Params {
             revision: EnumParam::new("Revision", Revision::RevD),
             threshold: FloatParam::new(
                 "Threshold",
-                -10.0,
+                -4.0,
                 FloatRange::Linear { min: -40.0, max: 20.0 },
             )
             .with_unit(" dB"),
@@ -258,7 +258,7 @@ impl Default for GregFet76Params {
             ),
             analog_drift: FloatParam::new(
                 "Analog Drift",
-                0.2,
+                0.0,
                 FloatRange::Linear { min: 0.0, max: 1.0 },
             ),
             oversampling: EnumParam::new("Oversampling", Oversampling::X4),
