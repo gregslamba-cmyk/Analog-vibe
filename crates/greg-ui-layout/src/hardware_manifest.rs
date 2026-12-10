@@ -323,6 +323,86 @@ pub const HALF_PLUGIN_HARDWARE_MANIFEST: &[PluginHardwareManifest] = &[
         true,
         315.0,
     ),
+    // 26. Exciter
+    PluginHardwareManifest::new(
+        PanelArchetype::RackHorizontal,
+        ControlCalibration::TwelveOClockClockwise270,
+        "Exciter",
+        "plugins/greg_exciter/panel.png",
+        0.5,
+        true,
+        0.0,
+    ),
+    // 27. Low-End Enhancer
+    PluginHardwareManifest::new(
+        PanelArchetype::RackHorizontal,
+        ControlCalibration::SevenThirtyClockwise270,
+        "Low-End Enhancer",
+        "plugins/greg_low_enhancer/panel.png",
+        0.5,
+        true,
+        315.0,
+    ),
+    // 28. Creative FX
+    PluginHardwareManifest::new(
+        PanelArchetype::RackHorizontal,
+        ControlCalibration::TwelveOClockClockwise270,
+        "Creative FX",
+        "plugins/greg_creative_fx/panel.png",
+        0.5,
+        true,
+        0.0,
+    ),
+    // 29. Routing & Crossover
+    PluginHardwareManifest::new(
+        PanelArchetype::MultiChannelMixer,
+        ControlCalibration::TwelveOClockClockwise270,
+        "Routing & Crossover",
+        "plugins/greg_routing_xover/panel.png",
+        0.5,
+        true,
+        0.0,
+    ),
+    // 30. Console Channel Strip
+    PluginHardwareManifest::new(
+        PanelArchetype::MultiChannelMixer,
+        ControlCalibration::TwelveOClockClockwise270,
+        "Console Channel Strip",
+        "plugins/greg_console_strip/panel.png",
+        0.5,
+        true,
+        0.0,
+    ),
+    // 31. Limiter/Gate
+    PluginHardwareManifest::new(
+        PanelArchetype::RackHorizontal,
+        ControlCalibration::TwelveOClockClockwise270,
+        "Limiter/Gate",
+        "plugins/greg_limiter_gate/panel.png",
+        0.5,
+        true,
+        315.0,
+    ),
+    // 32. Restauro Audio
+    PluginHardwareManifest::new(
+        PanelArchetype::RackHorizontal,
+        ControlCalibration::SevenThirtyClockwise270,
+        "Restauro Audio",
+        "plugins/greg_audio_restoration/panel.png",
+        0.5,
+        true,
+        315.0,
+    ),
+    // 33. Strumenti/Synth/Sampler
+    PluginHardwareManifest::new(
+        PanelArchetype::VerticalModule,
+        ControlCalibration::SevenThirtyClockwise270,
+        "Strumenti/Synth/Sampler",
+        "plugins/greg_instruments_sampler/panel.png",
+        0.5,
+        true,
+        315.0,
+    ),
 /// Connette `PluginHardwareManifest` a `GuiBuilderTeam` per la sottomissione automatica.
 /// Costruisce un `GuiSubmissionPacket` usando le proporzioni dinamiche e i riferimenti
 /// agli asset PNG reali specificati nel manifest.
@@ -375,3 +455,83 @@ pub fn update_manifest_panel_png(plugin_name: &str, new_png_path: &str) -> bool 
     }
 }
 ];
+    // 26. Exciter
+    PluginHardwareManifest::new(
+        PanelArchetype::RackHorizontal,
+        ControlCalibration::TwelveOClockClockwise270,
+        "Exciter",
+        "plugins/greg_exciter/panel.png",
+        0.5,
+        true,
+        0.0,
+    ),
+    // 27. Low-End Enhancer
+    PluginHardwareManifest::new(
+        PanelArchetype::RackHorizontal,
+        ControlCalibration::SevenThirtyClockwise270,
+        "Low-End Enhancer",
+        "plugins/greg_low_enhancer/panel.png",
+        0.5,
+        true,
+        315.0,
+    ),
+    // 28. Creative FX
+    PluginHardwareManifest::new(
+        PanelArchetype::RackHorizontal,
+        ControlCalibration::TwelveOClockClockwise270,
+        "Creative FX",
+        "plugins/greg_creative_fx/panel.png",
+        0.5,
+        true,
+        0.0,
+    ),
+    // 29. Routing & Crossover
+    PluginHardwareManifest::new(
+        PanelArchetype::MultiChannelMixer,
+        ControlCalibration::TwelveOClockClockwise270,
+        "Routing & Crossover",
+        "plugins/greg_routing_xover/panel.png",
+        0.5,
+        true,
+        0.0,
+    ),
+    // 30. Console Channel Strip
+    PluginHardwareManifest::new(
+        PanelArchetype::MultiChannelMixer,
+        ControlCalibration::TwelveOClockClockwise270,
+        "Console Channel Strip",
+        "plugins/greg_console_strip/panel.png",
+        0.5,
+        true,
+        0.0,
+    ),
+    // 31. Limiter/Gate
+    PluginHardwareManifest::new(
+        PanelArchetype::RackHorizontal,
+        ControlCalibration::TwelveOClockClockwise270,
+        "Limiter/Gate",
+        "plugins/greg_limiter_gate/panel.png",
+        0.5,
+        true,
+        315.0,
+    ),
+    // 32. Restauro Audio
+    PluginHardwareManifest::new(
+        PanelArchetype::RackHorizontal,
+        ControlCalibration::SevenThirtyClockwise270,
+        "Restauro Audio",
+        "plugins/greg_audio_restoration/panel.png",
+        0.5,
+        true,
+        315.0,
+    ),
+    // 33. Strumenti/Synth/Sampler
+    PluginHardwareManifest::new(
+        PanelArchetype::VerticalModule,
+        ControlCalibration::SevenThirtyClockwise270,
+        "Strumenti/Synth/Sampler",
+        "plugins/greg_instruments_sampler/panel.png",
+        0.5,
+        true,
+        315.0,
+    ),

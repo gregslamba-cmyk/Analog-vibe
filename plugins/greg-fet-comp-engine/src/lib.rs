@@ -377,9 +377,9 @@ impl FetCompEngine {
             0.25,
         );
         // Recupera il guadagno perso dall'attenuatore d'ingresso 0.35 (guadagno netto ~1.0).
-        // 1.15 calibrato a 0 VU = -18 dBFS: alzando Input si comprime con decisione
+        // 1.0/0.35 calibrato a 0 VU = -18 dBFS: alzando Input si comprime con decisione
         // senza mai spingere l'uscita oltre il ceiling di sicurezza (+18 dBFS).
-        let recovered = after_xfmr_out * 1.15;
+        let recovered = after_xfmr_out * (1.0 / 0.35);
         let ac_clean = self.ac_coupling.process(recovered, 0);
 
         let all_buttons_makeup = if self.all_buttons { 1.06 } else { 1.0 };

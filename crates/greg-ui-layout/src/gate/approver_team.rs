@@ -46,6 +46,32 @@ impl GuiApproverTeam {
                 // Similar check for value bounds
             }
         }
+// 2. Verifica deformazione aspect ratio PNG
+// Controlla che per ogni elemento con native_png_size, il rapporto w/h di image_bounds
+// non possa deviare più del 12% dal rapporto nativo del PNG
+if let Some(img) = elem.image_bounds {
+    if let Some((pnw, pnh)) = elem.native_png_size {
+        let reported_ratio = img.w / img.h;
+        let native_ratio = pnw as f32 / pnh as f32;
+        let deviation = (reported_ratio - native_ratio).abs() / native_ratio;
+        if deviation > 0.12f32 {
+            rejections.push(GuiRejection::AspectRatioDistortionError);
+        }
+    }
+}
+
+// 3. Verifica collisione testo-immagine
+// Per ogni elemento con label_bounds e image_bounds, controlla sovrapposizione
+if let (Some(label), Some(image)) = (&elem.label_bounds, &elem.image_bounds) {
+    if label.si_sovrappone(&image) {
+        rejections.push(GuiRejection::TextImageCollisionError);
+    }
+}
+if let (Some(value), Some(image)) = (&elem.value_bounds, &elem.image_bounds) {
+    if value.si_sovrappone(&image) {
+        rejections.push(GuiRejection::TextImageCollisionError);
+    }
+}
         
         // 4. Verifica contrasto < 4.5:1 tra testo e sfondo
         // Would check actual pixel contrast - placeholder for now

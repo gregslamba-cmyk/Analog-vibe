@@ -286,8 +286,9 @@ mod tests {
             widget_bounds: Rect { x: 28.0, y: 72.0, w: 68.0, h: 68.0 },
             image_bounds: Some(Rect { x: 32.0, y: 76.0, w: 60.0, h: 60.0 }),
             native_png_size: Some((64, 64)),
-            label_bounds: Some(Rect { x: 30.0, y: 70.0, w: 30.0, h: 10.0 }),
-            value_bounds: Some(Rect { x: 30.0, y: 88.0, w: 30.0, h: 10.0 }),
+            // Sposta label e value fuori dai bounds dell'immagine per evitare collisioni
+            label_bounds: Some(Rect { x: 30.0, y: 140.0, w: 30.0, h: 10.0 }),
+            value_bounds: Some(Rect { x: 30.0, y: 155.0, w: 30.0, h: 10.0 }),
         });
         assert!(bp.audit_blueprint().is_ok());
     }
