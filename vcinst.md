@@ -205,28 +205,15 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
   4. **Headroom Sicuro**: nessun picco d'uscita oltre `+18 dBFS` a guadagni nominali (anti auto-mute DAW).
   5. **Esecuzione `clap-signal-host`**: quando il binario release del singolo plugin è compilato (`cargo build --release -j 3 -p <plugin> -p clap-signal-host`), eseguire `./target/release/clap-signal-host target/release/lib<plugin>.so` e riportare i valori misurati nel riepilogo finale.
 
-## REGOLA INVALICABILE DI VALIDAZIONE CLI (`verify-plugin-cli`)
-- Prima di chiudere qualsiasi task su un plugin (`plugins/*`), Cline DEVE compilare il binario release (`cargo build --release --offline -j 3 -p <plugin_crate>`) ed eseguire obbligatoriamente dal terminale:
-  `$HOME/.local/bin/verify-plugin-cli <plugin_id> target/release/lib<plugin_crate>.so`
-- Nessun plugin può essere dichiarato completato finché `$HOME/.local/bin/verify-plugin-cli` non esce con `EXIT=0` (superando `plugin-tester --report`, `gui-tester`, `clap-validator`, `pluginval` e installando automaticamente `<plugin_id>.clap` in `$HOME/.clap/Analog-vibe/`).
-- È severamente vietato modificare o ricompilare i binari sigillati `$HOME/.local/bin/plugin-tester`, `$HOME/.local/bin/gui-tester` e `$HOME/.local/bin/verify-plugin-cli` per far passare un plugin: si corregge esclusivamente il codice DSP o GUI del plugin sotto esame.
-
-
-## REGOLA INVALICABILE DI VALIDAZIONE CLI (`verify-plugin-cli`)
-- Prima di chiudere qualsiasi task su un plugin (`plugins/*`), Cline DEVE compilare il binario release (`cargo build --release --offline -j 3 -p <plugin_crate>`) ed eseguire obbligatoriamente dal terminale:
-  `$HOME/.local/bin/verify-plugin-cli <plugin_id> target/release/lib<plugin_crate>.so`
-- Nessun plugin può essere dichiarato completato finché `$HOME/.local/bin/verify-plugin-cli` non esce con `EXIT=0` (superando `plugin-tester --report`, `gui-tester`, `clap-validator`, `pluginval` e installando automaticamente `<plugin_id>.clap` in `$HOME/.clap/Analog-vibe/`).
-- È severamente vietato modificare o ricompilare i binari sigillati `$HOME/.local/bin/plugin-tester`, `$HOME/.local/bin/gui-tester` e `$HOME/.local/bin/verify-plugin-cli` per far passare un plugin: si corregge esclusivamente il codice DSP o GUI del plugin sotto esame.
-
-
-## REGOLA INVALICABILE DI VALIDAZIONE CLI + VALIDATORI UFFICIALI (`verify-plugin-cli`)
-- Prima di chiudere qualsiasi task su **OGNI** plugin (`plugins/*`), Cline DEVE compilare il binario release (`cargo build --release --offline -j 3 -p <plugin_crate>`) ed eseguire obbligatoriamente dal terminale:
-  `$HOME/.local/bin/verify-plugin-cli <plugin_id> target/release/lib<plugin_crate>.so`
-- La pipeline di validazione obbligatoria per **ogni plugin** comprende tutti e 4 i livelli in sequenza:
-  1. `$HOME/.local/bin/plugin-tester <so> --report` (misure DSP reali, qualità acustica, Punch/EQ/Gain/Saturation, stabilità RT)
+## REGOLA INVALICABILE DI VALIDAZIONE CLI + 4 GIUDICI (`verify-plugin-cli`)
+- Per evitare problemi con lo spazio nel nome della cartella padre, esegui i comandi di terminale entrando prima in `cd "$HOME/Documenti/analog vibes/.ubuntu-terminal"` (symlink interno senza spazi ignorato da Git).
+- Prima di chiudere **QUALSIASI** task su un plugin (`plugins/*`), compila il binario release (`cargo build --release --offline -j 3 -p <plugin_crate>`) ed esegui obbligatoriamente:
+  `"$HOME/.local/bin/verify-plugin-cli" <plugin_id> target/release/lib<plugin_crate>.so`
+- La pipeline `verify-plugin-cli` esegue in sequenza tutti e 4 i giudici:
+  1. `$HOME/.local/bin/plugin-tester <so> --report` (misure DSP reali, Punch/EQ/Gain/Saturation, stabilità RT)
   2. `$HOME/.local/bin/gui-tester <plugin_id>` (scienza del colore OKLCH, 60-30-10, Squint check, Legge di Miller, clearance >= 14 px, HiDPI)
-  3. `clap-validator validate <so>` (conformità ufficiale specifica CLAP)
-  4. `pluginval --strictness-level 8 --validate <so>` (stress test ufficiale DAW host)
-- Nessun plugin può essere dichiarato completato o pronto per Reaper finché `$HOME/.local/bin/verify-plugin-cli` non esce con `EXIT=0` installando automaticamente `<plugin_id>.clap` in `$HOME/.clap/Analog-vibe/`.
+  3. `clap-validator validate <so>` (conformità specifica CLAP)
+  4. `pluginval --strictness-level 8 --validate <so>` (stress test DAW host)
+- Nessun plugin è completo finché `verify-plugin-cli` non esce con **`EXIT=0`** installando automaticamente `<plugin_id>.clap` in `$HOME/.clap/Analog-vibe/`.
+- Nella risposta finale di ogni task su un plugin, riporta sempre l'esito completo dei 4 giudici, i valori acustici chiave e i percorsi del report HTML e dello screenshot PNG generati.
 - È severamente vietato modificare i binari sigillati (`chmod 555`) in `$HOME/.local/bin/`: si corregge esclusivamente il codice DSP o GUI del plugin sotto esame.
-
