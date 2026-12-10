@@ -206,7 +206,7 @@ Ogni plugin, modulo `core-dsp` o tool host viene classificato su 5 livelli:
   5. **Esecuzione `clap-signal-host`**: quando il binario release del singolo plugin è compilato (`cargo build --release -j 3 -p <plugin> -p clap-signal-host`), eseguire `./target/release/clap-signal-host target/release/lib<plugin>.so` e riportare i valori misurati nel riepilogo finale.
 
 ## REGOLA INVALICABILE DI VALIDAZIONE CLI + 4 GIUDICI (`verify-plugin-cli`)
-- Per evitare problemi con lo spazio nel nome della cartella padre, esegui i comandi di terminale entrando prima in `cd "$HOME/Documenti/analog vibes/.ubuntu-terminal"` (symlink interno senza spazi ignorato da Git).
+- Per evitare problemi con lo spazio nel nome della cartella padre, esegui i comandi di terminale entrando prima in `cd "$HOME/Documenti/analog-vibes"` (symlink interno senza spazi ignorato da Git).
 - Prima di chiudere **QUALSIASI** task su un plugin (`plugins/*`), compila il binario release (`cargo build --release --offline -j 3 -p <plugin_crate>`) ed esegui obbligatoriamente:
   `"$HOME/.local/bin/verify-plugin-cli" <plugin_id> target/release/lib<plugin_crate>.so`
 - La pipeline `verify-plugin-cli` esegue in sequenza tutti e 4 i giudici:
