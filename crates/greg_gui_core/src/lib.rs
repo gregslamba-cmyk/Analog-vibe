@@ -21,6 +21,7 @@ pub mod texture_skin;
 pub mod layout_ctx;
 pub mod layout_provider;
 pub mod primitives;
+pub mod embedded_assets;
 pub mod view_ext;
 pub mod gui_layout_audit;
 
@@ -322,6 +323,54 @@ pub fn list_presets(plugin_id: &str) -> Vec<String> {
         }
     }
     out.sort();
+/// Validates and preview a GUI layout JSON string.
+/// This function checks that the JSON has the expected structure for a Greg plugin layout,
+/// including required fields like panel dimensions, widget positions, and proper element types.
+/// Returns `true` if the JSON is valid and can be rendered, `false` otherwise.
+pub fn validate_and_preview_layout_json(json: &str) -> bool {
+    // Try to parse the JSON
+    let parsed: serde_json::Value = match serde_json::from_str(json) {
+        Ok(v) => v,
+        Err(_) => return false,
+    };
+    
+    // Check that it's an object
+    if !parsed.is_object() {
+        return false;
+    }
+    
+    // Check for required fields
+    let obj = parsed.as_object().unwrap();
+    
+    // Must have panel dimensions
+    if !obj.contains_key("panel_width") || !obj.contains_key("panel_height") {
+        return false;
+    }
+    
+    // Check widget elements
+    if let Some(elements) = obj.get("elements").and_then(|e| e.as_array()) {
+        for element in elements {
+            if let Some(el) = element.as_object() {
+                // Must have name, widget_bounds, and at least one of image_bounds or label_bounds
+                if el.get("name").is_none() {
+                    return false;
+                }
+                if el.get("widget_bounds").is_none() {
+                    return false;
+                }
+                if el.get("image_bounds").is_none() && el.get("label_bounds").is_none() {
+                    return false;
+                }
+            } else {
+                return false;
+            }
+        }
+    } else {
+        // No elements field, but that might be OK for some layouts
+    }
+    
+    true
+}
     out
 }
 

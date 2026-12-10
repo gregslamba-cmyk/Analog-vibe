@@ -1,0 +1,5 @@
+
+
+/// Lookup function per recuperare bytes di un asset per chiave JSON/Layout.
+/// Cerca per nome identificativo (senza .png) nell modulo embedded_assets.
+pub fn get_asset_bytes(name: &str) -> Option<&static

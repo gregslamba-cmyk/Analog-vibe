@@ -34,7 +34,8 @@ use std::path::Path;
     source.push_str("pub mod embedded_assets {\n");
 
     for png_name in &png_files {
-        let ident_name = png_name
+        let sanitized_name = sanitize_ident(&png_name);
+        let ident_name = sanitized_name
             .replace(".png", "")
             .replace("-", "_")
             .replace(".", "_")
@@ -69,6 +70,13 @@ use std::path::Path;
         println!("cargo:rerun-if-changed=../../assets/hardware_skins/{}", png_name);
     }
 }
+
+fn sanitize_ident(s: &str) -> String {
+    s.chars()
+        .filter(|c| *c != '(' && *c != ')')
+        .collect()
+}
+fn main() {
 fn sanitize_ident(s: &str) -> String {
     let mut out: String = s.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_uppercase() } else { '_' }).collect();
     if out.chars().next().map(|c| c.is_ascii_digit()).unwrap_or(true) { out.insert(0, '_'); }
