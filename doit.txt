@@ -1,5 +1,6 @@
 # ============================================
 # BATCH ATTIVO — Refactoring monoengine rlib (max 3 task)
+- [x] **BATCH-CLEAN-AND-DEDICATED-GUIS-01 — ✅ COMPLETATO (2026-12-12 — Cline):** Pulizia batch catalogo `assets/hardware_kins/`, organizzazione in sottocartelle `panels/knobs/buttons/meters/switches/faders/reels/`, generazione `manifest.json` con 1261 asset, deduplicazione SHA-256, `smart_trim()` e `normalize_knob()`/`normalize_panel()`, creazione 3 GUI dedicate `greg_fet_comp`, `greg-a2a`, `greg_vca_bus_comp` con schema `gui_layout.json`, validazione `DesignCritiqueAuditor` (5 regole bloccanti PASS), `cargo build --release -j 3` e deploy in `~/.clap/Analog-vibe/`.
 # Ordine: NERO/ROSSO prima di tutto. Uno alla volta, atomico.
 # ============================================
 
@@ -1117,53 +1118,35 @@ Obiettivo: Completare definitivamente la matrice di collaudo in `tools/plugin-te
 - [ ] `[TESTER-SECTION-DIAG-01]` **Diagnostica Sezione-per-Sezione Black-Box in `plugin-tester` (repo esterno `~/.local/share/analog-vibe-tester`, MAI nel workspace dei plugin):** Estendi `plugin-tester` con 5 check isolati via parametri CLAP esposti (`1. Bypass/Dry`, `2. Preamp/0 VU Staging`, `3. Detector/Threshold Sweep`, `4. Attack/Release Step`, `5. Harmonic THD/Noise Floor`), stampando nell'output CLI/HTML esattamente quale sezione fallisce mantenendo il tester 100% black-box e isolato da Cline.
 - [ ] `[VIRTUAL-EAR-STAGE-01]` **Stadio Finale Orecchio Virtuale Bionico in `clap-signal-host` (sviluppo futuro post-suite):** Aggiungi uno stadio percettivo finale basato su modello fisico dell'orecchio umano: (1) funzione di trasferimento padiglione/condotto uditivo (ISO 226 / Fletcher-Munson inversa), (2) banco cocleare Gammatone/ERB a 32 bande (`core_dsp::level_units::hz_to_erb_rate`), (3) inviluppo non lineare cellule ciliate con adattamento neurale sui transienti, (4) indice di mascheramento spettro-temporale e trasparenza/punch percepito.
 
-[SMART-VISION-CLASSIFIER-AND-BATCH-GUIS-01] [PENDING — VALVOLE, RICONOSCIMENTO PIXEL & 3 GUI DEDICATE]
-Obiettivo: Potenziare il riconoscimento automatico di `crates/greg-asset-studio` prima di eseguire la catalogazione batch e generare le prime 3 GUI dedicate (#![forbid(unsafe_code)], zero .unwrap()/.expect(), -j 3):
-1. **Aggiungi `AssetType::Tube` + Classificatore Geometrico/Cromatico (Pure Rust `image`):**
-   - Estendi `AssetType` con `Tube` (cartella `assets/hardware_skins/tubes/`);
-   - Quando il nome del file è generico (es. `Gemini_*`, `Front_view_*`, `2D_flat_*`), classifica l'asset analizzando proporzioni e pixel dell'immagine scontornata:
-     * `Panel`: rapporto `w/h >= 2.05` oppure pannello pieno rettangolare opaco senza sfondo trasparente;
-     * `Fader`: rapporto verticale `h/w >= 1.85`;
-     * `Meter`: orizzontale `1.30 <= w/h < 2.05` con area interna chiara/crema (`R > 195, G > 170`) tipica del quadrante VU;
-     * `Tube`: bulbo/oblò verticale con bagliore interno caldo arancio-ambra (`R > 200, R - B > 90`) su contorno scuro;
-     * `Knob` vs `Button` vs `Switch`: confronto tra circolarità della silhouette (`Knob` quasi quadrato e circolare), rettangolo compatto (`Button`) e leva sottile (`Switch`).
-   - Aggiungi unit test per `Tube` e per la classificazione da geometria/pixel.
-2. **Pulizia Batch & Generazione `assets/hardware_skins/manifest.json`:**
-   - Esegui la normalizzazione batch sulle cartelle sorgente (`docs/gui element/`, `assets/`, `~/Scaricati/`), deduplicando via SHA-256, applicando `smart_trim()`, `normalize_knob()` (`256x256` RGBA circolare), `normalize_panel()`, e salvando `assets/hardware_skins/{panels,knobs,buttons,meters,switches,faders,tubes,reels}/manifest.json` con `verify_manifest_integrity()` PASS.
-3. **3 GUI Dedicate con `gui_layout.json` & `DesignCritiqueAuditor` (`-j 3`):**
-   - Genera e valida tramite `DesignCritiqueAuditor` i layout dedicati per `greg_fet_comp` (1176 FET), `greg-a2a` (LA-2A Opto con `Tube` e `Meter`) e `greg_vca_bus_comp` (2500 Bus), usando **solo** gli asset verificati di `manifest.json`;
-   - Esegui `cargo test --offline -j 3 -p greg-asset-studio -p greg-ui-layout -p greg_fet_comp -p greg-a2a -p greg_vca_bus_comp`, `cargo clippy --offline -j 3 --all-targets -- -D warnings` (0 warning) e `cargo build --release -j 3 -p greg_fet_comp -p greg-a2a -p greg_vca_bus_comp`, copiando i `.so` in `~/.clap/Analog-vibe/`.
+[AUTO-WIRE-DEDICATED-GUIS-CENTRALLY-01] [PENDING — STEP 1: REGISTRO PNG + AUTO-CARICAMENTO CENTRALE GUI_LAYOUT.JSON]
+Obiettivo: Automatizzare una volta per tutte a livello centrale (`crates/greg-asset-studio`, `crates/greg_gui_core`, `plugin-support`) il riconoscimento PNG (incluso `AssetType::Tube`), la generazione di `assets/hardware_skins/manifest.json` e il caricamento automatico di `gui_layout.json` per TUTTI i plugin senza mai toccare `plugins/*/src/` (#![forbid(unsafe_code)], zero .unwrap()/.expect(), -j 3):
+1. **Estendi `crates/greg-asset-studio` (`AssetType::Tube` + Analisi Pixel/Geometria) & Popola `manifest.json`:**
+   - Aggiungi `AssetType::Tube` (`assets/hardware_skins/tubes/`) e il classificatore geometrico/cromatico puro Rust (`image`) per file con nomi generici (`Gemini_*`, `Front_view_*`);
+   - Esegui `generate_manifest()` sulle sottocartelle di `assets/hardware_skins/` (`panels`, `knobs`, `buttons`, `meters`, `switches`, `faders`, `tubes`, `reels`) affinché `assets/hardware_skins/manifest.json` contenga davvero tutti i metadati reali dei PNG e superi `verify_manifest_integrity()`.
+2. **Registro Skin Centrale (`crates/greg_gui_core/build.rs`) + Auto-Discovery (`plugin-support`):**
+   - `crates/greg_gui_core/build.rs` legge `../../assets/hardware_skins/manifest.json` e genera il lookup table statico `include_bytes!` di tutti i PNG per chiave/nome;
+   - `plugin-support` (`export_greg_plugin!`) rileva automaticamente al compile-time se esiste `CARGO_MANIFEST_DIR/gui_layout.json` e lo passa a `greg_gui_core` con **priorità assoluta** sul renderer procedurale (**zero modifiche richieste in `plugins/*/src/`**);
+   - Assicura che `greg_gui_core` renderizzi realmente le texture PNG di pannello, manopole rotanti, VU meter, valvole e pulsanti alle coordinate di `gui_layout.json`.
+3. **Script Deploy Unico (`scripts/install_clap.sh`) & Verifica (`-j 3`):**
+   - Crea `scripts/install_clap.sh` che copia ogni `target/release/lib<crate>.so` in `~/.clap/Analog-vibe/<crate>.clap` (rimuovendo `.so` spuri) ed eseguilo per `greg_fet_comp`, `greg-a2a` e `greg_vca_bus_comp`;
+   - Esegui `cargo test --offline -j 3 -p greg-asset-studio -p greg_gui_core -p plugin-support -p greg_fet_comp -p greg-a2a -p greg_vca_bus_comp`, `cargo clippy --offline -j 3 --all-targets -- -D warnings` (0 warning), aggiorna `doit.txt` e `STATE.md`, fai `git commit` e `git push origin main`.
 
-[SMART-UNITY-GAIN-TEST-LOGIC-01] [PENDING — CONFRONTO DIRETTO PICCO IN/OUT ALLINEATO & IMPULSO/CONTINUO]
-Obiettivo: Migliorare la misura di `acoustic_unity_gain_0vu` in `tools/clap-signal-host/src/` calcolando il picco dell'ingresso prima del processing (`peak_in`) e confrontandolo direttamente con il picco dell'uscita (`peak_out`, allineato alla latenza dichiarata), mantenendo intatte tutte le soglie rigorose di accettazione (#![forbid(unsafe_code)], zero .unwrap()/.expect(), -j 3):
-1. **Confronto Diretto `peak_in` vs `peak_out` Allineato (Zero Falsi Positivi da Silenzio/Latenza):**
-   - Prima del processing misura `peak_in` (escludendo dal computo eventuali campioni a `0.0` / silenzio `|in| <= 1e-6`), poi misura `peak_out` allineato a `latency_samples` e calcola il delta reale `20.0 * (peak_out / peak_in).log10()` (affiancato all'RMS attivo sui soli campioni dove `|in[n]| > 1e-6`), senza modificare o allentare le soglie dB di superamento del test.
-2. **Ramificazione Logica Esplicita (`Impulse` vs `Continuous`):**
-   - `if is_impulse_signal`: confronta `peak_in` nella finestra attiva dell'impulso con `peak_out` nella finestra corrispondente `[t_onset + latency .. t_onset + latency + active_window]`;
-   - `else` (segnale continuo): scarta il transitorio iniziale di assestamento (`warmup`) e confronta `peak_in` / RMS attivo di ingresso e uscita a regime.
+[AUTO-GUI-GENERATOR-BATCH-02] [PENDING — STEP 2: GENERATORE AUTOMATICO LAYOUT DA HARDWARE MANIFEST + LOTTO 2 GUI]
+Obiettivo: Aggiungere in `tools/gui-tester` il comando `--generate <plugin_id | --all-missing>` collegato direttamente a `PluginHardwareManifest` + `GuiBuilderTeam` + `GuiApproverTeam` (`crates/greg-ui-layout`), così nessun layout GUI debba mai più essere scritto o calcolato a mano (#![forbid(unsafe_code)], zero .unwrap()/.expect(), -j 3):
+1. **Modalità `--generate` in `tools/gui-tester` (`crates/greg-ui-layout`):**
+   - Dato un `plugin_id`, legge l'archetipo, i controlli e gli asset PNG verificati dal `PluginHardwareManifest` + `assets/hardware_skins/manifest.json`, calcola automaticamente le posizioni con `DesignLaws` / `FocalAnchorRule` / `KnobClearanceAudit`, valida il render con `GuiApproverTeam::review_blind` (`Approved`) e scrive direttamente `plugins/<crate>/gui_layout.json`.
+2. **Generazione Automatica Lotto 2 GUI (`Greg 4000G Bus`, `Greg 160 VCA`, `Greg 165 VCA`, `Greg 670 Tube`, `Greg EQP-1A`, `Greg 1073 Strip`):**
+   - Lancia `gui-tester --generate` su questi 6 plugin, verifica `gui-tester --all` (`Approved` al 100%), compila in `--release -j 3` e installa i `.clap` tramite `scripts/install_clap.sh`.
 3. **Verifica (`-j 3`):**
-   - Aggiungi unit test con zeri intercalati, latenza simulata, impulso isolato e segnale continuo;
-   - Esegui `cargo test --offline -j 3 -p clap-signal-host` e `cargo clippy --offline -j 3 -p clap-signal-host --all-targets -- -D warnings` (0 warning), marca entrambi i task come completati in `doit.txt` e fai `git commit` + `git push origin main`.
+   - `cargo test --offline -j 3 -p greg-ui-layout -p gui-tester`, `clippy -D warnings` (0 warning), aggiorna `doit.txt` e `STATE.md`, `git commit` + `git push origin main`.
 
-[AUTO-WIRE-DEDICATED-GUIS-CENTRALLY-01] [PENDING — AUTO-CARICAMENTO CENTRALE GUI_LAYOUT.JSON & PNG]
-Obiettivo: Automatizzare una volta per tutte a livello centrale (`crates/greg_gui_core` + `plugin-support`) il caricamento di `gui_layout.json` e delle skin PNG di `assets/hardware_skins/` per TUTTI i plugin dell'ecosistema (#![forbid(unsafe_code)], zero .unwrap()/.expect(), -j 3):
-1. **Genera `assets/hardware_skins/manifest.json` Reale:**
-   - Esegui `generate_manifest()` di `crates/greg-asset-studio` sulle sottocartelle canoniche (`panels`, `knobs`, `buttons`, `meters`, `switches`, `faders`, `tubes`, `reels`) affinché `assets/hardware_skins/manifest.json` contenga davvero i metadati (`path`, `type`, `style`, `width`, `height`, `mode`) dei PNG presenti (non `{'assets': []}`) e superi `verify_manifest_integrity()`.
-2. **Registro Skin Centrale + Auto-Discovery `gui_layout.json` (`crates/greg_gui_core` + `plugin-support`):**
-   - Aggiungi un `build.rs` in `crates/greg_gui_core` che legge `../../assets/hardware_skins/manifest.json` e genera automaticamente un lookup table statico (`include_bytes!`) di tutti gli asset PNG referenziabili per nome da qualsiasi `gui_layout.json`;
-   - Modifica `plugin-support` (`export_greg_plugin!`) affinché ogni plugin rilevi automaticamente al compile-time (`CARGO_MANIFEST_DIR/gui_layout.json`) se ha un layout dedicato e lo passi automaticamente a `greg_gui_core` con **priorità assoluta** sul vecchio renderer procedurale, **zero modifiche richieste in `plugins/*/src/`**;
-   - Verifica che `greg_gui_core` renderizzi realmente i PNG di pannello, manopole rotanti, VU meter, valvole e pulsanti alle coordinate del `gui_layout.json`.
-3. **Deploy Pulito `.clap` (`scripts/install_clap.sh`) & Verifica (`-j 3`):**
-   - Crea `scripts/install_clap.sh` che copia `target/release/lib<crate>.so` in `~/.clap/Analog-vibe/<crate>.clap` (rimuovendo eventuali `.so` spuri) ed eseguilo per `greg_fet_comp`, `greg-a2a` e `greg_vca_bus_comp`;
-   - Esegui `cargo test --offline -j 3 -p greg-asset-studio -p greg_gui_core -p plugin-support -p greg_fet_comp -p greg-a2a -p greg_vca_bus_comp`, `cargo clippy --offline -j 3 --all-targets -- -D warnings` (0 warning), aggiorna `STATE.md`, fai `git commit` e `git push origin main`.
-
-[SMART-UNITY-GAIN-TEST-LOGIC-01] [PENDING — CONFRONTO DIRETTO PICCO IN/OUT ALLINEATO & IMPULSO/CONTINUO]
-Obiettivo: Migliorare la misura di `acoustic_unity_gain_0vu` in `tools/clap-signal-host/src/` calcolando il picco dell'ingresso prima del processing (`peak_in`) e confrontandolo direttamente con il picco dell'uscita (`peak_out`, allineato alla latenza dichiarata), mantenendo intatte tutte le soglie rigorose di accettazione (#![forbid(unsafe_code)], zero .unwrap()/.expect(), -j 3):
-1. **Confronto Diretto `peak_in` vs `peak_out` Allineato:**
+[SMART-UNITY-GAIN-TEST-LOGIC-01] [PENDING — STEP 3: CONFRONTO DIRETTO PICCO IN/OUT ALLINEATO & IMPULSO/CONTINUO]
+Obiettivo: Migliorare la misura di `acoustic_unity_gain_0vu` in `tools/plugin-tester/src/` (ex `clap-signal-host`) calcolando il picco dell'ingresso prima del processing (`peak_in`) e confrontandolo direttamente con il picco dell'uscita (`peak_out`, allineato alla latenza dichiarata), mantenendo intatte tutte le soglie rigorose di accettazione (#![forbid(unsafe_code)], zero .unwrap()/.expect(), -j 3):
+1. **Confronto Diretto `peak_in` vs `peak_out` Allineato (Zero Falsi Positivi da Silenzio/Latenza):**
    - Prima del processing misura `peak_in` (escludendo campioni `|in| <= 1e-6`), poi misura `peak_out` allineato a `latency_samples` e calcola `20.0 * (peak_out / peak_in).log10()` (affiancato all'RMS attivo sui soli campioni dove `|in[n]| > 1e-6`), senza modificare o allentare le soglie dB di superamento del test.
 2. **Ramificazione Logica Esplicita (`Impulse` vs `Continuous`):**
    - `if is_impulse_signal`: confronta `peak_in` nella finestra attiva dell'impulso con `peak_out` nella finestra corrispondente `[t_onset + latency .. t_onset + latency + active_window]`;
    - `else` (segnale continuo): scarta il transitorio iniziale (`warmup`) e confronta `peak_in` / RMS attivo a regime.
 3. **Verifica (`-j 3`):**
    - Aggiungi unit test su segnale con zeri intercalati, latenza simulata, impulso isolato e segnale continuo;
-   - Esegui `cargo test --offline -j 3 -p clap-signal-host` e `cargo clippy --offline -j 3 -p clap-signal-host --all-targets -- -D warnings` (0 warning), marca entrambi i task come completati in `doit.txt` e fai `git commit` + `git push origin main`.
+   - Esegui `cargo test --offline -j 3 -p plugin-tester` e `cargo clippy --offline -j 3 -p plugin-tester --all-targets -- -D warnings` (0 warning), ricompila `plugin-tester` in `--release` aggiornando `$HOME/.local/bin/plugin-tester` (`chmod 555`), aggiorna `doit.txt` e `STATE.md`, `git commit` + `git push origin main`.
