@@ -1116,3 +1116,31 @@ Obiettivo: Completare definitivamente la matrice di collaudo in `tools/plugin-te
    - Marca `[TESTER-FULL-SUITE-COVERAGE-01]` come `[✅ COMPLETATO]` in `doit.txt`, aggiorna `STATE.md`, `ARCHITECTURE.md` e `GUI_DESIGN_SYSTEM.md`, quindi esegui `git add -A`, `git commit -m "Add full suite coverage (Routing, Console, Limiter/Gate, Restoration, Instruments) to plugin-tester and gui-tester"` e `git push origin main`.
 - [ ] `[TESTER-SECTION-DIAG-01]` **Diagnostica Sezione-per-Sezione Black-Box in `plugin-tester` (repo esterno `~/.local/share/analog-vibe-tester`, MAI nel workspace dei plugin):** Estendi `plugin-tester` con 5 check isolati via parametri CLAP esposti (`1. Bypass/Dry`, `2. Preamp/0 VU Staging`, `3. Detector/Threshold Sweep`, `4. Attack/Release Step`, `5. Harmonic THD/Noise Floor`), stampando nell'output CLI/HTML esattamente quale sezione fallisce mantenendo il tester 100% black-box e isolato da Cline.
 - [ ] `[VIRTUAL-EAR-STAGE-01]` **Stadio Finale Orecchio Virtuale Bionico in `clap-signal-host` (sviluppo futuro post-suite):** Aggiungi uno stadio percettivo finale basato su modello fisico dell'orecchio umano: (1) funzione di trasferimento padiglione/condotto uditivo (ISO 226 / Fletcher-Munson inversa), (2) banco cocleare Gammatone/ERB a 32 bande (`core_dsp::level_units::hz_to_erb_rate`), (3) inviluppo non lineare cellule ciliate con adattamento neurale sui transienti, (4) indice di mascheramento spettro-temporale e trasparenza/punch percepito.
+
+[SMART-VISION-CLASSIFIER-AND-BATCH-GUIS-01] [PENDING — VALVOLE, RICONOSCIMENTO PIXEL & 3 GUI DEDICATE]
+Obiettivo: Potenziare il riconoscimento automatico di `crates/greg-asset-studio` prima di eseguire la catalogazione batch e generare le prime 3 GUI dedicate (#![forbid(unsafe_code)], zero .unwrap()/.expect(), -j 3):
+1. **Aggiungi `AssetType::Tube` + Classificatore Geometrico/Cromatico (Pure Rust `image`):**
+   - Estendi `AssetType` con `Tube` (cartella `assets/hardware_skins/tubes/`);
+   - Quando il nome del file è generico (es. `Gemini_*`, `Front_view_*`, `2D_flat_*`), classifica l'asset analizzando proporzioni e pixel dell'immagine scontornata:
+     * `Panel`: rapporto `w/h >= 2.05` oppure pannello pieno rettangolare opaco senza sfondo trasparente;
+     * `Fader`: rapporto verticale `h/w >= 1.85`;
+     * `Meter`: orizzontale `1.30 <= w/h < 2.05` con area interna chiara/crema (`R > 195, G > 170`) tipica del quadrante VU;
+     * `Tube`: bulbo/oblò verticale con bagliore interno caldo arancio-ambra (`R > 200, R - B > 90`) su contorno scuro;
+     * `Knob` vs `Button` vs `Switch`: confronto tra circolarità della silhouette (`Knob` quasi quadrato e circolare), rettangolo compatto (`Button`) e leva sottile (`Switch`).
+   - Aggiungi unit test per `Tube` e per la classificazione da geometria/pixel.
+2. **Pulizia Batch & Generazione `assets/hardware_skins/manifest.json`:**
+   - Esegui la normalizzazione batch sulle cartelle sorgente (`docs/gui element/`, `assets/`, `~/Scaricati/`), deduplicando via SHA-256, applicando `smart_trim()`, `normalize_knob()` (`256x256` RGBA circolare), `normalize_panel()`, e salvando `assets/hardware_skins/{panels,knobs,buttons,meters,switches,faders,tubes,reels}/manifest.json` con `verify_manifest_integrity()` PASS.
+3. **3 GUI Dedicate con `gui_layout.json` & `DesignCritiqueAuditor` (`-j 3`):**
+   - Genera e valida tramite `DesignCritiqueAuditor` i layout dedicati per `greg_fet_comp` (1176 FET), `greg-a2a` (LA-2A Opto con `Tube` e `Meter`) e `greg_vca_bus_comp` (2500 Bus), usando **solo** gli asset verificati di `manifest.json`;
+   - Esegui `cargo test --offline -j 3 -p greg-asset-studio -p greg-ui-layout -p greg_fet_comp -p greg-a2a -p greg_vca_bus_comp`, `cargo clippy --offline -j 3 --all-targets -- -D warnings` (0 warning) e `cargo build --release -j 3 -p greg_fet_comp -p greg-a2a -p greg_vca_bus_comp`, copiando i `.so` in `~/.clap/Analog-vibe/`.
+
+[SMART-UNITY-GAIN-TEST-LOGIC-01] [PENDING — CONFRONTO DIRETTO PICCO IN/OUT ALLINEATO & IMPULSO/CONTINUO]
+Obiettivo: Migliorare la misura di `acoustic_unity_gain_0vu` in `tools/clap-signal-host/src/` calcolando il picco dell'ingresso prima del processing (`peak_in`) e confrontandolo direttamente con il picco dell'uscita (`peak_out`, allineato alla latenza dichiarata), mantenendo intatte tutte le soglie rigorose di accettazione (#![forbid(unsafe_code)], zero .unwrap()/.expect(), -j 3):
+1. **Confronto Diretto `peak_in` vs `peak_out` Allineato (Zero Falsi Positivi da Silenzio/Latenza):**
+   - Prima del processing misura `peak_in` (escludendo dal computo eventuali campioni a `0.0` / silenzio `|in| <= 1e-6`), poi misura `peak_out` allineato a `latency_samples` e calcola il delta reale `20.0 * (peak_out / peak_in).log10()` (affiancato all'RMS attivo sui soli campioni dove `|in[n]| > 1e-6`), senza modificare o allentare le soglie dB di superamento del test.
+2. **Ramificazione Logica Esplicita (`Impulse` vs `Continuous`):**
+   - `if is_impulse_signal`: confronta `peak_in` nella finestra attiva dell'impulso con `peak_out` nella finestra corrispondente `[t_onset + latency .. t_onset + latency + active_window]`;
+   - `else` (segnale continuo): scarta il transitorio iniziale di assestamento (`warmup`) e confronta `peak_in` / RMS attivo di ingresso e uscita a regime.
+3. **Verifica (`-j 3`):**
+   - Aggiungi unit test con zeri intercalati, latenza simulata, impulso isolato e segnale continuo;
+   - Esegui `cargo test --offline -j 3 -p clap-signal-host` e `cargo clippy --offline -j 3 -p clap-signal-host --all-targets -- -D warnings` (0 warning), marca entrambi i task come completati in `doit.txt` e fai `git commit` + `git push origin main`.
