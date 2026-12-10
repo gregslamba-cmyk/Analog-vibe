@@ -1177,3 +1177,15 @@ Obiettivo: Migliorare la misura di `acoustic_unity_gain_0vu` in `tools/plugin-te
 3. **Verifica (`-j 3`):**
    - Aggiungi unit test su segnale con zeri intercalati, latenza simulata, impulso isolato e segnale continuo;
    - Esegui `cargo test --offline -j 3 -p plugin-tester` e `cargo clippy --offline -j 3 -p plugin-tester --all-targets -- -D warnings` (0 warning), ricompila `plugin-tester` in `--release` aggiornando `$HOME/.local/bin/plugin-tester` (`chmod 555`), aggiorna `doit.txt` e `STATE.md`, `git commit` + `git push origin main`.
+
+[GUI-NUMERIC-INPUT-AND-PARAM-CLIPBOARD-01] [PENDING — INPUT NUMERICO DA TASTIERA & COPY/PASTE SINGOLO PARAMETRO + INTERO STATO]
+Obiettivo: Implementare centralmente in `crates/greg_gui_core` (ereditato automaticamente da tutti i plugin, 100% sul thread GUI, zero allocazioni/I-O/lock nel thread audio `process()`, `#![forbid(unsafe_code)]`, zero `.unwrap()`/`.expect()`, `-j 3`):
+1. **Inserimento Valore Numerico a Mano su Manopole & Fader (`RotaryKnob`, `TexturedKnob`, `DualKnob`, `ConsoleChannelFader`):**
+   - Doppio-click sul readout numerico (o `Shift + Click` sul controllo) apre una casella di testo inline editabile (`Textbox` / overlay numerico Vizia) precompilata col valore corrente;
+   - Digitando un numero (es. `-6.5`, `120`, `0.25`) e premendo `Invio`, il parser converte il valore nelle unità del parametro (dB, Hz, ms, %, ratio) tramite `string_to_normalized_value` (con clamp sicuro `[0.0..1.0]` e protezione `NaN`/`Inf`) e lo applica con `begin_set_parameter` -> `set_parameter_normalized` -> `end_set_parameter`; `Esc` annulla.
+2. **Copy / Paste del Singolo Parametro (`Ctrl+C` / `Ctrl+V` al passaggio del mouse o Click Destro):**
+   - Hover + `Ctrl+C` (o click destro -> `Copy Value`) copia negli appunti di sistema / memoria interna sia il valore formattato sia il valore normalizzato/fisico del singolo controllo;
+   - Hover + `Ctrl+V` (o click destro -> `Paste Value`) incolla il valore su un altro controllo compatibile (o sulla stessa manopola di un altro canale `[1..8]`).
+3. **Verifica (`-j 3`):**
+   - Aggiungi unit test per parsing numerico valido/invalido (`NaN`, fuori range, unità `dB`/`ms`/`Hz`) e roundtrip Copy/Paste singolo parametro;
+   - Esegui `cargo test --offline -j 3 -p greg_gui_core`, `cargo clippy --offline -j 3 -p greg_gui_core --all-targets -- -D warnings` (0 warning), aggiorna `doit.txt` e `STATE.md`, fai `git commit` e `git push origin main`.
