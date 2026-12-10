@@ -302,3 +302,14 @@ Il cancello unico compilato `greg-release-gate` (`tools/clap-validator-host`, `c
 - Nessun plugin è completo finché `verify-plugin-cli` non esce con **`EXIT=0`** installando automaticamente `<plugin_id>.clap` in `$HOME/.clap/Analog-vibe/`.
 - Nella risposta finale di ogni task su un plugin, riporta sempre l'esito completo dei 4 giudici, i valori acustici chiave e i percorsi del report HTML e dello screenshot PNG generati.
 - È severamente vietato modificare i binari sigillati (`chmod 555`) in `$HOME/.local/bin/`: si corregge esclusivamente il codice DSP o GUI del plugin sotto esame.
+
+## PROTOCOLLO AUTONOMO TEST-AND-CORRECT (MAX 5 ITERAZIONI)
+Quando validi o ripari un plugin (`plugins/*`), esegui autonomamente un ciclo chiuso **Build -> `verify-plugin-cli` -> Root-Cause Fix** fino a ottenere **`EXIT=0`**, rispettando rigorosamente questi paletti anti-regressione:
+1. **Massimo 5 iterazioni:** se dopo 5 cicli completi `verify-plugin-cli` non esce con `EXIT=0`, fermati e riporta i log esatti dei test falliti senza continuare alla cieca.
+2. **Diagnosi prima del codice:** prima di modificare qualsiasi riga, leggi sempre il messaggio diagnostico esatto del giudice fallito (`plugin-tester`, `gui-tester`, `clap-validator` o `pluginval`) e ispeziona il codice sorgente interessato.
+3. **Zero trucchi / zero bypass:** è severamente vietato passare i test mettendo il plugin in bypass di default, forzando `Ratio = 1:1`, azzerando stadi analogici o modificando `tools/` e `~/.local/bin/`. I default devono restare musicalmente e storicamente autentici.
+4. **Verifica completa ad ogni ciclo:** dopo ogni fix, esegui sempre:
+   - `cargo test --offline -j 3 -p <engine_crate>` (se esiste un crate engine dedicato)
+   - `cargo build --release --offline -j 3 -p <plugin_crate>`
+   - `"$HOME/.local/bin/verify-plugin-cli" <plugin_id> target/release/lib<plugin_crate>.so`
+5. **Chiusura pulita:** solo dopo `EXIT=0` su tutti e 4 i giudici, esegui `cargo clippy --offline -j 3 -p <plugin_crate> --all-targets -- -D warnings`, aggiorna `STATE.md` e fai `git commit` + `git push origin main`.
