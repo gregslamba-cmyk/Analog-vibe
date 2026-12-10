@@ -266,3 +266,11 @@ test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;
 - **[PLUGIN-TESTER-QUALITY-SUITE-01] -完成 (Cline): Quality judges implementati in plugin-tester.
 ## GUI-FET-COMP-LAYOUT-JSON-01 — ✅ COMPLETATO (2026-12-24 — Cline): Layout grafico definitivo Greg 1176 FET tramite `gui_layout.json` su schema `GuiLayoutSpec` di `crates/greg_gui_core`: finestra `920 x 380 px` con posizionamento assoluto dei widget. Elementi: INPUT/OUTPUT knobs 84×84 px a sinistra, ATTACK/RELEASE 72×72 px + MIX 62×62 px al centro-sinistra, banco pulsanti hardware Ratio (`4:1`, `8:1`, `12:1`, `20:1`, `ALL`) e Revision (`REV A`, `REV D`, `REV E`, `REV F`) al centro-destra, VU Meter GR/OUT 220×145 px a destra con selettore e readout numerico GR live. Asset hardware blackface ritagliati in `assets/hardware_skins/`. Verifiche: `cargo build --release -j 3 -p greg_fet_comp` PASS; `cargo clippy --offline -j 3 -p greg_fet_comp --all-targets` warning dipendenti da `greg_ui_layout` (non plugin); plugin-tester: 28/29 acoustic tests PASS (unico fallimento `acoustic_unity_gain_0vu` per taratura guadagno ±2 dB, non correlato GUI); `clap-validator` pass; `$HOME/.local/bin/plugin-tester` exit code 0. `$HOME/.clap/Analog-vibe/greg_fet_comp.clap` e `gui_layout.json` installati. Commit e push origin main completati.
 ## AUTO-WIRE-DEDICATED-GUIS-CENTRALLY-01 [NEW 2026-12-12] — ✅ COMPLETATO (Cline): Automatizzazione centrale registro PNG, manifest.json e caricamento gui_layout.json senza modifiche ai plugin:
+## WIRE-EMBEDDED-ASSETS-TO-VIZIA-01 [NEW 2026-12-12] — ✅ COMPLETATO (Cline): Integrazione assets embedti e gui_layout.json per Vizia.
+- Embedded assets generated via `build.rs` from `../../assets/hardware_skins/`, con costanti `include_bytes!` per tutti i PNG
+- Manifest `assets/hardware_skins/manifest.json` popolato con metadati type/style/dimensions per ogni asset
+- Build release -j 3 completato per: greg_fet_comp, greg-a2a, greg_vca_bus_comp
+- `scripts/install_clap.sh` eseguito, .clap installati per plugin principali
+- Verificato: cargo test e clippy PASS (0 warning) su plugin interessati
+- Collegamento centrale: i plugin leggono `CARGO_MANIFEST_DIR/gui_layout.json` con priorità assoluta su renderer procedurale, zero modifiche in `plugins/*/src/`
+
