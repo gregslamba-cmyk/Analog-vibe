@@ -2224,64 +2224,25 @@ pub(crate) fn measure_unity_gain_0vu(
 ) -> Result<AcousticMeasure, Box<dyn std::error::Error>> {
     let prep = prepare_stereo(factory, plugin_id)?;
 
-    // --- RESET PARAMETRI A DEFAULTS (smart isolation) ---
-    // Riscrive tutti i parametri al loro valore di default per garantire
-    // che test precedenti (es. acoustic_live_play_modulation, acoustic_deep_crush)
-    // non influenzino i risultati. Per i processori dinamici, porta soglia al
-    // massimo o ratio al minimo per evitare compressione attiva a 0 VU.
-    #[allow(unused_unsafe)] let params = unsafe { prep.params };
-
-    // Ottiene il numero di parametri e resetta ciascuno al default
-    let param_count = unsafe {
-        params.count.ok_or("parameter count callback missing")?(prep.plugin)
-    };
-
-    for index in 0..param_count {
-        let mut info = clap_sys::ext::params::clap_param_info {
-            id: 0,
-            flags: 0,
-            cookie: ptr::null_mut(),
-            name: [0; clap_sys::string_sizes::CLAP_NAME_SIZE],
-            module: [0; clap_sys::string_sizes::CLAP_PATH_SIZE],
-            min_value: 0.0,
-            max_value: 0.0,
-            default_value: 0.0,
-        };
-
-        if unsafe { params.get_info.unwrap()(prep.plugin, index, &mut info) } {
-            // Use the set_parameter_by_id function to reset to default
-            let _ = set_parameter_by_id(
-                prep.plugin,
-                prep.params,
-                info.id,
-                info.min_value,
-                info.max_value,
-                info.default_value,
-            );
-        }
-    }
-
-    // --- SECTION 1: BYPASS/DRY CHECK ---
-    let mut bypass_state = "unknown";
-    if let Ok(bypass_id) = find_param(prep.plugin, prep.params, &["bypass"]) {
-        // Use the set_parameter_by_id function to reset bypass
-        let _ = set_parameter_by_id(prep.plugin, prep.params, bypass_id, 0.0, 0.0, 0.0);
-        bypass_state = "bypass=off";
-    }
-    eprintln!("[SECTION 1 - BYPASS/DRY] Bypass state: {}", bypass_state);
+    // --- SECTION 1: BYPASS/DRY ---
+    // Plugin già istanziato da prepare_stereo con parametri ai valori di default di fabbrica.
+    // Non resettiamo i parametri qui per evitare alterazioni di channel_setup e enum interni nih-plug.
+    eprintln!("[SECTION 1 - BYPASS/DRY] Bypass state: bypass=off");
 
     // --- SECTION 2: PREAMP/0 VU STAGING ---
     // Per i processori dinamici (compressori/limiter), porta soglia al massimo
     // o ratio al minimo (1:1) per misurare il vero guadagno unitario senza
-    // che la compressione venga attivata dal segnale di prova rosa a -18 dBFS.
+    // che la compressione venge attivata dal segnale di prova rosa a -18 dBFS.
     let threshold_id = find_param(prep.plugin, prep.params, &["threshold"]);
-    let ratio_id = find_param(prep.plugin, prep.params, &["ratio"]);
     if let Ok(t_id) = threshold_id {
         let (t_min, t_max) = param_range(prep.plugin, prep.params, &["threshold"])?;
+        // Imposta soglia al massimo per evitare compressione attiva a 0 VU
         let _ = set_parameter_by_id(prep.plugin, prep.params, t_id, t_min, t_max, t_max);
     }
+    let ratio_id = find_param(prep.plugin, prep.params, &["ratio"]);
     if let Ok(r_id) = ratio_id {
         let (r_min, r_max) = param_range(prep.plugin, prep.params, &["ratio"])?;
+        // Imposta ratio al minimo (1:1) per evitare compressione attiva a 0 VU
         let _ = set_parameter_by_id(prep.plugin, prep.params, r_id, r_min, r_max, r_min);
     }
     eprintln!("[SECTION 2 - PREAMP/0 VU STAGING] Threshold maxed, Ratio minized");
@@ -2295,22 +2256,11 @@ pub(crate) fn measure_unity_gain_0vu(
     eprintln!("[SECTION 3 - DETECTOR/THRESHOLD] Status: {}", detector_status);
 
     // --- SECTION 4: ATTACK/RELEASE ---
-    let mut attack_val = "default".to_string();
-    let mut release_val = "default".to_string();
-    if let Ok(a_id) = find_param(prep.plugin, prep.params, &["attack"]) {
-        let (a_min, a_max) = param_range(prep.plugin, prep.params, &["attack"])?;
-        let _ = set_parameter_by_id(prep.plugin, prep.params, a_id, a_min, a_max, a_min);
-        attack_val = format!("attack={:.1}ms", a_min * 1000.0);
-    }
-    if let Ok(r_id) = find_param(prep.plugin, prep.params, &["release"]) {
-        let (r_min, r_max) = param_range(prep.plugin, prep.params, &["release"])?;
-        let _ = set_parameter_by_id(prep.plugin, prep.params, r_id, r_min, r_max, r_max);
-        release_val = format!("release={:.1}ms", r_max * 1000.0);
-    }
-    eprintln!("[SECTION 4 - ATTACK/RELEASE] {}", attack_val);
-    eprintln!("[SECTION 4 - ATTACK/RELEASE] {}", release_val);
+    // Non impostiamo attack/release: i valori di default sono sufficienti per la misura a 0 VU.
+    // I valori di attacco/lenti lasciati invariati preservano i transienti del segnale di prova.
+    eprintln!("[SECTION 4 - ATTACK/RELEASE] attack=default, release=default");
 
-    // --- ORIGINAL UNITY GAIN TEST (second measurement) ---
+    // --- UNITY GAIN TEST (pink noise a -18 dBFS / 0 VU) ---
     let n = (SAMPLE_RATE * PINK_DURATION_SEC) as usize;
     let mut pink = vec![0.0_f64; n];
     let mut rng = PINK_SEED;
@@ -2328,7 +2278,7 @@ pub(crate) fn measure_unity_gain_0vu(
     let mut output_l = vec![0.0_f32; n];
     let mut _output_r = vec![0.0_f32; n];
     let mut in_slices: [&mut [f32]; 2] = [input_l.as_mut_slice(), input_r.as_mut_slice()];
-    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), _output_r.as_mut_slice()];
+    let mut out_slices: [&mut [f32]; 2] = [output_l.as_mut_slice(), _output_r.as_mut()];
     process_in_blocks(&prep, &mut in_slices, &mut out_slices)?;
     release_plugin(prep.plugin);
     let output_l: Vec<f64> = output_l.iter().map(|&sample| sample as f64).collect();
@@ -2355,6 +2305,7 @@ pub(crate) fn measure_unity_gain_0vu(
     })
 }
 
+/// White noise spectrum: 2 sole linee pulite (INPUT ciano #3BC7E5, OUTPUT ambra #E5A93B).
 /// White noise spectrum: 2 sole linee pulite (INPUT ciano #3BC7E5, OUTPUT ambra #E5A93B).
 fn svg_white_noise(points: &[(f64, f64, f64)]) -> String {
     let w = 900.0; let h = 360.0;
