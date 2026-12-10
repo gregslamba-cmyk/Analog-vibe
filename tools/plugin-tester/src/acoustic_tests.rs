@@ -319,7 +319,7 @@ pub(crate) fn set_parameter_by_id(
         }
     }
     let is_discrete = (flags & CLAP_PARAM_IS_STEPPED) != 0 || (flags & CLAP_PARAM_IS_ENUM) != 0;
-    let normalized_value = if is_discrete {
+    let plain_value = if is_discrete {
         let step_count = ((max_value - min_value).round() + 1.0).max(1.0);
         ((value - min_value).round().clamp(0.0, step_count - 1.0)) as u64 as f64
     } else if (max_value - min_value).abs() > f64::EPSILON {
@@ -341,7 +341,7 @@ pub(crate) fn set_parameter_by_id(
         port_index: -1,
         channel: -1,
         key: -1,
-        value: normalized_value,
+        value: plain_value,
     };
     let events = clap_input_events {
         ctx: (&event as *const clap_event_param_value).cast_mut().cast(),
@@ -395,10 +395,10 @@ pub(crate) fn set_parameter_by_id(
     let get_value_opt = params.get_value;
     if let Some(get_value) = get_value_opt
         && unsafe { get_value(plugin, param_id, &mut current_value) }
-        && (current_value - normalized_value).abs() > 1.0e-4
+        && (current_value - plain_value).abs() > 1.0e-4
     {
         eprintln!(
-            "  [warn] parameter {param_id} (flags={flags:#x}, min={min_value}, max={max_value}) did not accept {value} (normalized {normalized_value}); current value is {current_value}; continuing with current value"
+            "  [warn] parameter {param_id} (flags={flags:#x}, min={min_value}, max={max_value}) did not accept {value} (plain {plain_value}); current value is {current_value}; continuing with current value"
         );
     }
     Ok(())
