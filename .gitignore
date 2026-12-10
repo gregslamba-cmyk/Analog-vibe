@@ -1,13 +1,7 @@
-# AI / documentation files - keep repo clean
-STATE.md
-ARCHITECTURE.md
-GUI_SPEC.md
-.clinerules
-**/TODO.mdtarget/
+target/
 **/target/
 *.so
 *.clap
 *.vst3
 docs/DONE_ARCHIVE.md
 docs/archive/
-
