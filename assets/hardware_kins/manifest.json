@@ -1,0 +1,500 @@
+{
+  "assets": [
+    {
+      "id": "vu_oval_wide_5.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal_10.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "push_button_rect_3.png",
+      "type": "Button",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "bank_vertical_switches_2.png",
+      "type": "Switch",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal_7.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tube_vent_slit.png",
+      "type": "Tube",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "vu_square_classic_2.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "push_button_rect_2.png",
+      "type": "Button",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "misc_asset_9.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "toggle_chrome_bat.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal_15.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "vu_square_classic.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal_2.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal_17.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal_11.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal_4.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "vu_oval_wide_4.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "toggle_3way_chrome.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "misc_asset_13.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "vu_meter_cream.png",
+      "type": "Meter",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "misc_asset.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "misc_asset_11.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal_5.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal_13.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "misc_asset_3.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "misc_asset_8.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "misc_asset_6.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "misc_asset_12.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal_6.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "vu_oval_wide.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal_12.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "misc_asset_4.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "misc_asset_14.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "misc_asset_2.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal_9.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "misc_asset_5.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tube_vent_slit_2.png",
+      "type": "Tube",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal_16.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal_14.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "vu_oval_wide_2.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "push_button_rect.png",
+      "type": "Button",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal_3.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "tape_reel_metal_8.png",
+      "type": "Reel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "misc_asset_7.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "misc_asset_10.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "vu_oval_wide_3.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "btn_api_square_lit.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "btn_console_cue_green.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "btn_square_amber_lit_2.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "btn_console_off.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "btn_console_off_4.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "btn_square_amber_lit.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "bank_vertical_switches.png",
+      "type": "Switch",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "btn_misc_rect.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "btn_console_mute_red_2.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "btn_console_off_2.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "btn_console_mute_red.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "btn_console_off_3.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "btn_console_cue_green_2.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "jewel_lamp_amber.png",
+      "type": "Panel",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    },
+    {
+      "id": "fader_track_brushed_dark.png",
+      "type": "Fader",
+      "style": "RealisticVintage",
+      "width": 256,
+      "height": 256,
+      "mode": "RGBA"
+    }
+  ]
+}

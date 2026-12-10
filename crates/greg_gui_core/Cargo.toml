@@ -18,3 +18,4 @@ rgb = "0.8"
 # Usato solo per costruire un ImageId di fallback nell'estrema evenienza in cui
 # `create_image_empty` fallisca (già presente nel lock come transitive di femtovg).
 generational-arena = "0.2"
+greg-asset-studio = { path = "../greg-asset-studio" }

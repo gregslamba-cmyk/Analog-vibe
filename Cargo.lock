@@ -1843,6 +1843,7 @@ version = "0.1.0"
 dependencies = [
  "bytemuck",
  "generational-arena",
+ "greg-asset-studio",
  "image",
  "imgref",
  "nih_plug",
