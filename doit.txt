@@ -1131,6 +1131,19 @@ Obiettivo: Automatizzare una volta per tutte a livello centrale (`crates/greg-as
    - Crea `scripts/install_clap.sh` che copia ogni `target/release/lib<crate>.so` in `~/.clap/Analog-vibe/<crate>.clap` (rimuovendo `.so` spuri) ed eseguilo per `greg_fet_comp`, `greg-a2a` e `greg_vca_bus_comp`;
    - Esegui `cargo test --offline -j 3 -p greg-asset-studio -p greg_gui_core -p plugin-support -p greg_fet_comp -p greg-a2a -p greg_vca_bus_comp`, `cargo clippy --offline -j 3 --all-targets -- -D warnings` (0 warning), aggiorna `doit.txt` e `STATE.md`, fai `git commit` e `git push origin main`.
 
+
+[WIRE-EMBEDDED-ASSETS-TO-VIZIA-01] [PENDING — STEP 1B: COLLEGARE DAVVERO embedded_assets + gui_layout.json A create_greg_editor]
+Obiettivo: Collegare realmente `crates/greg_gui_core/src/embedded_assets.rs` e `load_gui_layout()` dentro `create_greg_editor_with_params` (`crates/greg_gui_core/src/lib.rs`) e `plugin-support`, perché finora `embedded_assets.rs` e `load_gui_layout` sono stati generati ma mai chiamati dal builder Vizia (#![forbid(unsafe_code)], zero .unwrap()/.expect(), -j 3):
+1. **Collega `embedded_assets` in `crates/greg_gui_core/src/lib.rs` & `texture_skin.rs`:**
+   - Dichiara `pub mod embedded_assets;` in `crates/greg_gui_core/src/lib.rs` e aggiungi il resolver `embedded_assets::get_asset_bytes(name_or_path) -> Option<&'static [u8]>` in `build.rs` così `TextureStore` carichi qualsiasi PNG di `assets/hardware_skins/` tramite `include_bytes!`.
+2. **Renderizza Davvero `gui_layout.json` in `create_greg_editor_with_params` (`crates/greg_gui_core/src/lib.rs`):**
+   - Passa il contenuto `gui_layout.json` (caricato automaticamente da `plugin-support` via `CARGO_MANIFEST_DIR/gui_layout.json` se presente) dentro `create_greg_editor_with_params`;
+   - Quando `GuiLayoutSpec` è presente, `create_greg_editor_with_params` DEVE costruire l'intera area `MAIN` (sfondo `PanelBg` PNG, `TexturedKnob` PNG, `TexturedVuMeter` PNG, `TubeGlowWindow` PNG, `TexturedToggle` PNG) dalle coordinate del `GuiLayoutSpec` con priorità assoluta sul vecchio layout procedurale.
+3. **Compila in `--release -j 3` & Installa con `scripts/install_clap.sh`:**
+   - Aggiungi un unit test che verifica `embedded_assets::get_asset_bytes("panel_graphite_rack.png").is_some()` e il parsing/rendering del layout di `greg_fet_comp`, `greg-a2a` e `greg_vca_bus_comp`;
+   - Rimuovi il warning `unused imports` in `plugins/greg_fet_comp/src/lib.rs:21`;
+   - Esegui `cargo test --offline -j 3 -p greg_gui_core -p plugin-support -p greg_fet_comp -p greg-a2a -p greg_vca_bus_comp`, `cargo clippy --offline -j 3 --all-targets -- -D warnings` (0 warning), `cargo build --release --offline -j 3 -p greg_fet_comp -p greg-a2a -p greg_vca_bus_comp`, `bash scripts/install_clap.sh`, aggiorna `doit.txt` e `STATE.md`, `git commit` + `git push origin main`.
+
 [AUTO-GUI-FACTORY-2TEAMS-02] [PENDING — STEP 2: FABBRICA AUTOMATICA GUI A 2 TEAM (GuiBuilderTeam <-> GuiApproverTeam)]
 Obiettivo: Rendere il sistema a 2 Team (`crates/greg-ui-layout` + `tools/gui-tester --generate`) la fabbrica unica e standard per generare e approvare automaticamente le GUI fedeli all'hardware originale di TUTTA la suite senza mai scrivere coordinate JSON a mano (#![forbid(unsafe_code)], zero .unwrap()/.expect(), -j 3):
 1. **Schede Hardware Esatte in `crates/greg-ui-layout/src/hardware_manifest.rs`:**
