@@ -1201,3 +1201,7 @@ Obiettivo: Implementare centralmente in `crates/greg_gui_core` (ereditato automa
 - [ ] [GUI-NUMERIC-INPUT-AND-PARAM-CLIPBOARD-01] Inserimento Numerico Diretto & Copy/Paste Parametri:
   1. Abilitare click/doppio-click su qualsiasi etichetta numerica di manopola/fader/controllo per digitare il valore esatto da tastiera (`Invio` conferma, `Esc` annulla), supportando unità e suffissi (`k`, `Hz`, `ms`, `s`, `dB`, `%`) e clamping al range legale del parametro.
   2. Aggiungere tasto destro / menu contestuale (`Copy Value`, `Paste Value`, `Reset Default`) per copiare e incollare valori tra controlli compatibili.
+
+- [ ] [GUI-VINTAGE-PATINA-AND-COLOR-GRADE-05] Calibrazione Toni Pastello & Patina Hardware Vissuto (`Analog-Vibe`):
+  1. Aggiungere in `crates/greg_gui_core/src/json_skin_renderer.rs` un pass `femtovg` deterministico ultra-leggero (`3%–7%` opacità, attivo solo su `Analog-Vibe`, disattivo su `Digital-Vibe`) che rende vignettatura calda, micro-graffi sottili sul metallo/vernice e leggera patina d'uso attorno alle viti rack e alle manopole principali.
+  2. Verificare con `GuiApproverTeam` che tutti i `gui_layout.json` di `Analog-Vibe` rispettino i toni pastello smaltati (croma OKLCH `<= 0.14`, zero colori neon/bruciati).

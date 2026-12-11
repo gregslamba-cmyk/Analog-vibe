@@ -73,3 +73,12 @@
    - **NON** usare le 10 vecchie costanti hardcodate di `texture_skin.rs` (`PANEL_PNG`, `KNOB_INPUT_PNG`, ecc.).
 3. **Punto di Ingresso Unico (`crates/greg_gui_core/src/lib.rs` → `create_greg_editor_full_inner`):**
    - Quando `custom_layout` è `Some(spec)` (caricato automaticamente da `get_embedded_layout_json(title)`), chiama **esclusivamente** `json_skin_renderer::build_json_skin_view(...)` al posto del vecchio builder procedurale `main_fn(cx)`.
+
+---
+
+## 8. DIREZIONE ARTISTICA: TONI PASTELLO VINTAGE & SEGNI D'USURA (`Analog-Vibe`)
+- **Controllo Brillantezza & Pastello:** Vietati colori neon o troppo accesi. Su `Analog-Vibe` cappucci, serigrafie e pannelli usano **toni pastello smaltati / opacizzati** (croma OKLCH `<= 0.14`, niente bianco puro `#FFFFFF`, preferire avorio caldo `#EAE3D2` / `#DDD5C3`). Se un asset PNG è troppo brillante, attenuare saturazione e luminanza tramite `greg-asset-studio` prima dell'approvazione.
+- **Patina Hardware Vissuto (`json_skin_renderer.rs`):** Sui soli plugin `Analog-Vibe` (escluso `Digital-Vibe`), disegnare in `femtovg` sopra il pannello e **sotto** i controlli un layer deterministico discreto (opacità `3%–7%`) con:
+  1. Vignettatura calda perimetrale e ombreggiatura attorno alle orecchie rack;
+  2. Micro-graffi sottili direzionali sull'alluminio/vernice spazzolata;
+  3. Leggera patina d'uso circolare intorno alle manopole principali (`Input`, `Output`, `Threshold`) e alle viti rack.
