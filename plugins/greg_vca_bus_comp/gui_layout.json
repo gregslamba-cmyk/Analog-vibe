@@ -1,89 +1,79 @@
 {
   "window_width": 920.0,
   "window_height": 360.0,
-  "background_hex": "#0A0A0A",
-  "accent_hex": "#888888",
+  "background_hex": "#1A1B1D",
+  "accent_hex": "#E5A93B",
   "elements": [
     {
-      "param_id": "threshold",
-      "label": "THRESHOLD",
+      "param_id": "input",
+      "label": "INPUT",
       "widget_type": "knob",
-      "x": 40.0,
-      "y": 80.0,
-      "width": 80.0,
-      "height": 80.0
+      "x": 36.0,
+      "y": 60.0,
+      "width": 84.0,
+      "height": 84.0,
+      "asset_id": "knob_input_vintage.png"
     },
     {
-      "param_id": "ratio",
-      "label": "RATIO",
+      "param_id": "output",
+      "label": "OUTPUT",
       "widget_type": "knob",
-      "x": 140.0,
-      "y": 80.0,
-      "width": 80.0,
-      "height": 80.0
+      "x": 144.0,
+      "y": 60.0,
+      "width": 84.0,
+      "height": 84.0,
+      "asset_id": "knob_output_vintage.png"
     },
     {
       "param_id": "attack",
       "label": "ATTACK",
       "widget_type": "knob",
-      "x": 240.0,
-      "y": 80.0,
-      "width": 80.0,
-      "height": 80.0
+      "x": 36.0,
+      "y": 160.0,
+      "width": 72.0,
+      "height": 72.0,
+      "asset_id": "knob_attack_vintage.png"
     },
     {
       "param_id": "release",
       "label": "RELEASE",
       "widget_type": "knob",
-      "x": 340.0,
-      "y": 80.0,
-      "width": 80.0,
-      "height": 80.0
+      "x": 144.0,
+      "y": 160.0,
+      "width": 72.0,
+      "height": 72.0,
+      "asset_id": "knob_release_vintage.png"
     },
     {
-      "param_id": "makeup",
-      "label": "MAKEUP",
-      "widget_type": "knob",
-      "x": 440.0,
-      "y": 80.0,
-      "width": 80.0,
-      "height": 80.0
+      "param_id": "ratio",
+      "label": "RATIO",
+      "widget_type": "enum",
+      "x": 300.0,
+      "y": 60.0,
+      "width": 180.0,
+      "height": 80.0,
+      "asset_id": "btn_square_amber_lit.png"
     },
     {
-      "param_id": "analog_vu_meter",
-      "label": "Analog Vu Meter",
+      "param_id": "meter",
+      "label": "Meter",
       "widget_type": "meter",
-      "x": 540.0,
-      "y": 40.0,
+      "x": 500.0,
+      "y": 60.0,
+      "width": 200.0,
+      "height": 100.0,
+      "asset_id": "vu_square_classic.png"
+    },
+    {
+      "param_id": "gr_meter",
+      "label": "GR",
+      "widget_type": "meter",
+      "x": 500.0,
+      "y": 180.0,
       "width": 220.0,
-      "height": 145.0
-    },
-    {
-      "param_id": "thrust",
-      "label": "THRUST",
-      "widget_type": "button",
-      "x": 40.0,
-      "y": 200.0,
-      "width": 80.0,
-      "height": 40.0
-    },
-    {
-      "param_id": "link",
-      "label": "LINK",
-      "widget_type": "button",
-      "x": 140.0,
-      "y": 200.0,
-      "width": 80.0,
-      "height": 40.0
-    },
-    {
-      "param_id": "type",
-      "label": "TYPE",
-      "widget_type": "button",
-      "x": 240.0,
-      "y": 200.0,
-      "width": 80.0,
-      "height": 40.0
+      "height": 145.0,
+      "asset_id": "vu_square_classic.png"
     }
-  ]
+  ],
+  "panel_asset": null
 }

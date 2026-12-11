@@ -1153,7 +1153,9 @@ Obiettivo: Collegare realmente `crates/greg_gui_core/src/embedded_assets.rs` e `
    - Rimuovi il warning `unused imports` in `plugins/greg_fet_comp/src/lib.rs:21`;
    - Esegui `cargo test --offline -j 3 -p greg_gui_core -p plugin-support -p greg_fet_comp -p greg-a2a -p greg_vca_bus_comp`, `cargo clippy --offline -j 3 --all-targets -- -D warnings` (0 warning), `cargo build --release --offline -j 3 -p greg_fet_comp -p greg-a2a -p greg_vca_bus_comp`, `bash scripts/install_clap.sh`, aggiorna `doit.txt` e `STATE.md`, `git commit` + `git push origin main`.
 
-[AUTO-GUI-FACTORY-2TEAMS-02] [PENDING — STEP 2: FABBRICA AUTOMATICA GUI A 2 TEAM (GuiBuilderTeam <-> GuiApproverTeam)]
+[AUTO-GUI-FACTORY-2TEAMS-02] [IN PROGRESS — STEP 2: FABBRICA AUTOMATICA GUI A 2 TEAM (GuiBuilderTeam <-> GuiApproverTeam)]
+  # Step 1 completata: generazione gui_layout.json per 34 plugin
+  # Step 2: renderer JSON attivo, patina e input numerico in corso
 Obiettivo: Rendere il sistema a 2 Team (`crates/greg-ui-layout` + `tools/gui-tester --generate`) la fabbrica unica e standard per generare e approvare automaticamente le GUI fedeli all'hardware originale di TUTTA la suite senza mai scrivere coordinate JSON a mano (#![forbid(unsafe_code)], zero .unwrap()/.expect(), -j 3):
 1. **Schede Hardware Esatte in `crates/greg-ui-layout/src/hardware_manifest.rs`:**
    - Completa `PluginHardwareManifest` per tutti i plugin della suite mappando esplicitamente: dimensioni telaio (`1U=860x220`, `2U=860x340`, `3U=940x440`, `Strip2U=1040x340`, `ChannelColumn=280x680`), gruppi serigrafati storici (`LOW FREQ`/`HIGH FREQ`, `PREAMP`/`EQ`/`DYNAMICS`, ecc.), `param_id` reali -> ruolo (`PrimaryKnob`, `SecondaryKnob`, `ConcentricDualKnob`, `SteppedRotary`, `VerticalFader`, `HorizontalVu`, `SquareVu`, `TubeGlowWindow`, `SwitchBank`) e asset PNG verificati in `assets/hardware_skins/manifest.json`.

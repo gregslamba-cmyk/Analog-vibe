@@ -1,0 +1,39 @@
+{
+  "window_width": 920.0,
+  "window_height": 360.0,
+  "background_hex": "#20232A",
+  "accent_hex": "#B8432E",
+  "elements": [
+    {
+      "param_id": "gain",
+      "label": "GAIN",
+      "widget_type": "knob",
+      "x": 40.0,
+      "y": 80.0,
+      "width": 100.0,
+      "height": 100.0,
+      "asset_id": "knob_gain_vintage.png"
+    },
+    {
+      "param_id": "peak_reduction",
+      "label": "PEAK REDUCTION",
+      "widget_type": "knob",
+      "x": 160.0,
+      "y": 80.0,
+      "width": 100.0,
+      "height": 100.0,
+      "asset_id": "knob_peak_reduction_vintage.png"
+    },
+    {
+      "param_id": "analog_vu_meter",
+      "label": "Analog Vu Meter",
+      "widget_type": "meter",
+      "x": 300.0,
+      "y": 40.0,
+      "width": 220.0,
+      "height": 145.0,
+      "asset_id": "vu_square_classic.png"
+    }
+  ],
+  "panel_asset": null
+}

@@ -4149,3 +4149,86 @@ pub fn get_asset_bytes(name: &str) -> Option<&'static [u8]> {
         },
     }
 }
+pub const LAYOUT_GREG_73_COMP: &str = include_str!("../../../plugins/greg-73-comp/gui_layout.json");
+pub const LAYOUT_GREG_73_COMP_ENGINE: &str = include_str!("../../../plugins/greg-73-comp-engine/gui_layout.json");
+pub const LAYOUT_GREG_73_EQ: &str = include_str!("../../../plugins/greg-73-eq/gui_layout.json");
+pub const LAYOUT_GREG_73_EQ_ENGINE: &str = include_str!("../../../plugins/greg-73-eq-engine/gui_layout.json");
+pub const LAYOUT_GREG_73_GAIN: &str = include_str!("../../../plugins/greg-73-gain/gui_layout.json");
+pub const LAYOUT_GREG_73_GAIN_ENGINE: &str = include_str!("../../../plugins/greg-73-gain-engine/gui_layout.json");
+pub const LAYOUT_GREG_73_STRIP: &str = include_str!("../../../plugins/greg-73-strip/gui_layout.json");
+pub const LAYOUT_GREG_73_STRIP_ENGINE: &str = include_str!("../../../plugins/greg-73-strip-engine/gui_layout.json");
+pub const LAYOUT_GREG_A2A: &str = include_str!("../../../plugins/greg-a2a/gui_layout.json");
+pub const LAYOUT_GREG_A2A_ENGINE: &str = include_str!("../../../plugins/greg-a2a-engine/gui_layout.json");
+pub const LAYOUT_GREG_A3A: &str = include_str!("../../../plugins/greg-a3a/gui_layout.json");
+pub const LAYOUT_GREG_A3A_ENGINE: &str = include_str!("../../../plugins/greg-a3a-engine/gui_layout.json");
+pub const LAYOUT_GREG_BUS_COMP: &str = include_str!("../../../plugins/greg-bus-comp/gui_layout.json");
+pub const LAYOUT_GREG_BUS_COMP_ENGINE: &str = include_str!("../../../plugins/greg-bus-comp-engine/gui_layout.json");
+pub const LAYOUT_GREG_CHILD: &str = include_str!("../../../plugins/greg-child/gui_layout.json");
+pub const LAYOUT_GREG_CHILD_ENGINE: &str = include_str!("../../../plugins/greg-child-engine/gui_layout.json");
+pub const LAYOUT_GREG_CLASS_A_PREAMP: &str = include_str!("../../../plugins/greg-class-a-preamp/gui_layout.json");
+pub const LAYOUT_GREG_CLASS_A_PREAMP_ENGINE: &str = include_str!("../../../plugins/greg-class-a-preamp-engine/gui_layout.json");
+pub const LAYOUT_GREG_GATE: &str = include_str!("../../../plugins/greg-gate/gui_layout.json");
+pub const LAYOUT_GREG_GATE_ENGINE: &str = include_str!("../../../plugins/greg-gate-engine/gui_layout.json");
+pub const LAYOUT_GREG_LIMITER: &str = include_str!("../../../plugins/greg-limiter/gui_layout.json");
+pub const LAYOUT_GREG_LIMITER_ENGINE: &str = include_str!("../../../plugins/greg-limiter-engine/gui_layout.json");
+pub const LAYOUT_GREG_MS_DECODER: &str = include_str!("../../../plugins/greg-ms-decoder/gui_layout.json");
+pub const LAYOUT_GREG_MS_ENCODER: &str = include_str!("../../../plugins/greg-ms-encoder/gui_layout.json");
+pub const LAYOUT_GREG_PHASE: &str = include_str!("../../../plugins/greg-phase/gui_layout.json");
+pub const LAYOUT_GREG_PLUGTEC: &str = include_str!("../../../plugins/greg-plugtec/gui_layout.json");
+pub const LAYOUT_GREG_PLUGTEC_ENGINE: &str = include_str!("../../../plugins/greg-plugtec-engine/gui_layout.json");
+pub const LAYOUT_GREG_SURGICAL_EQ: &str = include_str!("../../../plugins/greg-surgical-eq/gui_layout.json");
+pub const LAYOUT_GREG_SURGICAL_EQ_ENGINE: &str = include_str!("../../../plugins/greg-surgical-eq-engine/gui_layout.json");
+pub const LAYOUT_GREG_FET_COMP: &str = include_str!("../../../plugins/greg_fet_comp/gui_layout.json");
+pub const LAYOUT_GREG_MULTIBAND_RACK: &str = include_str!("../../../plugins/greg_multiband_rack/gui_layout.json");
+pub const LAYOUT_GREG_NL_CH: &str = include_str!("../../../plugins/greg_nl_ch/gui_layout.json");
+pub const LAYOUT_GREG_NL_CH_ENGINE: &str = include_str!("../../../plugins/greg_nl_ch-engine/gui_layout.json");
+pub const LAYOUT_GREG_NL_MIXER: &str = include_str!("../../../plugins/greg_nl_mixer/gui_layout.json");
+pub const LAYOUT_GREG_SPACE: &str = include_str!("../../../plugins/greg_space/gui_layout.json");
+pub const LAYOUT_GREG_TAPE: &str = include_str!("../../../plugins/greg_tape/gui_layout.json");
+pub const LAYOUT_GREG_TAPE_ENGINE: &str = include_str!("../../../plugins/greg_tape-engine/gui_layout.json");
+pub const LAYOUT_GREG_VCA_BUS_COMP: &str = include_str!("../../../plugins/greg_vca_bus_comp/gui_layout.json");
+
+pub fn get_embedded_layout_json(id_or_title: &str) -> Option<&'static str> {
+    let k = id_or_title.trim().to_lowercase();
+    match k.as_str() {
+        "greg-73-comp" | "greg-73-comp" => Some(LAYOUT_GREG_73_COMP),
+        "greg-73-comp-engine" | "greg-73-comp-engine" => Some(LAYOUT_GREG_73_COMP_ENGINE),
+        "greg-73-eq" | "greg-73-eq" => Some(LAYOUT_GREG_73_EQ),
+        "greg-73-eq-engine" | "greg-73-eq-engine" => Some(LAYOUT_GREG_73_EQ_ENGINE),
+        "greg-73-gain" | "greg-73-gain" => Some(LAYOUT_GREG_73_GAIN),
+        "greg-73-gain-engine" | "greg-73-gain-engine" => Some(LAYOUT_GREG_73_GAIN_ENGINE),
+        "greg-73-strip" | "greg-73-strip" => Some(LAYOUT_GREG_73_STRIP),
+        "greg-73-strip-engine" | "greg-73-strip-engine" => Some(LAYOUT_GREG_73_STRIP_ENGINE),
+        "greg-a2a" | "greg-a2a" => Some(LAYOUT_GREG_A2A),
+        "greg-a2a-engine" | "greg-a2a-engine" => Some(LAYOUT_GREG_A2A_ENGINE),
+        "greg-a3a" | "greg-a3a" => Some(LAYOUT_GREG_A3A),
+        "greg-a3a-engine" | "greg-a3a-engine" => Some(LAYOUT_GREG_A3A_ENGINE),
+        "greg-bus-comp" | "greg-bus-comp" => Some(LAYOUT_GREG_BUS_COMP),
+        "greg-bus-comp-engine" | "greg-bus-comp-engine" => Some(LAYOUT_GREG_BUS_COMP_ENGINE),
+        "greg-child" | "greg-child" => Some(LAYOUT_GREG_CHILD),
+        "greg-child-engine" | "greg-child-engine" => Some(LAYOUT_GREG_CHILD_ENGINE),
+        "greg-class-a-preamp" | "greg-class-a-preamp" => Some(LAYOUT_GREG_CLASS_A_PREAMP),
+        "greg-class-a-preamp-engine" | "greg-class-a-preamp-engine" => Some(LAYOUT_GREG_CLASS_A_PREAMP_ENGINE),
+        "greg-gate" | "greg-gate" => Some(LAYOUT_GREG_GATE),
+        "greg-gate-engine" | "greg-gate-engine" => Some(LAYOUT_GREG_GATE_ENGINE),
+        "greg-limiter" | "greg-limiter" => Some(LAYOUT_GREG_LIMITER),
+        "greg-limiter-engine" | "greg-limiter-engine" => Some(LAYOUT_GREG_LIMITER_ENGINE),
+        "greg-ms-decoder" | "greg-ms-decoder" => Some(LAYOUT_GREG_MS_DECODER),
+        "greg-ms-encoder" | "greg-ms-encoder" => Some(LAYOUT_GREG_MS_ENCODER),
+        "greg-phase" | "greg-phase" => Some(LAYOUT_GREG_PHASE),
+        "greg-plugtec" | "greg-plugtec" => Some(LAYOUT_GREG_PLUGTEC),
+        "greg-plugtec-engine" | "greg-plugtec-engine" => Some(LAYOUT_GREG_PLUGTEC_ENGINE),
+        "greg-surgical-eq" | "greg-surgical-eq" => Some(LAYOUT_GREG_SURGICAL_EQ),
+        "greg-surgical-eq-engine" | "greg-surgical-eq-engine" => Some(LAYOUT_GREG_SURGICAL_EQ_ENGINE),
+        "greg_fet_comp" | "greg-fet-comp" => Some(LAYOUT_GREG_FET_COMP),
+        "greg_multiband_rack" | "greg-multiband-rack" => Some(LAYOUT_GREG_MULTIBAND_RACK),
+        "greg_nl_ch" | "greg-nl-ch" => Some(LAYOUT_GREG_NL_CH),
+        "greg_nl_ch-engine" | "greg-nl-ch-engine" => Some(LAYOUT_GREG_NL_CH_ENGINE),
+        "greg_nl_mixer" | "greg-nl-mixer" => Some(LAYOUT_GREG_NL_MIXER),
+        "greg_space" | "greg-space" => Some(LAYOUT_GREG_SPACE),
+        "greg_tape" | "greg-tape" => Some(LAYOUT_GREG_TAPE),
+        "greg_tape-engine" | "greg-tape-engine" => Some(LAYOUT_GREG_TAPE_ENGINE),
+        "greg_vca_bus_comp" | "greg-vca-bus-comp" => Some(LAYOUT_GREG_VCA_BUS_COMP),
+        _ => None,
+    }
+}

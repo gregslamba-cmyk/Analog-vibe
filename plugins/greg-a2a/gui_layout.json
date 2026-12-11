@@ -1,62 +1,79 @@
 {
   "window_width": 920.0,
   "window_height": 360.0,
-  "background_hex": "#F5F1EC",
-  "accent_hex": "#B8432E",
+  "background_hex": "#1A1B1D",
+  "accent_hex": "#E5A93B",
   "elements": [
     {
-      "param_id": "gain",
-      "label": "GAIN",
+      "param_id": "input",
+      "label": "INPUT",
       "widget_type": "knob",
-      "x": 40.0,
-      "y": 80.0,
-      "width": 100.0,
-      "height": 100.0
+      "x": 36.0,
+      "y": 60.0,
+      "width": 84.0,
+      "height": 84.0,
+      "asset_id": "knob_input_vintage.png"
     },
     {
-      "param_id": "peak_reduction",
-      "label": "PEAK REDUCTION",
+      "param_id": "output",
+      "label": "OUTPUT",
       "widget_type": "knob",
-      "x": 160.0,
-      "y": 80.0,
-      "width": 100.0,
-      "height": 100.0
+      "x": 144.0,
+      "y": 60.0,
+      "width": 84.0,
+      "height": 84.0,
+      "asset_id": "knob_output_vintage.png"
     },
     {
-      "param_id": "analog_vu_meter",
-      "label": "Analog Vu Meter",
-      "widget_type": "meter",
-      "x": 300.0,
-      "y": 40.0,
-      "width": 220.0,
-      "height": 145.0
+      "param_id": "attack",
+      "label": "ATTACK",
+      "widget_type": "knob",
+      "x": 36.0,
+      "y": 160.0,
+      "width": 72.0,
+      "height": 72.0,
+      "asset_id": "knob_attack_vintage.png"
     },
     {
-      "param_id": "tube_glow_window",
-      "label": "Tube Glow Window",
-      "widget_type": "toggle",
-      "x": 540.0,
-      "y": 80.0,
-      "width": 100.0,
-      "height": 80.0
+      "param_id": "release",
+      "label": "RELEASE",
+      "widget_type": "knob",
+      "x": 144.0,
+      "y": 160.0,
+      "width": 72.0,
+      "height": 72.0,
+      "asset_id": "knob_release_vintage.png"
     },
     {
-      "param_id": "compress_limit",
-      "label": "Compress/Limit",
+      "param_id": "ratio",
+      "label": "RATIO",
       "widget_type": "enum",
-      "x": 660.0,
-      "y": 80.0,
-      "width": 120.0,
-      "height": 40.0
+      "x": 300.0,
+      "y": 60.0,
+      "width": 180.0,
+      "height": 80.0,
+      "asset_id": "btn_square_amber_lit.png"
     },
     {
-      "param_id": "t4_cell",
-      "label": "T4 Cell",
-      "widget_type": "toggle",
-      "x": 800.0,
-      "y": 80.0,
-      "width": 100.0,
-      "height": 40.0
+      "param_id": "meter",
+      "label": "Meter",
+      "widget_type": "meter",
+      "x": 500.0,
+      "y": 60.0,
+      "width": 200.0,
+      "height": 100.0,
+      "asset_id": "vu_square_classic.png"
+    },
+    {
+      "param_id": "gr_meter",
+      "label": "GR",
+      "widget_type": "meter",
+      "x": 500.0,
+      "y": 180.0,
+      "width": 220.0,
+      "height": 145.0,
+      "asset_id": "vu_square_classic.png"
     }
-  ]
+  ],
+  "panel_asset": null
 }

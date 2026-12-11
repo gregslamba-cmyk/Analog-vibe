@@ -88,6 +88,45 @@ fn main() {
     code.push_str(&match_arms);
     code.push_str("            _ => None,\n        },\n    }\n}\n");
 
+
+    let plugins_root = manifest_dir.join("../../plugins");
+    let mut layout_arms = String::new();
+    if let Ok(entries) = fs::read_dir(&plugins_root) {
+        let mut dirs: Vec<PathBuf> = entries.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+        dirs.sort();
+        for dir in dirs {
+            let lj = dir.join("gui_layout.json");
+            if lj.exists() {
+                let dir_name = dir.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                let ident = sanitize_ident(dir_name);
+                code.push_str(&format!(
+                    "pub const LAYOUT_{ident}: &str = include_str!(\"../../../plugins/{dir_name}/gui_layout.json\");\n"
+                ));
+                let mut keys = vec![dir_name.to_lowercase(), dir_name.replace('_', "-").to_lowercase()];
+                if let Ok(raw) = fs::read_to_string(&lj) {
+                    for line in raw.lines() {
+                        let t = line.trim();
+                        if t.starts_with("\"plugin_id\"") || t.starts_with("\"title\"") || t.starts_with("\"name\"") {
+                            if let Some((_, rhs)) = t.split_once(':') {
+                                let v = rhs.trim().trim_end_matches(',').trim().trim_matches('"').to_lowercase();
+                                if !v.is_empty() && !keys.contains(&v) {
+                                    keys.push(v);
+                                }
+                            }
+                        }
+                    }
+                }
+                let pats: Vec<String> = keys.into_iter().map(|k| format!("\"{k}\"")).collect();
+                layout_arms.push_str(&format!("        {} => Some(LAYOUT_{ident}),\n", pats.join(" | ")));
+            }
+        }
+    }
+    code.push_str("\npub fn get_embedded_layout_json(id_or_title: &str) -> Option<&'static str> {\n");
+    code.push_str("    let k = id_or_title.trim().to_lowercase();\n");
+    code.push_str("    match k.as_str() {\n");
+    code.push_str(&layout_arms);
+    code.push_str("        _ => None,\n    }\n}\n");
+
     let out_file = manifest_dir.join("src/embedded_assets.rs");
     let _ = fs::write(out_file, code);
 }

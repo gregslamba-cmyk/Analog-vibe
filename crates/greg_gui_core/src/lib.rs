@@ -2284,6 +2284,15 @@ pub struct GuiLayoutSpec {
     pub background_hex: String,
     /// Colore accent in esadecimale (es. "#E5A93B").
     pub accent_hex: String,
+    /// Nome file PNG dello sfondo panel da `assets/hardware_skins/` (es. `panel_graphite_rack.png`).
+    /// Default: `None` → usa colore di sfondo vettoriale; valorizzato su tutti i `gui_layout.json`.
+    #[serde(default)]
+    pub panel_asset: Option<String>,
+    /// Abilita patina hardware vintage 3–7% (solo temi Analog-Vibe; ZenMinimal = Digital-Vibe → OFF).
+    /// Se `Some(true)` la patina è attiva; se `Some(false)` è disattiva; se `None` il renderer
+    /// decide in base a `GuiTheme` (ZenMinimal = OFF, tutto il resto = ON 3–7%).
+    #[serde(default)]
+    pub vintage_wear: Option<bool>,
     /// Lista degli elementi da posizionare in modalità assoluta.
     pub elements: Vec<GuiElementPlacement>,
 }
@@ -2306,6 +2315,11 @@ pub struct GuiElementPlacement {
     pub width: f32,
     /// Altezza del widget in pixel.
     pub height: f32,
+    /// ID asset PNG da disegnare su questo widget (es. `knob_610_bakelite_fluted_12.png`).
+    /// Cerca in `embedded_assets` e `manifest.json`. Fallback: usa `widget_type`
+    /// per cercare un asset di default (es. `knob_<param_id>.png`, `vu.png` per meter).
+    #[serde(default, alias = "asset")]
+    pub asset_id: Option<String>,
 }
 
 /// Cerca un file `gui_layout.json` opzionale per il plugin identificato da `plugin_id`.

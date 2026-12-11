@@ -1,0 +1,71 @@
+{
+  "window_width": 920.0,
+  "window_height": 360.0,
+  "background_hex": "#1A1B1D",
+  "accent_hex": "#E5A93B",
+  "elements": [
+    {
+      "param_id": "input",
+      "label": "INPUT",
+      "widget_type": "knob",
+      "x": 36.0,
+      "y": 60.0,
+      "width": 84.0,
+      "height": 84.0
+    },
+    {
+      "param_id": "output",
+      "label": "OUTPUT",
+      "widget_type": "knob",
+      "x": 144.0,
+      "y": 60.0,
+      "width": 84.0,
+      "height": 84.0
+    },
+    {
+      "param_id": "attack",
+      "label": "ATTACK",
+      "widget_type": "knob",
+      "x": 36.0,
+      "y": 160.0,
+      "width": 72.0,
+      "height": 72.0
+    },
+    {
+      "param_id": "release",
+      "label": "RELEASE",
+      "widget_type": "knob",
+      "x": 144.0,
+      "y": 160.0,
+      "width": 72.0,
+      "height": 72.0
+    },
+    {
+      "param_id": "ratio",
+      "label": "RATIO",
+      "widget_type": "enum",
+      "x": 300.0,
+      "y": 60.0,
+      "width": 180.0,
+      "height": 80.0
+    },
+    {
+      "param_id": "meter",
+      "label": "Meter",
+      "widget_type": "meter",
+      "x": 500.0,
+      "y": 60.0,
+      "width": 200.0,
+      "height": 100.0
+    },
+    {
+      "param_id": "gr_meter",
+      "label": "GR",
+      "widget_type": "meter",
+      "x": 500.0,
+      "y": 180.0,
+      "width": 220.0,
+      "height": 145.0
+    }
+  ]
+}
