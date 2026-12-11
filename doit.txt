@@ -1189,3 +1189,15 @@ Obiettivo: Implementare centralmente in `crates/greg_gui_core` (ereditato automa
 3. **Verifica (`-j 3`):**
    - Aggiungi unit test per parsing numerico valido/invalido (`NaN`, fuori range, unità `dB`/`ms`/`Hz`) e roundtrip Copy/Paste singolo parametro;
    - Esegui `cargo test --offline -j 3 -p greg_gui_core`, `cargo clippy --offline -j 3 -p greg_gui_core --all-targets -- -D warnings` (0 warning), aggiorna `doit.txt` e `STATE.md`, fai `git commit` e `git push origin main`.
+
+- [ ] [SLIM-ASSET-LINKS-AND-LEGACY-QUARANTINE-03] Snellimento build.rs & Quarantena Renderer Procedurali Obsoleti:
+  1. Modificare `crates/greg_gui_core/build.rs` affinché scansionando `plugins/*/gui_layout.json` e `suites/**/gui_layout.json` generi `include_bytes!` **esclusivamente** per gli asset PNG effettivamente referenziati nei layout JSON attivi (zero duplicati, un solo link diretto agli originali in `assets/`, binari `.clap` leggeri e compilazione rapida).
+  2. Dopo la verifica del renderer `json_skin_renderer.rs`, spostare i vecchi builder procedurali obsoleti e le costanti hardcodate in `docs/legacy_procedural_backup/`, aggiungere `docs/legacy_procedural_backup/` a `.clineignore` e vietarne il ripescaggio in `.clinerules/20-gui-layout.md`.
+
+- [ ] [GUI-IO-GAIN-DELTA-DISPLAY-04] Opzione Visualizzazione Differenza Input/Output (`Δ Level Match` per Gain Staging):
+  1. Calcolare nella telemetria UI (`GuiTelemetry` / `GregGuiData`) la differenza istantanea e mediata tra uscita e ingresso (`delta_peak_db = out_peak_db - in_peak_db` e `delta_rms_db = out_rms_db - in_rms_db`), senza allocazioni nel thread audio.
+  2. Aggiungere nelle opzioni di visualizzazione (drawer `I/O` e selettore vista meter nel footer) la modalità **`Δ I/O (Gain Match)`** che mostra il valore numerico firmato (es. `+0.1 dB`, `-2.4 dB`) e una barra bipolare centrata sullo `0.0 dB` (verde/ambra entro `±0.3 dB` per confermare il perfetto riallineamento dei volumi).
+
+- [ ] [GUI-NUMERIC-INPUT-AND-PARAM-CLIPBOARD-01] Inserimento Numerico Diretto & Copy/Paste Parametri:
+  1. Abilitare click/doppio-click su qualsiasi etichetta numerica di manopola/fader/controllo per digitare il valore esatto da tastiera (`Invio` conferma, `Esc` annulla), supportando unità e suffissi (`k`, `Hz`, `ms`, `s`, `dB`, `%`) e clamping al range legale del parametro.
+  2. Aggiungere tasto destro / menu contestuale (`Copy Value`, `Paste Value`, `Reset Default`) per copiare e incollare valori tra controlli compatibili.
