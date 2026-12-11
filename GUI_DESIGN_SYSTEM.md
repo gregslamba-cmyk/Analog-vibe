@@ -82,3 +82,13 @@
   1. Vignettatura calda perimetrale e ombreggiatura attorno alle orecchie rack;
   2. Micro-graffi sottili direzionali sull'alluminio/vernice spazzolata;
   3. Leggera patina d'uso circolare intorno alle manopole principali (`Input`, `Output`, `Threshold`) e alle viti rack.
+
+---
+
+## 9. PRIMITIVE GEOMETRICHE UNIFICATE (`crates/greg_gui_core/src/ui_geometry.rs`)
+Tutte le forme geometriche del core GUI usano un unico modulo matematico puro (`ui_geometry.rs`, zero dipendenze esterne, zero allocazioni per frame):
+1. **`ArcPivot` (Triangolo d'Arco):** Dati gli estremi dell'arco $(x_1, y_1)$, $(x_2, y_2)$ e il colmo $y_{\text{top}}$ di un quadrante VU, ricava il fulcro nel vertice del triangolo isoscele $(x_0, y_0)$, il raggio $R = (c^2 + d^2) / (2d)$ e gli angoli $\theta_{\min}..\theta_{\max}$ della lancetta.
+2. **`PolarDial` (Coordinate Polari & Tacche):** Mappa `0.0..1.0` sull'escursione angolare (`-135° .. +135°`) e restituisce coordinate $(x, y)$ esatte su circonferenza per pallini *Wa*, indicatori e scale graduate.
+3. **`ConcentricRings` (Anelli Concentrici / `DualKnob`):** Calcola raggi interno/esterno e corone circolari di hit-test (`dist <= r_int` vs `r_int < dist <= r_ext`) per manopole coassiali (`550`, `1073`, `Pultec`).
+4. **`CornerBrackets` (Angoli Contrapposti `⌜` / `⌟` & Assi *Wa*):** Calcola segmenti degli angoli contrapposti `⌜`/`⌟`, assi a squadra (`L`) e tacche logaritmiche (`20 Hz..20 kHz`) / dB (`0..-60 dB`) per `Digital-Vibe`.
+5. **`SlotGrid` (Allineamento & Clearance):** Distribuisce controlli su assi o griglie garantendo simmetria e distanza minima `>= 14 px`.

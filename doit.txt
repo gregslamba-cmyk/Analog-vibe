@@ -1205,3 +1205,7 @@ Obiettivo: Implementare centralmente in `crates/greg_gui_core` (ereditato automa
 - [ ] [GUI-VINTAGE-PATINA-AND-COLOR-GRADE-05] Calibrazione Toni Pastello & Patina Hardware Vissuto (`Analog-Vibe`):
   1. Aggiungere in `crates/greg_gui_core/src/json_skin_renderer.rs` un pass `femtovg` deterministico ultra-leggero (`3%–7%` opacità, attivo solo su `Analog-Vibe`, disattivo su `Digital-Vibe`) che rende vignettatura calda, micro-graffi sottili sul metallo/vernice e leggera patina d'uso attorno alle viti rack e alle manopole principali.
   2. Verificare con `GuiApproverTeam` che tutti i `gui_layout.json` di `Analog-Vibe` rispettino i toni pastello smaltati (croma OKLCH `<= 0.14`, zero colori neon/bruciati).
+
+- [ ] [GUI-GEOMETRY-CORE-PRIMITIVES-06] Modulo Unificato Primitive Geometriche nel Core GUI (`crates/greg_gui_core/src/ui_geometry.rs`):
+  1. Creare `crates/greg_gui_core/src/ui_geometry.rs` (dichiarato in `crates/greg_gui_core/src/lib.rs`) con le 5 strutture pure documentate in `GUI_DESIGN_SYSTEM.md` Sez. 9 (`ArcPivot`, `PolarDial`, `ConcentricRings`, `CornerBrackets`, `SlotGrid`) e relativi test unitari deterministici.
+  2. Collegare `ArcPivot` al rendering della lancetta VU in `json_skin_renderer.rs` e `meters.rs` affinché il fulcro dell'ago sia sempre calcolato geometricamente dagli estremi dell'arco del quadrante PNG.
