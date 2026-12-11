@@ -7,6 +7,7 @@ paths:
   - "plugins/**/src/editor*"
   - "plugins/**/src/gui*"
   - "plugins/**/gui_layout.json"
+  - "suites/**/gui_layout.json"
 ---
 # Regole GUI 2D Vizia & Layout Hardware
 
@@ -21,4 +22,4 @@ paths:
   - **Canonical Catalogation**: Assets organized in `assets/hardware_skins/{panels,knobs,buttons,meters,switches,faders,reels}/` with `manifest.json` containing `type`, `style`, `width`, `height`, `mode` per asset.
   - **Integrity Verification**: `knob` must be square `RGBA`, `meter` must be horizontal (`width > height`).
 
-- **Obbligo Lettura `GUI_DESIGN_SYSTEM.md`:** Prima di modificare qualsiasi file GUI, leggi `GUI_DESIGN_SYSTEM.md` (in particolare la Sezione 7 — Mappa Codice Esatta). Usa **esclusivamente** `embedded_assets::get_asset_bytes()` + `embedded_assets::get_embedded_layout_json()` dentro `crates/greg_gui_core/src/json_skin_renderer.rs` collegato a `create_greg_editor_full_inner`; vietato usare le 10 vecchie costanti hardcodate di `texture_skin.rs`.
+- **Obbligo Lettura `GUI_DESIGN_SYSTEM.md`:** Prima di modificare qualsiasi file GUI, leggi **sempre** sia `GUI_SPEC.md` sia `GUI_DESIGN_SYSTEM.md` (in particolare la Sezione 7 — Mappa Codice Esatta). Usa **esclusivamente** `embedded_assets::get_asset_bytes()` + `embedded_assets::get_embedded_layout_json()` dentro `crates/greg_gui_core/src/json_skin_renderer.rs` collegato a `create_greg_editor_full_inner`; vietato usare le 10 vecchie costanti hardcodate di `texture_skin.rs`.
