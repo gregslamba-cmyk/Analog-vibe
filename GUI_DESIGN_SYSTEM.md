@@ -61,3 +61,15 @@
 ## 6. TIPOGRAFIA *WA / WABI-SABI* (SIL OFL — EMBEDDED VIA `include_bytes!`)
 - **Titoli & Etichette *Wa* (`Shippori Mincho` / `Zen Old Mincho`, licenza SIL OFL):** carattere serif giapponese sobrio dal tratto calligrafico tradizionale, leggibile anche a `11–13 px` sopra carta *Washi* e *Sumi-e*.
 - **Valori Numerici (`JetBrains Mono` / `IBM Plex Mono`, licenza SIL OFL):** cifre tabulari fisse per `Hz`, `dB`, `ms` e `LUFS` (zero tremolio orizzontale durante l'automazione o il drag delle manopole).
+
+---
+
+## 7. MAPPA CODICE ESATTA (SINGLE SOURCE OF TRUTH — NON CERCARE ALTROVE)
+1. **Asset & JSON Embeddati (`crates/greg_gui_core/src/embedded_assets.rs`, generato da `build.rs`):**
+   - `embedded_assets::get_asset_bytes(name: &str) -> Option<&'static [u8]>` (risolve tutti gli 891 PNG di `assets/`).
+   - `embedded_assets::get_embedded_layout_json(id_or_title: &str) -> Option<&'static str>` (risolve tutti i `plugins/*/gui_layout.json`).
+2. **Renderer PNG Unico (`crates/greg_gui_core/src/json_skin_renderer.rs`):**
+   - Usa `embedded_assets::get_asset_bytes()` + `femtovg` (`Paint::image` con origine angolo alto-sinistra e cache `OnceLock`) per disegnare `panel_asset` e ogni `GuiElementPlacement` alle coordinate `(x, y, width, height)` collegato a `ParamAccess` / `GuiTelemetry`.
+   - **NON** usare le 10 vecchie costanti hardcodate di `texture_skin.rs` (`PANEL_PNG`, `KNOB_INPUT_PNG`, ecc.).
+3. **Punto di Ingresso Unico (`crates/greg_gui_core/src/lib.rs` → `create_greg_editor_full_inner`):**
+   - Quando `custom_layout` è `Some(spec)` (caricato automaticamente da `get_embedded_layout_json(title)`), chiama **esclusivamente** `json_skin_renderer::build_json_skin_view(...)` al posto del vecchio builder procedurale `main_fn(cx)`.
