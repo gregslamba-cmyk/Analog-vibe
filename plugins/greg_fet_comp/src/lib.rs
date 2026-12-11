@@ -18,7 +18,6 @@ use greg_gui_core::{
     create_greg_editor_with_params_sized, GuiTelemetry, KnobSize,
 };
 use greg_gui_core::prelude::*;
-use greg_ui_layout::{auto_fit_width, PanelArchetype};
 use nih_plug::prelude::*;
 use plugin_support::multichannel::ChannelSetup;
 

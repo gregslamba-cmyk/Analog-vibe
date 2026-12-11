@@ -558,6 +558,7 @@ impl Plugin for GregA2a {
                 }).child_space(Pixels(10.0));
             },
             None,
+            None,
             move |cx| EditorData { params: params_main.clone() }.build(cx),
         )
     }

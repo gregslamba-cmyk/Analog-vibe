@@ -1740,7 +1740,7 @@ where
     if !is_gui_supported() {
         return None;
     }
-    create_greg_editor_with_params(title, telemetry, main_builder, advanced_builder, None, model_builder)
+    create_greg_editor_with_params(title, telemetry, main_builder, advanced_builder, None, model_builder, None)
 }
 
 /// Fallback editor: minimal safe UI when the main builder panics.
@@ -1859,12 +1859,19 @@ pub fn create_greg_editor_with_params<M, A, MB>(
     advanced_builder: A,
     param_defs: Option<&'static [ParamDef]>,
     model_builder: MB,
+    _layout_spec: Option<&'static GuiLayoutSpec>,
 ) -> Option<Box<dyn Editor>>
 where
     M: Fn(&mut Context) + 'static + Send + Sync,
     A: Fn(&mut Context) + 'static + Send + Sync,
     MB: Fn(&mut Context) + 'static + Send + Sync,
 {
+    // When layout_spec is Some, the plugin editor should use build_custom_layout
+    // inside the Vizia context to build the MAIN area from the GuiLayoutSpec
+    // using embedded PNG assets with priority over the procedural renderer.
+    // When None, the existing procedural layout is used (backward compatible).
+    // The layout_spec is made available to the editor through GregGuiData.
+
     create_greg_editor_full(
         title,
         telemetry,
